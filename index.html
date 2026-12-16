@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์รวมงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: top summary, kanban queue, then per-channel pipeline. one accent per channel */
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#161a22;--muted:#5d6675;--line:#dde1e8;--ch1:#5b46c9;--ch2:#d9480f;--ok:#1f8a4c;--warn:#a96a0a;--soft:#e9edf3;--f-d:'Kanit','Noto Sans Thai',sans-serif;--f-b:'Noto Sans Thai','Segoe UI',sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-b);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ch1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:22px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:28px;line-height:1.2}.top p{margin:4px 0 0;color:var(--muted)}
+.status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{opacity:.9}
+.btn.sm{padding:4px 10px;font-size:13px}.btn.danger{color:#c0362c;border-color:currentColor}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>ศูนย์รวมงาน</h1>
+      <p>คิวคลิปของทุกช่องอยู่ที่เดียว คุณตรวจแล้วกดอนุมัติ ที่เหลือเป็นหน้าที่ของสายพานผลิต</p>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมที่เก็บข้อมูล...</span><button class="btn sm" type="button" id="outBtn" hidden>ออกจากระบบ</button></div>
+  </header>
+
+  <style>
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+  .tile b{font:600 30px/1.1 var(--f-d);font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:13px}
+  .tile.attn{border-color:var(--warn)}.tile.attn b{color:var(--warn)}
+  </style>
+  <section class="tiles" aria-label="สรุป">
+    <div class="tile attn"><b id="tReview">0</b><span>รอคุณอนุมัติ</span></div>
+    <div class="tile"><b id="tSched">0</b><span>ตั้งเวลาไว้แล้ว</span></div>
+    <div class="tile"><b id="tDraft">0</b><span>ร่างที่กำลังทำ</span></div>
+    <div class="tile"><b id="tPosted">0</b><span>โพสต์แล้วทั้งหมด</span></div>
+  </section>
+
+  <style>
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:500}
+  .chip i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+  .col{background:var(--soft);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .col h3{font-size:15px;display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+  .col h3 em{font:500 13px var(--f-b);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;padding:10px 4px}
+  .card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .card h4{margin:0;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;white-space:nowrap}
+  .pill.ch{border-color:var(--c);color:var(--c);font-weight:500}.pill.when{color:var(--ink)}.pill.none{color:var(--warn);border-color:var(--warn)}
+  .acts{display:flex;flex-wrap:wrap;gap:6px}
+  @media (max-width:900px){.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.col{flex:0 0 82%;scroll-snap-align:start}}
+  </style>
+  <section aria-label="คิวงาน" style="display:flex;flex-direction:column;gap:12px">
+    <div class="bar">
+      <div class="chips" id="chips"></div>
+      <button class="btn pri" id="addBtn" type="button">+ เพิ่มงาน</button>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <style>
+  .gen{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .gen h2{font-size:20px}.gen p{margin:0;color:var(--muted);font-size:13px}
+  .grow{display:grid;grid-template-columns:200px 1fr auto;gap:10px;align-items:end}
+  .gen .fld input,.gen .fld select{background:var(--bg)}
+  .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+  .idea{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+  .idea h4{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.idea pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13.5px/1.55 var(--f-b);color:var(--muted)}
+  .gmsg{font-size:13px;color:var(--muted);min-height:1.2em}
+  @media (max-width:700px){.grow{grid-template-columns:1fr}}
+  </style>
+  <section class="gen" id="gen" hidden aria-label="ผู้ช่วยคิดเนื้อหา">
+    <div>
+      <h2>ผู้ช่วยคิดเนื้อหา</h2>
+      <p>เลือกช่อง ใส่หัวข้อถ้ามี แล้วกดคิดไอเดีย ตัวไหนชอบกดเก็บเป็นงานร่าง ตัวไหนไม่ชอบกดทิ้ง</p>
+    </div>
+    <div class="grow">
+      <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
+      <label class="fld" for="gTopic">หัวข้อหรือแนว (ไม่ใส่ก็ได้)<input id="gTopic" type="text" maxlength="120" placeholder="เช่น ผีหอพัก หรือ ชั้นวางของใต้เตียง"></label>
+      <button class="btn pri" type="button" id="gBtn">คิดไอเดีย 3 เรื่อง</button>
+    </div>
+    <div class="gmsg" id="gMsg" aria-live="polite"></div>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <style>
+  .pipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .pipe{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+  .pipe h3{font-size:17px}.pipe p{margin:0;color:var(--muted);font-size:13px}
+  .pipe ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .pipe li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  .pipe li:first-child{border-top:0}.pipe li span:first-child{display:flex;gap:10px;align-items:baseline}
+  .pipe li small{color:var(--muted);font-variant-numeric:tabular-nums;width:1.2em}
+  .tag{font-size:12px;border-radius:6px;padding:2px 8px;background:var(--soft);white-space:nowrap}
+  .tag.me{background:transparent;border:1px solid var(--line)}.tag.auto{color:var(--c);border:1px dashed var(--c);background:transparent}
+  .note{font-size:13px;color:var(--muted);margin:0}
+  </style>
+  <section style="display:flex;flex-direction:column;gap:12px" aria-label="สายพานผลิต">
+    <div>
+      <h2 style="font-size:20px">สายพานผลิตของแต่ละช่อง</h2>
+      <p class="note">ตอนนี้ยังไม่มีขั้นตอนไหนเชื่อมระบบ ป้ายด้านขวาบอกว่าแต่ละขั้นตั้งใจให้ใครทำ เมื่อต่อสายพานแล้วจะเปลี่ยนเป็นสถานะจริง</p>
+    </div>
+    <div class="pipes" id="pipes"></div>
+  </section>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,12,18,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:10}
+.ov.on{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:100%;max-width:520px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:19px}.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:15px;width:100%}
+.fld textarea{min-height:84px;resize:vertical}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.hint{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px;margin:0}
+.scenes{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.scene{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.scene b{font-size:13px}.scene p{margin:0;font-size:14px;overflow-wrap:anywhere}.scene pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 12.5px/1.5 var(--f-b);color:var(--muted)}
+#sceneList{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <form class="modal" id="form">
+    <h2 id="mTitle">เพิ่มงาน</h2>
+    <div class="row2">
+      <label class="fld" for="fCh">ช่อง<select id="fCh"></select></label>
+      <label class="fld" for="fPlat">แพลตฟอร์ม<select id="fPlat"></select></label>
+    </div>
+    <label class="fld" for="fTitle">ชื่อคลิป / เรื่อง<input id="fTitle" type="text" required maxlength="140"></label>
+    <label class="fld" for="fNote">แคปชั่น / โน้ต / สคริปต์<textarea id="fNote" maxlength="30000"></textarea></label>
+    <div class="acts" id="aiRow" hidden><button class="btn sm" type="button" id="aiBtn">เขียนสคริปต์เต็มด้วย AI</button><span class="hint" id="aiMsg" style="padding:4px 10px">ใช้โน้ตด้านบนเป็นโครงเรื่อง สคริปต์จะไปแทนที่โน้ตในช่องนี้ ตรวจก่อนกดบันทึก</span></div>
+    <div class="scenes" id="scRow" hidden>
+      <label class="fld" for="fStyle">สไตล์ภาพ (ใช้ซ้ำทุกฉากเพื่อให้ตัวละครหน้าตาเหมือนเดิม)<input id="fStyle" type="text" maxlength="300"></label>
+      <div class="acts"><button class="btn sm" type="button" id="scBtn">แยกสคริปต์เป็นฉาก</button><span class="hint" id="scMsg" style="padding:4px 10px">แยกจากสคริปต์ในช่องโน้ตด้านบน</span></div>
+      <div id="sceneTools" class="acts" hidden><button class="btn sm" type="button" id="cpImg">คัดลอกคำสั่งภาพทั้งหมด</button><button class="btn sm" type="button" id="cpNar">คัดลอกบทบรรยายทั้งหมด</button></div>
+      <div id="sceneList"></div>
+    </div>
+    <label class="fld" for="fLink" id="linkWrap">ลิงก์สินค้า (นายหน้า)<input id="fLink" type="text" inputmode="url" placeholder="https://..."></label>
+    <div class="row2">
+      <label class="fld" for="fStage">สถานะ<select id="fStage"></select></label>
+      <label class="fld" for="fAt">ตั้งเวลาโพสต์<input id="fAt" type="datetime-local"></label>
+    </div>
+    <p class="hint" id="shopeeHint" hidden>Shopee Video ปักตะกร้าสินค้าได้ในแอป Shopee เท่านั้น ระบบจะเตรียมคลิปกับแคปชั่นให้ แล้วคุณกดโพสต์เอง</p>
+    <div class="mfoot">
+      <div class="acts"><button class="btn sm" type="button" id="cpNote">คัดลอกแคปชั่น</button><button class="btn sm" type="button" id="cpLink">คัดลอกลิงก์</button><button class="btn sm danger" type="button" id="delBtn">ลบงานนี้</button></div>
+      <div class="acts"><button class="btn" type="button" id="cancelBtn">ยกเลิก</button><button class="btn pri" type="submit">บันทึก</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="ov on" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT" style="align-items:center">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <h2 id="gateT">ศูนย์รวมงาน</h2>
+    <p class="hint" id="gateMsg" style="text-align:center">กำลังตรวจสอบการเข้าสู่ระบบ...</p>
+    <button class="btn pri" type="button" id="gateIn">เข้าสู่ระบบด้วย Google</button>
+  </div>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+/* ===== ตั้งค่า: แก้ 3 อย่างนี้ตาม README ===== */
+const FIREBASE_CONFIG={apiKey:"AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY",authDomain:"sailom-content-hub.firebaseapp.com",projectId:"sailom-content-hub",storageBucket:"sailom-content-hub.firebasestorage.app",messagingSenderId:"577642657734",appId:"1:577642657734:web:a794ddae0369b6cfef24c7"};
+const ALLOWED_EMAILS=[]; /* ว่างไว้: ความปลอดภัยอยู่ที่ Firestore rules ฝั่งเซิร์ฟเวอร์ */
+const AI_URL=""; /* ใส่ URL ของฟังก์ชัน AI ในขั้นที่ 2 */
+/* ========================================== */
+
+const ready=!/YOUR_/.test(FIREBASE_CONFIG.apiKey);
+const FB={ready:ready,allowed:ALLOWED_EMAILS.filter(function(e){return !/YOUR_/.test(e)})};
+if(ready){
+  const app=initializeApp(FIREBASE_CONFIG),fs=getFirestore(app),auth=getAuth(app);
+  FB.db={
+    doc:function(p){return {set:function(d){return setDoc(doc(fs,p),d)},delete:function(){return deleteDoc(doc(fs,p))}}},
+    collection:function(p){return {onSnapshot:function(ok,err){return onSnapshot(collection(fs,p),function(s){ok({docs:s.docs.map(function(d){return {id:d.id,data:function(){return d.data()}}})})},err)}}}
+  };
+  FB.onAuth=function(cb){return onAuthStateChanged(auth,cb)};
+  FB.signIn=function(){return signInWithPopup(auth,new GoogleAuthProvider())};
+  FB.signOut=function(){return signOut(auth)};
+}
+(function(){
+var CH={
+  tuppa:{name:'Tuppa Tales',sub:'เรื่องเล่า การ์ตูน บน YouTube',color:'var(--ch1)',plats:['YouTube คลิปยาว','YouTube Shorts'],
+    steps:[['เขียนสคริปต์เรื่อง','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
+    note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องให้ตรงกับเรื่องเล่า และรีแบรนด์ชื่อกับแบนเนอร์'},
+  hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee บน Facebook และ Shopee Video',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video'],
+    steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
+    note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'}
+};
+var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
+var NEXT={draft:['review','ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
+var items={},filter='all',db=null,loaded=false,editing=null;
+var $=function(id){return document.getElementById(id)};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function setStatus(ok,msg){$('dot').className='dot'+(ok?' ok':'');$('statusText').textContent=msg}
+function fmt(at){if(!at)return null;var d=new Date(at);if(isNaN(d))return null;return d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+
+function render(){
+  var counts={draft:0,review:0,sched:0,posted:0};
+  Object.keys(items).forEach(function(k){if(counts[items[k].stage]!=null)counts[items[k].stage]++});
+  $('tReview').textContent=counts.review;$('tSched').textContent=counts.sched;$('tDraft').textContent=counts.draft;$('tPosted').textContent=counts.posted;
+  var chips=$('chips');chips.textContent='';
+  [['all','ทุกช่อง','var(--muted)']].concat(Object.keys(CH).map(function(k){return [k,CH[k].name,CH[k].color]})).forEach(function(c){
+    var b=el('button','chip');b.type='button';b.setAttribute('aria-pressed',String(filter===c[0]));
+    var i=el('i');i.style.background=c[2];b.appendChild(i);b.appendChild(document.createTextNode(c[1]));
+    b.onclick=function(){filter=c[0];render()};chips.appendChild(b)});
+  var board=$('board');board.textContent='';
+  STAGES.forEach(function(s){
+    var col=el('div','col');var h=el('h3',null,s[1]);var list=Object.keys(items).filter(function(k){return items[k].stage===s[0]&&(filter==='all'||items[k].ch===filter)});
+    h.appendChild(el('em',null,String(list.length)));col.appendChild(h);
+    list.sort(function(a,b){var x=items[a],y=items[b];return (x.at||'9').localeCompare(y.at||'9')||(x.created||0)-(y.created||0)});
+    if(!list.length)col.appendChild(el('div','empty','ยังไม่มีงาน'));
+    list.forEach(function(id){col.appendChild(card(id,items[id]))});
+    board.appendChild(col)});
+}
+function card(id,it){
+  var c=el('div','card');var ch=CH[it.ch]||CH.tuppa;c.style.setProperty('--c',ch.color);
+  c.appendChild(el('h4',null,it.title));
+  var m=el('div','meta');var p1=el('span','pill ch',ch.name);p1.style.setProperty('--c',ch.color);m.appendChild(p1);m.appendChild(el('span','pill',it.plat));
+  if(it.scenes&&it.scenes.length)m.appendChild(el('span','pill',it.scenes.length+' ฉาก'));
+  var w=fmt(it.at);if(w)m.appendChild(el('span','pill when',w));else if(it.stage==='sched')m.appendChild(el('span','pill none','ยังไม่ได้ตั้งเวลา'));
+  c.appendChild(m);
+  var a=el('div','acts');
+  if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(){move(id,NEXT[it.stage][0])};a.appendChild(n)}
+  var ix=STAGES.map(function(s){return s[0]}).indexOf(it.stage);
+  if(ix>0){var bk=el('button','btn sm','ย้อนกลับ');bk.type='button';bk.onclick=function(){move(id,STAGES[ix-1][0])};a.appendChild(bk)}
+  var ed=el('button','btn sm','แก้ไข');ed.type='button';ed.onclick=function(){openModal(id)};a.appendChild(ed);
+  c.appendChild(a);return c;
+}
+function renderPipes(){
+  var box=$('pipes');
+  Object.keys(CH).forEach(function(k){
+    var ch=CH[k];var s=el('div','pipe');s.style.setProperty('--c',ch.color);
+    s.appendChild(el('h3',null,ch.name));s.appendChild(el('p',null,ch.sub));
+    var ol=el('ol');ch.steps.forEach(function(st,i){var li=el('li');var l=el('span');l.appendChild(el('small',null,String(i+1)));l.appendChild(el('span',null,st[0]));li.appendChild(l);
+      li.appendChild(el('span','tag '+(st[1]==='me'?'me':'auto'),st[1]==='me'?'คุณทำเอง':st[1]==='prep'?'ระบบเตรียมให้':'จะทำให้อัตโนมัติ'));ol.appendChild(li)});
+    s.appendChild(ol);s.appendChild(el('p','note',ch.note));box.appendChild(s)});
+}
+
+/* storage */
+function save(id,data){items[id]=data;render();
+  if(db){db.doc('items/'+id).set(data).catch(function(){setStatus(false,'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')})}}
+function removeItem(id){delete items[id];render();
+  if(db){db.doc('items/'+id).delete().catch(function(){setStatus(false,'ลบไม่สำเร็จ ลองใหม่อีกครั้ง')})}}
+function move(id,stage){var it=Object.assign({},items[id],{stage:stage});save(id,it)}
+var unsub=null;
+function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on')}
+function hideGate(){$('gate').classList.remove('on')}
+function initDb(){
+  var signInMode=function(){$('gateIn').textContent='เข้าสู่ระบบด้วย Google';$('gateIn').onclick=function(){FB.signIn().catch(function(){$('gateMsg').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'})}};
+  var signOutMode=function(){$('gateIn').textContent='ออกจากระบบ';$('gateIn').onclick=function(){FB.signOut()}};
+  signInMode();
+  $('outBtn').onclick=function(){FB.signOut()};
+  if(!FB.ready){setStatus(false,'ยังไม่ได้ตั้งค่า Firebase');showGate('ยังไม่ได้ใส่ค่า Firebase ใน public/index.html ดู README');$('gateIn').hidden=true;return}
+  FB.onAuth(function(user){
+    if(unsub){unsub();unsub=null}
+    if(!user){signInMode();db=null;items={};render();$('outBtn').hidden=true;setStatus(false,'ยังไม่ได้เข้าสู่ระบบ');showGate();return}
+    $('outBtn').hidden=false;
+    if(FB.allowed.length&&FB.allowed.indexOf(user.email)<0){signOutMode();db=null;items={};render();setStatus(false,'บัญชีนี้ไม่มีสิทธิ์');showGate('บัญชี '+user.email+' ไม่มีสิทธิ์ใช้งาน ออกจากระบบแล้วลองบัญชีอื่น');return}
+    hideGate();db=FB.db;setStatus(true,'เข้าสู่ระบบแล้ว: '+user.email);
+    unsub=db.collection('items').onSnapshot(function(snap){
+      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();
+    },function(){setStatus(false,'อ่านข้อมูลไม่สำเร็จ ตรวจ Firestore rules')});
+    initSample(user);
+  });
+}
+
+/* modal */
+function fillPlats(){var k=$('fCh').value;var s=$('fPlat');var cur=s.value;s.textContent='';
+  CH[k].plats.forEach(function(p){var o=el('option',null,p);o.value=p;s.appendChild(o)});if(CH[k].plats.indexOf(cur)>-1)s.value=cur;togglePlat()}
+function togglePlat(){var aff=$('fCh').value==='hl';$('linkWrap').hidden=!aff;$('cpLink').hidden=!aff;$('shopeeHint').hidden=$('fPlat').value!=='Shopee Video';toggleAi()}
+function openModal(id){
+  editing=id||null;var it=id?items[id]:null;
+  $('mTitle').textContent=id?'แก้ไขงาน':'เพิ่มงาน';
+  var fc=$('fCh');fc.textContent='';Object.keys(CH).forEach(function(k){var o=el('option',null,CH[k].name);o.value=k;fc.appendChild(o)});
+  var fs=$('fStage');fs.textContent='';STAGES.forEach(function(s){var o=el('option',null,s[1]);o.value=s[0];fs.appendChild(o)});
+  fc.value=it?it.ch:(filter!=='all'?filter:'tuppa');fillPlats();
+  if(it)$('fPlat').value=it.plat;
+  $('fTitle').value=it?it.title:'';$('fNote').value=it?(it.note||''):'';$('fLink').value=it?(it.link||''):'';
+  fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';
+  scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();
+  $('delBtn').hidden=!id;togglePlat();$('ov').classList.add('on');$('fTitle').focus();
+}
+function closeModal(){$('ov').classList.remove('on');editing=null}
+function copy(text,btn){var old=btn.textContent;
+  try{navigator.clipboard.writeText(text).then(function(){btn.textContent='คัดลอกแล้ว';setTimeout(function(){btn.textContent=old},1500)},function(){btn.textContent='คัดลอกไม่ได้'})}catch(e){btn.textContent='คัดลอกไม่ได้'}}
+$('addBtn').onclick=function(){openModal(null)};
+$('cancelBtn').onclick=closeModal;
+$('ov').addEventListener('mousedown',function(e){if(e.target===$('ov'))closeModal()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov').classList.contains('on'))closeModal()});
+$('fCh').onchange=fillPlats;$('fPlat').onchange=togglePlat;
+$('cpNote').onclick=function(){copy($('fNote').value,this)};
+$('cpLink').onclick=function(){copy($('fLink').value,this)};
+$('delBtn').onclick=function(){if(editing){removeItem(editing);closeModal()}};
+$('form').addEventListener('submit',function(e){e.preventDefault();
+  var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  var old=items[id]||{};
+  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,at:$('fAt').value,scenes:$('fCh').value==='tuppa'?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
+  closeModal()});
+
+/* AI helper (sample capability) */
+var sample=null,ideas=[],busy=false;
+function aiErr(e){return e&&e.code==='rate_limited'?'ใช้เร็วเกินไป รอสักครู่แล้วลองใหม่':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
+function parseJson(t){
+  var x=String(t).replace(/```json|```/g,'');var i=x.search(/[\[{]/),j=Math.max(x.lastIndexOf(']'),x.lastIndexOf('}'));
+  if(i<0||j<i)throw {code:'parse'};return JSON.parse(x.slice(i,j+1));
+}
+function initSample(user){
+  if(!AI_URL)return;
+  var s=function(prompt,opts){
+    return user.getIdToken().then(function(tok){
+      return fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({prompt:prompt,tier:(opts&&opts.modelTier)||'default'})})
+    }).then(function(r){if(!r.ok)throw {code:r.status===429?'rate_limited':'error'};return r.json()})
+    .then(function(j){if(opts&&opts.onText)opts.onText({text:j.text});return {text:j.text}});
+  };
+  s.json=function(prompt,opts){return s(prompt,opts).then(function(r){return parseJson(r.text)})};
+  sample=s;$('gen').hidden=false;
+  var g=$('gCh');g.textContent='';Object.keys(CH).forEach(function(k){var o=el('option',null,CH[k].name);o.value=k;g.appendChild(o)});toggleAi();
+}
+function ideaPrompt(ch,topic){
+  var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
+  if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่อง YouTube การ์ตูนเรื่องเล่า คนดูวัยรุ่นขึ้นไป\n'+t+
+    'คิดไอเดียตอนใหม่ 3 เรื่อง เป็นเรื่องแต่งทั้งหมด ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อคนจริงหรือสถานที่ที่ระบุตัวได้ ไม่มีความรุนแรงแบบกราฟิก เน้นบรรยากาศและความหักมุม\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อตอนที่น่าคลิก ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: เรื่องย่อ 3-4 ประโยค, ประโยคเปิดเรื่อง 1 ประโยคที่ดึงคนดู, ไอเดีย Shorts 3 คลิป บอกฉากที่ใช้ตัดแต่ละคลิป)';
+  return 'คุณเป็นผู้ช่วยทำคลิปสั้นนายหน้า Shopee ของช่อง "ห้องเล็กเป๊ะ" ที่ขายไอเดียของจัดระเบียบห้องเล็ก ราคาสินค้าไม่ถึง 299 บาท คลิปก่อน-หลังยาว 15 วินาที ผู้ทำคลิปถ่ายกับสินค้าจริงเอง\n'+t+
+    'คิดไอเดียคลิป 3 เรื่อง ห้ามแต่งสเปก ราคา วัสดุ หรือคุณสมบัติของสินค้า ให้ใช้ [ชื่อสินค้า] เป็นช่องว่างให้ผู้ใช้เติมเอง และห้ามอ้างผลลัพธ์เกินจริง\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ฉากที่ต้องถ่ายก่อน 1 ฉากและหลัง 1 ฉาก, บทพูดสั้น 2-3 ประโยค, แคปชั่น 1-2 บรรทัดพร้อมแฮชแท็ก 4 อัน)';
+}
+function renderIdeas(){
+  var box=$('ideas');box.textContent='';
+  ideas.forEach(function(it,i){
+    var ch=CH[it.ch];var c=el('div','idea');c.style.setProperty('--c',ch.color);
+    c.appendChild(el('h4',null,it.title));c.appendChild(el('pre',null,it.note));
+    var a=el('div','acts');
+    var k=el('button','btn sm pri','เก็บเป็นงานร่าง');k.type='button';k.onclick=function(){
+      var id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      save(id,{ch:it.ch,plat:CH[it.ch].plats[it.ch==='tuppa'?0:0],title:it.title,note:it.note,link:'',stage:'draft',at:'',created:Date.now()});
+      ideas.splice(i,1);renderIdeas()};
+    var d=el('button','btn sm','ทิ้ง');d.type='button';d.onclick=function(){ideas.splice(i,1);renderIdeas()};
+    a.appendChild(k);a.appendChild(d);c.appendChild(a);box.appendChild(c)});
+}
+$('gBtn').onclick=function(){
+  if(!sample||busy)return;var ch=$('gCh').value,btn=this;busy=true;btn.disabled=true;$('gMsg').textContent='กำลังคิดไอเดีย อาจใช้เวลาสักครู่...';
+  sample.json(ideaPrompt(ch,$('gTopic').value.trim())).then(function(arr){
+    var out=(Array.isArray(arr)?arr:[]).filter(function(x){return x&&typeof x.title==='string'&&x.note!=null}).slice(0,5)
+      .map(function(x){return {ch:ch,title:String(x.title).slice(0,140),note:String(x.note).slice(0,6000)}});
+    ideas=out.concat(ideas);renderIdeas();$('gMsg').textContent=out.length?'':'ไม่ได้ไอเดียกลับมา ลองกดอีกครั้ง';
+  }).catch(function(e){$('gMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
+};
+function toggleAi(){var tp=$('fCh').value==='tuppa';$('aiRow').hidden=!(sample&&tp);$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
+var DEFSTYLE='2D cartoon, soft dark moody palette, thick outlines, spooky but not gory, consistent character design';
+var scenes=[];
+function renderScenes(){
+  var box=$('sceneList');box.textContent='';$('sceneTools').hidden=!scenes.length;
+  scenes.forEach(function(s,i){var d=el('div','scene');d.appendChild(el('b',null,'ฉาก '+(i+1)+(s.sec?' · ประมาณ '+s.sec+' วินาที':'')));
+    d.appendChild(el('p',null,s.narration));d.appendChild(el('pre',null,s.image));box.appendChild(d)});
+}
+$('scBtn').onclick=function(){
+  if(!sample||busy)return;var btn=this,script=$('fNote').value.trim();
+  if(script.length<200){$('scMsg').textContent='ในช่องโน้ตยังไม่มีสคริปต์เต็ม เขียนสคริปต์ก่อน';return}
+  busy=true;btn.disabled=true;$('scMsg').textContent='กำลังแยกฉาก อาจใช้เวลาสักครู่...';
+  var style=$('fStyle').value.trim()||DEFSTYLE;
+  var prompt='แยกสคริปต์ต่อไปนี้เป็นฉากสำหรับทำวิดีโอการ์ตูน ไม่เกิน 16 ฉาก เรียงตามเรื่อง ครบทั้งสคริปต์ แต่ละฉากมีเสียงบรรยายประมาณ 20-45 วินาที\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี narration (ข้อความไทยที่ผู้บรรยายอ่านในฉากนั้น คัดจากสคริปต์ ห้ามเพิ่มเนื้อหาใหม่ และไม่ต้องใส่บรรทัด [ฉาก]), image (คำสั่งสร้างภาพภาษาอังกฤษ 1-2 ประโยค ขึ้นต้นด้วยสไตล์ภาพนี้ทุกฉาก: "'+style+'" และอธิบายหน้าตาตัวละครเดิมซ้ำทุกฉากเพื่อให้สม่ำเสมอ), sec (จำนวนวินาทีโดยประมาณเป็นตัวเลข)\n\nสคริปต์:\n'+script;
+  sample.json(prompt,{modelTier:'default'}).then(function(arr){
+    var out=(Array.isArray(arr)?arr:[]).filter(function(x){return x&&typeof x.narration==='string'&&typeof x.image==='string'})
+      .slice(0,20).map(function(x){return {narration:x.narration,image:x.image,sec:Number(x.sec)||0}});
+    if(out.length){scenes=out;renderScenes();$('scMsg').textContent='ได้ '+out.length+' ฉาก กดบันทึกเพื่อเก็บไว้กับงานนี้'}else $('scMsg').textContent='แยกฉากไม่สำเร็จ ลองกดอีกครั้ง';
+  }).catch(function(e){$('scMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
+};
+$('cpImg').onclick=function(){copy(scenes.map(function(s,i){return 'ฉาก '+(i+1)+': '+s.image}).join('\n\n'),this)};
+$('cpNar').onclick=function(){copy(scenes.map(function(s,i){return 'ฉาก '+(i+1)+': '+s.narration}).join('\n\n'),this)};
+$('fCh').addEventListener('change',toggleAi);
+$('aiBtn').onclick=function(){
+  if(!sample||busy)return;var btn=this,title=$('fTitle').value.trim(),outline=$('fNote').value.trim();
+  if(!title){$('aiMsg').textContent='ใส่ชื่อเรื่องก่อน';return}
+  busy=true;btn.disabled=true;var keep=$('fNote').value;$('aiMsg').textContent='กำลังเขียนสคริปต์...';
+  var prompt='เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
+    'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
+    'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยประโยคจบที่ค้างคาใจ ตอบเฉพาะสคริปต์';
+  sample(prompt,{modelTier:'default',cache:false,onText:function(r){$('fNote').value=r.text}}).then(function(){
+    $('aiMsg').textContent='เสร็จแล้ว ตรวจและแก้ก่อนกดบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
+};
+
+renderPipes();render();initDb();initSample();
+})();
+</script>
+</body>
+</html>
