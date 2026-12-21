@@ -224,9 +224,9 @@ var CH={
   hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
     steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
-  fish:{name:'ตกปลา',sub:'ให้ความรู้ วิธีตีเหยื่อปลอม ทำให้ปลากินเบ็ด และโปรโมตพรานปลา',color:'var(--ch3)',plats:ALLP,
-    steps:[['เลือกหัวข้อสอน','auto'],['ถ่ายคลิปจริงบนน้ำ (ใช้ FishCam ช่วย)','me'],['สคริปต์สอนและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
-    note:'ใช้ภาพจริงจากการตกปลา ไม่ใช้ภาพ AI แสดงเหยื่อหรือปลา ลิงก์พรานปลาใส่ในแคปชั่นเมื่อเว็บพร้อม'}
+  fish:{name:'ตกปลา',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
+    steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
+    note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'}
 };
 var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
 var NEXT={draft:['review','ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
@@ -397,9 +397,9 @@ function ideaPrompt(ch,topic){
   if(ch==='en')return 'You plan videos for an English-language animated YouTube channel in the "What If" format: each video poses a gripping hypothetical question in the second person (for example about unusual abilities, life situations or surprising consequences), then follows the consequences step by step with escalating stakes and a twist at the end. Long videos run 15-20 minutes; Shorts are 30-45 seconds. '+(topic?'Theme requested: '+topic+'. ':'')+
     'Write all text in English. Never use copyrighted characters, brands or real people in titles or ideas. Nothing graphic. Come up with 3 ideas. '+
     'Reply as a JSON array only. Each item has title (a clickable "What If ..." question under 70 characters) and note (multi-line text with: a 3-4 sentence summary, the opening hook line, 5-7 escalating story beats with the twist at the end, and 2 ideas for Shorts cut from the video).';
-  if(ch==='fish')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่องตกปลาภาษาไทยที่ให้ความรู้ สอนวิธีตีเหยื่อปลอมและวิธีทำให้ปลากินเบ็ด ผู้ทำคลิปถ่ายของจริงเอง\n'+t+
-    'คิดไอเดียคลิปสอน 3 เรื่อง ห้ามแต่งตัวเลขหรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าต้องระบุขนาดเหยื่อหรือสายให้ใส่เป็นช่องว่าง [เติมเอง] และไม่อ้างว่าวิธีไหนได้ปลาแน่นอน\n'+
-    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ประเด็นที่สอน 3-5 ข้อ, ฉากที่ต้องถ่าย, ประโยคเปิดคลิป 1 ประโยค, แคปชั่นพร้อมแฮชแท็ก 4 อัน, จุดที่ใส่ลิงก์พรานปลาได้)';
+  if(ch==='fish')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่องการ์ตูนแอนิเมชันสอนตกปลาภาษาไทยที่ให้ความรู้จริง เช่น วิธีตีเหยื่อปลอม วิธีเลือกเหยื่อ วิธีทำให้ปลากินเบ็ด ผู้ชมเป็นมือใหม่ถึงกลาง\n'+t+
+    'คิดไอเดียคลิปสอน 3 เรื่อง ห้ามแต่งตัวเลขหรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าต้องระบุขนาดเหยื่อ สาย หรือน้ำหนัก ให้ใส่เป็น [ต้องตรวจ] ห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ประเด็นที่สอน 3-5 ข้อ, รายการข้อเท็จจริงที่ต้องให้คนตรวจก่อนทำ, ประโยคเปิดคลิป 1 ประโยค, ไอเดีย Shorts 2 คลิป, แคปชั่นพร้อมแฮชแท็ก 4 อัน, จุดที่ใส่ลิงก์พรานปลาได้)';
   return 'คุณเป็นผู้ช่วยทำคลิปสั้นนายหน้า Shopee ของช่อง "ห้องเล็กเป๊ะ" ที่ขายไอเดียของจัดระเบียบห้องเล็ก ราคาสินค้าไม่ถึง 299 บาท คลิปก่อน-หลังยาว 15 วินาที ผู้ทำคลิปถ่ายกับสินค้าจริงเอง\n'+t+
     'คิดไอเดียคลิป 3 เรื่อง ห้ามแต่งสเปก ราคา วัสดุ หรือคุณสมบัติของสินค้า ให้ใช้ [ชื่อสินค้า] เป็นช่องว่างให้ผู้ใช้เติมเอง และห้ามอ้างผลลัพธ์เกินจริง\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ฉากที่ต้องถ่ายก่อน 1 ฉากและหลัง 1 ฉาก, บทพูดสั้น 2-3 ประโยค, แคปชั่น 1-2 บรรทัดพร้อมแฮชแท็ก 4 อัน)';
@@ -455,8 +455,9 @@ $('aiBtn').onclick=function(){
   if(!sample||busy)return;var btn=this,title=$('fTitle').value.trim(),outline=$('fNote').value.trim();
   if(!title){$('aiMsg').textContent='ใส่ชื่อเรื่องก่อน';return}
   busy=true;btn.disabled=true;var keep=$('fNote').value;$('aiMsg').textContent='กำลังเขียนสคริปต์...';
-  var en=CH[$('fCh').value].lang==='en';
+  var chk=$('fCh').value,en=CH[chk].lang==='en';
   var prompt=en?('Write a full narration script in English for an animated "What If" YouTube video of about 15-18 minutes (roughly 2,400-3,000 words), narrated in the second person. Open with a 20-second hook, then follow the consequences in escalating beats with a twist near the end. Original content, no copyrighted characters or brands, no real people, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
+  :chk==='fish'?('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนแอนิเมชันสอนตกปลาภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) ให้ความรู้ ภาษาเข้าใจง่าย ห้ามแต่งตัวเลข ขนาด ชื่อรุ่น หรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยฮุก 15 วินาที แบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนหรือแผนภาพสั้นๆ] ตามด้วยคำบรรยาย ปิดด้วยสรุปสิ่งที่ต้องจำ และท้ายสคริปต์ให้มีหัวข้อข้อเท็จจริงที่ต้องตรวจ ตอบเฉพาะสคริปต์')
   :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
     'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยประโยคจบที่ค้างคาใจ ตอบเฉพาะสคริปต์');
