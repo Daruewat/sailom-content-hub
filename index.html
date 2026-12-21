@@ -356,7 +356,7 @@ function renderShop(){
     var a=el('div','acts');
     var mk=el('button','btn sm pri','ทำคลิป');mk.type='button';mk.onclick=function(){makeClip(id)};a.appendChild(mk);
     var ad=el('button','btn sm',ps[2]);ad.type='button';ad.onclick=function(){var nx=PSTAT[(PSTAT.indexOf(ps)+1)%PSTAT.length][0];save(id,Object.assign({},items[id],{pstat:nx}))};a.appendChild(ad);
-    var dl=el('button','btn sm ghost','ลบ');dl.type='button';dl.onclick=function(){if(confirm('ลบสินค้านี้?'))removeItem(id)};a.appendChild(dl);
+    var dl=el('button','btn sm ghost','ลบ');dl.type='button';dl.onclick=function(){var cp=items[id];removeItem(id);toast('ลบสินค้าแล้ว',function(){save(id,cp)})};a.appendChild(dl);
     r.appendChild(a);box.appendChild(r)});
 }
 function makeClip(pid){
@@ -442,7 +442,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov').cla
 $('fCh').onchange=fillPlats;$('fPlat').onchange=togglePlat;
 $('cpNote').onclick=function(){copy($('fNote').value,this)};
 $('cpLink').onclick=function(){copy($('fLink').value,this)};
-$('delBtn').onclick=function(){if(editing){removeItem(editing);closeModal()}};
+$('delBtn').onclick=function(){if(editing){var eid=editing,cp=items[eid];removeItem(eid);closeModal();toast('ลบงานแล้ว',function(){save(eid,cp)})}};
 $('form').addEventListener('submit',function(e){e.preventDefault();
   var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var old=items[id]||{};
