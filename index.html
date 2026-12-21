@@ -87,6 +87,10 @@ h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;text-wrap:balance}butto
   .idea{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
   .idea h4{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.idea pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13.5px/1.55 var(--f-b);color:var(--muted)}
   .gmsg{font-size:13px;color:var(--muted);min-height:1.2em}
+  .keybox{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+  .keybox summary{cursor:pointer;font-weight:600}.keybox p{margin:8px 0}.keybox a{color:var(--ch1)}
+  .krow{display:grid;grid-template-columns:1fr 200px auto auto;gap:10px;align-items:end}
+  @media (max-width:700px){.krow{grid-template-columns:1fr}}
   @media (max-width:700px){.grow{grid-template-columns:1fr}}
   </style>
   <section class="gen" id="gen" hidden aria-label="ผู้ช่วยคิดเนื้อหา">
@@ -94,6 +98,17 @@ h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;text-wrap:balance}butto
       <h2>ผู้ช่วยคิดเนื้อหา</h2>
       <p>เลือกช่อง ใส่หัวข้อถ้ามี แล้วกดคิดไอเดีย ตัวไหนชอบกดเก็บเป็นงานร่าง ตัวไหนไม่ชอบกดทิ้ง</p>
     </div>
+    <details class="keybox" id="keyBox" open>
+      <summary>ตั้งค่า AI (Gemini ฟรี)</summary>
+      <p>คีย์เก็บเฉพาะในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งขึ้น repo และไม่อยู่ในโค้ดเว็บ สร้างคีย์ฟรีที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> แล้ววางที่นี่ ข้อมูลที่ส่งผ่านโควตาฟรีอาจถูก Google นำไปปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัวในหัวข้อหรือสคริปต์</p>
+      <div class="krow">
+        <label class="fld" for="gKey">คีย์ Gemini API<input id="gKey" type="password" autocomplete="off" placeholder="วางคีย์ที่นี่"></label>
+        <label class="fld" for="gModel">รุ่น<select id="gModel"></select></label>
+        <button class="btn pri" type="button" id="gKeySave">บันทึกคีย์</button>
+        <button class="btn" type="button" id="gKeyDel">ลบคีย์</button>
+      </div>
+      <div class="gmsg" id="gKeyMsg" aria-live="polite"></div>
+    </details>
     <div class="grow">
       <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
       <label class="fld" for="gTopic">หัวข้อหรือแนว (ไม่ใส่ก็ได้)<input id="gTopic" type="text" maxlength="120" placeholder="เช่น ผีหอพัก หรือ ชั้นวางของใต้เตียง"></label>
@@ -183,7 +198,6 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} f
 /* ===== ตั้งค่า: แก้ 3 อย่างนี้ตาม README ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY",authDomain:"sailom-content-hub.firebaseapp.com",projectId:"sailom-content-hub",storageBucket:"sailom-content-hub.firebasestorage.app",messagingSenderId:"577642657734",appId:"1:577642657734:web:a794ddae0369b6cfef24c7"};
 const ALLOWED_EMAILS=[]; /* ว่างไว้: ความปลอดภัยอยู่ที่ Firestore rules ฝั่งเซิร์ฟเวอร์ */
-const AI_URL=""; /* ใส่ URL ของฟังก์ชัน AI ในขั้นที่ 2 */
 /* ========================================== */
 
 const ready=!/YOUR_/.test(FIREBASE_CONFIG.apiKey);
@@ -321,23 +335,53 @@ $('form').addEventListener('submit',function(e){e.preventDefault();
 
 /* AI helper (sample capability) */
 var sample=null,ideas=[],busy=false;
-function aiErr(e){return e&&e.code==='rate_limited'?'ใช้เร็วเกินไป รอสักครู่แล้วลองใหม่':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
+function aiErr(e){var c=e&&e.code;return c==='rate_limited'?'ใช้โควตาฟรีหมดชั่วคราว รอสักครู่หรือลองใหม่พรุ่งนี้':c==='bad_key'?'คีย์หรือรุ่นที่เลือกใช้ไม่ได้ ตรวจในช่องตั้งค่า AI':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
 function parseJson(t){
   var x=String(t).replace(/```json|```/g,'');var i=x.search(/[\[{]/),j=Math.max(x.lastIndexOf(']'),x.lastIndexOf('}'));
   if(i<0||j<i)throw {code:'parse'};return JSON.parse(x.slice(i,j+1));
 }
-function initSample(user){
-  if(!AI_URL)return;
+var GK='hub.gkey',GM='hub.gmodel';
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+function makeGemini(key,model){
   var s=function(prompt,opts){
-    return user.getIdToken().then(function(tok){
-      return fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({prompt:prompt,tier:(opts&&opts.modelTier)||'default'})})
-    }).then(function(r){if(!r.ok)throw {code:r.status===429?'rate_limited':'error'};return r.json()})
-    .then(function(j){if(opts&&opts.onText)opts.onText({text:j.text});return {text:j.text}});
+    var body={contents:[{role:'user',parts:[{text:prompt}]}]};
+    if(opts&&opts.json)body.generationConfig={responseMimeType:'application/json'};
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
+    .then(function(r){if(!r.ok)throw {code:r.status===429?'rate_limited':(r.status===400||r.status===403||r.status===404)?'bad_key':'error'};return r.json()})
+    .then(function(j){var c=j.candidates&&j.candidates[0],parts=(c&&c.content&&c.content.parts)||[];var t=parts.map(function(x){return x.text||''}).join('');
+      if(!t)throw {code:'empty'};if(opts&&opts.onText)opts.onText({text:t});return {text:t}});
   };
-  s.json=function(prompt,opts){return s(prompt,opts).then(function(r){return parseJson(r.text)})};
-  sample=s;$('gen').hidden=false;
-  var g=$('gCh');g.textContent='';Object.keys(CH).forEach(function(k){var o=el('option',null,CH[k].name);o.value=k;g.appendChild(o)});toggleAi();
+  s.json=function(prompt,opts){return s(prompt,Object.assign({},opts,{json:true})).then(function(r){return parseJson(r.text)})};
+  return s;
 }
+function loadModels(key){
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}})
+  .then(function(r){if(!r.ok)throw {code:'bad_key'};return r.json()})
+  .then(function(j){
+    var list=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>-1})
+      .map(function(m){return m.name.replace(/^models\//,'')}).filter(function(n){return /^gemini-[\d.]+-flash(-lite)?$/.test(n)});
+    list.sort(function(a,b){return parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1])||a.length-b.length});
+    if(!list.length)throw {code:'nomodel'};return list;
+  });
+}
+function fillModels(list,sel){var m=$('gModel');m.textContent='';list.forEach(function(n){var o=el('option',null,n);o.value=n;m.appendChild(o)});m.value=list.indexOf(sel)>-1?sel:list[0]}
+function applyKey(){var k=lsGet(GK),m=lsGet(GM);sample=(k&&m)?makeGemini(k,m):null;toggleAi();$('keyBox').open=!sample;
+  $('gKeyMsg').textContent=sample?'เชื่อม Gemini แล้ว ใช้รุ่น '+m:'ยังไม่ได้ใส่คีย์'}
+function initSample(user){
+  $('gen').hidden=false;
+  var g=$('gCh');g.textContent='';Object.keys(CH).forEach(function(k){var o=el('option',null,CH[k].name);o.value=k;g.appendChild(o)});
+  var k=lsGet(GK);if(k){fillModels([lsGet(GM)||'gemini-3.8-flash'],lsGet(GM))}
+  applyKey();
+}
+$('gKeySave').onclick=function(){
+  var key=$('gKey').value.trim(),btn=this;if(!key){$('gKeyMsg').textContent='วางคีย์ก่อน';return}
+  btn.disabled=true;$('gKeyMsg').textContent='กำลังตรวจคีย์...';
+  loadModels(key).then(function(list){lsSet(GK,key);lsSet(GM,list[0]);fillModels(list,list[0]);$('gKey').value='';applyKey()})
+  .catch(function(e){$('gKeyMsg').textContent=e&&e.code==='nomodel'?'คีย์ใช้ได้ แต่ไม่พบรุ่น Flash ให้เลือก':'คีย์ใช้ไม่ได้ ตรวจว่าคัดลอกครบ'}).then(function(){btn.disabled=false});
+};
+$('gModel').onchange=function(){lsSet(GM,this.value);applyKey()};
+$('gKeyDel').onclick=function(){lsSet(GK,'');lsSet(GM,'');$('gKey').value='';applyKey()};
 function ideaPrompt(ch,topic){
   var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
   if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่อง YouTube การ์ตูนเรื่องเล่า คนดูวัยรุ่นขึ้นไป\n'+t+
@@ -361,7 +405,7 @@ function renderIdeas(){
     a.appendChild(k);a.appendChild(d);c.appendChild(a);box.appendChild(c)});
 }
 $('gBtn').onclick=function(){
-  if(!sample||busy)return;var ch=$('gCh').value,btn=this;busy=true;btn.disabled=true;$('gMsg').textContent='กำลังคิดไอเดีย อาจใช้เวลาสักครู่...';
+  if(busy)return;if(!sample){$('gMsg').textContent='ใส่คีย์ Gemini ในช่องตั้งค่า AI ก่อน';$('keyBox').open=true;return}var ch=$('gCh').value,btn=this;busy=true;btn.disabled=true;$('gMsg').textContent='กำลังคิดไอเดีย อาจใช้เวลาสักครู่...';
   sample.json(ideaPrompt(ch,$('gTopic').value.trim())).then(function(arr){
     var out=(Array.isArray(arr)?arr:[]).filter(function(x){return x&&typeof x.title==='string'&&x.note!=null}).slice(0,5)
       .map(function(x){return {ch:ch,title:String(x.title).slice(0,140),note:String(x.note).slice(0,6000)}});
