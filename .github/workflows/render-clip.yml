@@ -1,0 +1,44 @@
+name: Render clips
+on:
+  push:
+    paths:
+      - 'studio/**'
+      - '.github/workflows/render-clip.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: render-clips
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg librsvg2-bin
+          pip install --quiet edge-tts pillow numpy
+          mkdir -p ~/.fonts && cp studio/fonts/*.ttf ~/.fonts/ && fc-cache -f
+      - name: Render
+        run: |
+          set -o pipefail
+          mkdir -p out
+          for p in studio/projects/*.json; do
+            python3 studio/render.py "$p" out 2>&1 | tee -a out/log.txt
+          done
+      - name: Publish to renders branch
+        if: always()
+        run: |
+          cd out
+          git init -q -b renders
+          git config user.name "render-bot"
+          git config user.email "render-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "render $(date -u +%FT%TZ) from ${GITHUB_SHA::7}" || exit 0
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" renders
