@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* layout idea: top summary, kanban queue, then per-channel pipeline. one accent per channel */
-:root{--bg:#f2f4f7;--surface:#fff;--ink:#161a22;--muted:#5d6675;--line:#dde1e8;--ch1:#5b46c9;--ch2:#d9480f;--ok:#1f8a4c;--warn:#a96a0a;--soft:#e9edf3;--f-d:'Kanit','Noto Sans Thai',sans-serif;--f-b:'Noto Sans Thai','Segoe UI',sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#161a22;--muted:#5d6675;--line:#dde1e8;--ch1:#5b46c9;--ch2:#d9480f;--ch3:#0e7c86;--ch4:#b83280;--ok:#1f8a4c;--warn:#a96a0a;--soft:#e9edf3;--f-d:'Kanit','Noto Sans Thai',sans-serif;--f-b:'Noto Sans Thai','Segoe UI',sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ch3:#4fd1c5;--ch4:#f687b3;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ch3:#4fd1c5;--ch4:#f687b3;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-b);-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ch1);outline-offset:2px}
@@ -213,13 +213,20 @@ if(ready){
   FB.signOut=function(){return signOut(auth)};
 }
 (function(){
+var ALLP=['YouTube คลิปยาว','YouTube Shorts','Facebook Reels','Instagram Reels','TikTok'];
 var CH={
-  tuppa:{name:'Tuppa Tales',sub:'เรื่องเล่า การ์ตูน บน YouTube',color:'var(--ch1)',plats:['YouTube คลิปยาว','YouTube Shorts'],
-    steps:[['เขียนสคริปต์เรื่อง','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
-    note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องให้ตรงกับเรื่องเล่า และรีแบรนด์ชื่อกับแบนเนอร์'},
-  hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee บน Facebook และ Shopee Video',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video'],
-    steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
-    note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'}
+  tuppa:{name:'เรื่องผีไทย',sub:'การ์ตูนเรื่องผี ตอนสั้นต่อเนื่องและคลิปยาว (ช่อง Tuppa Tales)',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
+    steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','auto']],
+    note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องเป็น "ไม่ใช่เนื้อหาสำหรับเด็ก" และรีแบรนด์ชื่อกับแบนเนอร์ ตอนจบของคลิปสั้นให้ทิ้งปริศนาแล้วชี้ไปตอนยาว'},
+  en:{name:'English cartoon',sub:'การ์ตูนภาษาอังกฤษ YouTube เท่านั้น ทั้ง Shorts และคลิปยาว',color:'var(--ch4)',story:true,lang:'en',plats:['YouTube คลิปยาว','YouTube Shorts'],
+    steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
+    note:'ยังไม่ได้กำหนดแนวเรื่องของช่องนี้ ให้ดูช่องตัวอย่างแล้วระบุแนวในหัวข้อตอนคิดไอเดีย'},
+  hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
+    steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
+    note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
+  fish:{name:'ตกปลา',sub:'ให้ความรู้ วิธีตีเหยื่อปลอม ทำให้ปลากินเบ็ด และโปรโมตพรานปลา',color:'var(--ch3)',plats:ALLP,
+    steps:[['เลือกหัวข้อสอน','auto'],['ถ่ายคลิปจริงบนน้ำ (ใช้ FishCam ช่วย)','me'],['สคริปต์สอนและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
+    note:'ใช้ภาพจริงจากการตกปลา ไม่ใช้ภาพ AI แสดงเหยื่อหรือปลา ลิงก์พรานปลาใส่ในแคปชั่นเมื่อเว็บพร้อม'}
 };
 var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
 var NEXT={draft:['review','ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
@@ -330,7 +337,7 @@ $('delBtn').onclick=function(){if(editing){removeItem(editing);closeModal()}};
 $('form').addEventListener('submit',function(e){e.preventDefault();
   var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var old=items[id]||{};
-  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,at:$('fAt').value,scenes:$('fCh').value==='tuppa'?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
+  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
   closeModal()});
 
 /* AI helper (sample capability) */
@@ -384,9 +391,15 @@ $('gModel').onchange=function(){lsSet(GM,this.value);applyKey()};
 $('gKeyDel').onclick=function(){lsSet(GK,'');lsSet(GM,'');$('gKey').value='';applyKey()};
 function ideaPrompt(ch,topic){
   var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
-  if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่อง YouTube การ์ตูนเรื่องเล่า คนดูวัยรุ่นขึ้นไป\n'+t+
-    'คิดไอเดียตอนใหม่ 3 เรื่อง เป็นเรื่องแต่งทั้งหมด ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อคนจริงหรือสถานที่ที่ระบุตัวได้ ไม่มีความรุนแรงแบบกราฟิก เน้นบรรยากาศและความหักมุม\n'+
-    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อตอนที่น่าคลิก ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: เรื่องย่อ 3-4 ประโยค, ประโยคเปิดเรื่อง 1 ประโยคที่ดึงคนดู, ไอเดีย Shorts 3 คลิป บอกฉากที่ใช้ตัดแต่ละคลิป)';
+  if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่องการ์ตูนเรื่องผี คนดูวัยรุ่นขึ้นไป\n'+t+
+    'คิดไอเดียเรื่องใหม่ 3 เรื่อง เป็นเรื่องแต่งทั้งหมด ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อคนจริงหรือสถานที่ที่ระบุตัวได้ ไม่มีความรุนแรงแบบกราฟิก เน้นบรรยากาศและความหักมุม\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อเรื่องที่น่าคลิก ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: เรื่องย่อ 3-4 ประโยค, ประโยคเปิดเรื่อง 1 ประโยคที่ดึงคนดู, แผนซีรีส์คลิปสั้นแนวตั้ง 1-3 ตอน บอกปริศนาที่ทิ้งไว้ท้ายแต่ละตอน, และแผนคลิปยาว 10-20 นาทีที่เฉลยเรื่อง)';
+  if(ch==='en')return 'You plan stories for an English-language animated storytelling YouTube channel (both Shorts and long videos). '+(topic?'Genre or theme requested: '+topic+'. ':'')+
+    'Write all idea text in English. Original fictional stories only, no real people or identifiable places, nothing graphic. Come up with 3 ideas. '+
+    'Reply as a JSON array only. Each item has title (a clickable title under 60 characters) and note (multi-line text with: a 3-4 sentence summary, one strong opening line, a plan for a vertical Shorts series of 1-3 parts with the cliffhanger of each part, and a plan for a 10-20 minute long video).';
+  if(ch==='fish')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่องตกปลาภาษาไทยที่ให้ความรู้ สอนวิธีตีเหยื่อปลอมและวิธีทำให้ปลากินเบ็ด ผู้ทำคลิปถ่ายของจริงเอง\n'+t+
+    'คิดไอเดียคลิปสอน 3 เรื่อง ห้ามแต่งตัวเลขหรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าต้องระบุขนาดเหยื่อหรือสายให้ใส่เป็นช่องว่าง [เติมเอง] และไม่อ้างว่าวิธีไหนได้ปลาแน่นอน\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ประเด็นที่สอน 3-5 ข้อ, ฉากที่ต้องถ่าย, ประโยคเปิดคลิป 1 ประโยค, แคปชั่นพร้อมแฮชแท็ก 4 อัน, จุดที่ใส่ลิงก์พรานปลาได้)';
   return 'คุณเป็นผู้ช่วยทำคลิปสั้นนายหน้า Shopee ของช่อง "ห้องเล็กเป๊ะ" ที่ขายไอเดียของจัดระเบียบห้องเล็ก ราคาสินค้าไม่ถึง 299 บาท คลิปก่อน-หลังยาว 15 วินาที ผู้ทำคลิปถ่ายกับสินค้าจริงเอง\n'+t+
     'คิดไอเดียคลิป 3 เรื่อง ห้ามแต่งสเปก ราคา วัสดุ หรือคุณสมบัติของสินค้า ให้ใช้ [ชื่อสินค้า] เป็นช่องว่างให้ผู้ใช้เติมเอง และห้ามอ้างผลลัพธ์เกินจริง\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ฉากที่ต้องถ่ายก่อน 1 ฉากและหลัง 1 ฉาก, บทพูดสั้น 2-3 ประโยค, แคปชั่น 1-2 บรรทัดพร้อมแฮชแท็ก 4 อัน)';
@@ -399,7 +412,7 @@ function renderIdeas(){
     var a=el('div','acts');
     var k=el('button','btn sm pri','เก็บเป็นงานร่าง');k.type='button';k.onclick=function(){
       var id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      save(id,{ch:it.ch,plat:CH[it.ch].plats[it.ch==='tuppa'?0:0],title:it.title,note:it.note,link:'',stage:'draft',at:'',created:Date.now()});
+      save(id,{ch:it.ch,plat:CH[it.ch].plats[0],title:it.title,note:it.note,link:'',stage:'draft',at:'',created:Date.now()});
       ideas.splice(i,1);renderIdeas()};
     var d=el('button','btn sm','ทิ้ง');d.type='button';d.onclick=function(){ideas.splice(i,1);renderIdeas()};
     a.appendChild(k);a.appendChild(d);c.appendChild(a);box.appendChild(c)});
@@ -412,7 +425,7 @@ $('gBtn').onclick=function(){
     ideas=out.concat(ideas);renderIdeas();$('gMsg').textContent=out.length?'':'ไม่ได้ไอเดียกลับมา ลองกดอีกครั้ง';
   }).catch(function(e){$('gMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
-function toggleAi(){var tp=$('fCh').value==='tuppa';$('aiRow').hidden=!(sample&&tp);$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
+function toggleAi(){var tp=!!CH[$('fCh').value].story;$('aiRow').hidden=!(sample&&tp);$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
 var DEFSTYLE='2D cartoon, soft dark moody palette, thick outlines, spooky but not gory, consistent character design';
 var scenes=[];
 function renderScenes(){
@@ -426,7 +439,7 @@ $('scBtn').onclick=function(){
   busy=true;btn.disabled=true;$('scMsg').textContent='กำลังแยกฉาก อาจใช้เวลาสักครู่...';
   var style=$('fStyle').value.trim()||DEFSTYLE;
   var prompt='แยกสคริปต์ต่อไปนี้เป็นฉากสำหรับทำวิดีโอการ์ตูน ไม่เกิน 16 ฉาก เรียงตามเรื่อง ครบทั้งสคริปต์ แต่ละฉากมีเสียงบรรยายประมาณ 20-45 วินาที\n'+
-    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี narration (ข้อความไทยที่ผู้บรรยายอ่านในฉากนั้น คัดจากสคริปต์ ห้ามเพิ่มเนื้อหาใหม่ และไม่ต้องใส่บรรทัด [ฉาก]), image (คำสั่งสร้างภาพภาษาอังกฤษ 1-2 ประโยค ขึ้นต้นด้วยสไตล์ภาพนี้ทุกฉาก: "'+style+'" และอธิบายหน้าตาตัวละครเดิมซ้ำทุกฉากเพื่อให้สม่ำเสมอ), sec (จำนวนวินาทีโดยประมาณเป็นตัวเลข)\n\nสคริปต์:\n'+script;
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี narration (ข้อความ'+(CH[$('fCh').value].lang==='en'?'ภาษาอังกฤษ':'ไทย')+'ที่ผู้บรรยายอ่านในฉากนั้น คัดจากสคริปต์ ห้ามเพิ่มเนื้อหาใหม่ และไม่ต้องใส่บรรทัด [ฉาก]), image (คำสั่งสร้างภาพภาษาอังกฤษ 1-2 ประโยค ขึ้นต้นด้วยสไตล์ภาพนี้ทุกฉาก: "'+style+'" และอธิบายหน้าตาตัวละครเดิมซ้ำทุกฉากเพื่อให้สม่ำเสมอ), sec (จำนวนวินาทีโดยประมาณเป็นตัวเลข)\n\nสคริปต์:\n'+script;
   sample.json(prompt,{modelTier:'default'}).then(function(arr){
     var out=(Array.isArray(arr)?arr:[]).filter(function(x){return x&&typeof x.narration==='string'&&typeof x.image==='string'})
       .slice(0,20).map(function(x){return {narration:x.narration,image:x.image,sec:Number(x.sec)||0}});
@@ -440,9 +453,11 @@ $('aiBtn').onclick=function(){
   if(!sample||busy)return;var btn=this,title=$('fTitle').value.trim(),outline=$('fNote').value.trim();
   if(!title){$('aiMsg').textContent='ใส่ชื่อเรื่องก่อน';return}
   busy=true;btn.disabled=true;var keep=$('fNote').value;$('aiMsg').textContent='กำลังเขียนสคริปต์...';
-  var prompt='เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
+  var en=CH[$('fCh').value].lang==='en';
+  var prompt=en?('Write a full narration script in English for an animated horror or mystery story video of about 8-12 minutes (roughly 1,400-1,800 words). Original fiction, no real people or places, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
+  :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
-    'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยประโยคจบที่ค้างคาใจ ตอบเฉพาะสคริปต์';
+    'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยประโยคจบที่ค้างคาใจ ตอบเฉพาะสคริปต์');
   sample(prompt,{modelTier:'default',cache:false,onText:function(r){$('fNote').value=r.text}}).then(function(){
     $('aiMsg').textContent='เสร็จแล้ว ตรวจและแก้ก่อนกดบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
