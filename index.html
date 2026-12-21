@@ -18,8 +18,11 @@ h1,h2,h3,h4{font-family:var(--f);font-weight:600;margin:0;text-wrap:balance}butt
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
 <style>
+body.locked .app,body.locked .fab{display:none}
+#gate{background:var(--bg)}#gate .modal{background:transparent;border:0;gap:18px;align-items:center}#gate .modal h2{font-size:26px}
+
 .app{max-width:720px;margin:0 auto;padding:0 16px 120px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
 .top h1{font-size:22px;line-height:1.2;letter-spacing:-.01em}
@@ -277,8 +280,8 @@ function removeItem(id){delete items[id];render();
   if(db){db.doc('items/'+id).delete().catch(function(){setStatus(false,'ลบไม่สำเร็จ ลองใหม่อีกครั้ง')})}}
 function move(id,stage){var it=Object.assign({},items[id],{stage:stage});save(id,it)}
 var unsub=null;
-function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on')}
-function hideGate(){$('gate').classList.remove('on')}
+function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
+function hideGate(){$('gate').classList.remove('on');document.body.classList.remove('locked')}
 function initDb(){
   var signInMode=function(){$('gateIn').textContent='เข้าสู่ระบบด้วย Google';$('gateIn').onclick=function(){FB.signIn().catch(function(){$('gateMsg').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'})}};
   var signOutMode=function(){$('gateIn').textContent='ออกจากระบบ';$('gateIn').onclick=function(){FB.signOut()}};
