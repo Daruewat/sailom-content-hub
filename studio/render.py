@@ -74,6 +74,7 @@ def srt_t(t):
     h=int(t//3600);m=int(t%3600//60);s=t%60;return f'{h:02d}:{m:02d}:{int(s):02d},{int(round((s-int(s))*1000)):03d}'
 
 def main(proj,out):
+    out=os.path.abspath(out);os.makedirs(out,exist_ok=True)
     P=json.load(open(proj,encoding='utf-8'));name=os.path.splitext(os.path.basename(proj))[0]
     voice=P.get('voice','th-TH-NiwatNeural');rate=P.get('rate','+0%')
     tmp=os.path.join(out,'_tmp');shutil.rmtree(tmp,ignore_errors=True);os.makedirs(tmp)
