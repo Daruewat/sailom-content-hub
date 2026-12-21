@@ -6,154 +6,140 @@
 <title>ศูนย์รวมงาน</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* layout idea: top summary, kanban queue, then per-channel pipeline. one accent per channel */
-:root{--bg:#f2f4f7;--surface:#fff;--ink:#161a22;--muted:#5d6675;--line:#dde1e8;--ch1:#5b46c9;--ch2:#d9480f;--ch3:#0e7c86;--ch4:#b83280;--ok:#1f8a4c;--warn:#a96a0a;--soft:#e9edf3;--f-d:'Kanit','Noto Sans Thai',sans-serif;--f-b:'Noto Sans Thai','Segoe UI',sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ch3:#4fd1c5;--ch4:#f687b3;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12151b;--surface:#1b1f27;--ink:#eceff4;--muted:#9aa4b5;--line:#2b313c;--ch1:#9b8cff;--ch2:#ff7a45;--ch3:#4fd1c5;--ch4:#f687b3;--ok:#4cc27d;--warn:#e0a84a;--soft:#242a34;color-scheme:dark}
-*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-b);-webkit-text-size-adjust:100%}
-h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ch1);outline-offset:2px}
+:root{--bg:#F3F5F2;--surface:#fff;--ink:#171C1F;--muted:#667075;--line:#E0E5E1;--soft:#E9EDE9;--ch1:#6A4FD6;--ch2:#D9511A;--ch3:#0F8A8F;--ch4:#BF3A82;--ok:#1F8A4C;--warn:#A5600A;--f:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1214;--surface:#171B1E;--ink:#E9EDEB;--muted:#8C979B;--line:#262D31;--soft:#1F2528;--ch1:#A08FFF;--ch2:#FF8A55;--ch3:#4FD1C5;--ch4:#F58AB8;--ok:#4CC27D;--warn:#E3A850;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1214;--surface:#171B1E;--ink:#E9EDEB;--muted:#8C979B;--line:#262D31;--soft:#1F2528;--ch1:#A08FFF;--ch2:#FF8A55;--ch3:#4FD1C5;--ch4:#F58AB8;--ok:#4CC27D;--warn:#E3A850;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f);-webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:var(--f);font-weight:600;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:22px}
-.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
-.top h1{font-size:28px;line-height:1.2}.top p{margin:4px 0 0;color:var(--muted)}
-.status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok)}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:500}
-.btn:hover{background:var(--soft)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{opacity:.9}
-.btn.sm{padding:4px 10px;font-size:13px}.btn.danger{color:#c0362c;border-color:currentColor}
-</style>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>ศูนย์รวมงาน</h1>
-      <p>คิวคลิปของทุกช่องอยู่ที่เดียว คุณตรวจแล้วกดอนุมัติ ที่เหลือเป็นหน้าที่ของสายพานผลิต</p>
-    </div>
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมที่เก็บข้อมูล...</span><button class="btn sm" type="button" id="outBtn" hidden>ออกจากระบบ</button></div>
-  </header>
-
-  <style>
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
-  .tile b{font:600 30px/1.1 var(--f-d);font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:13px}
-  .tile.attn{border-color:var(--warn)}.tile.attn b{color:var(--warn)}
-  </style>
-  <section class="tiles" aria-label="สรุป">
-    <div class="tile attn"><b id="tReview">0</b><span>รอคุณอนุมัติ</span></div>
-    <div class="tile"><b id="tSched">0</b><span>ตั้งเวลาไว้แล้ว</span></div>
-    <div class="tile"><b id="tDraft">0</b><span>ร่างที่กำลังทำ</span></div>
-    <div class="tile"><b id="tPosted">0</b><span>โพสต์แล้วทั้งหมด</span></div>
-  </section>
-
-  <style>
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:500}
-  .chip i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
-  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
-  .col{background:var(--soft);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0}
-  .col h3{font-size:15px;display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
-  .col h3 em{font:500 13px var(--f-b);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
-  .empty{color:var(--muted);font-size:13px;padding:10px 4px}
-  .card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-  .card h4{margin:0;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-  .meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
-  .pill{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;white-space:nowrap}
-  .pill.ch{border-color:var(--c);color:var(--c);font-weight:500}.pill.when{color:var(--ink)}.pill.none{color:var(--warn);border-color:var(--warn)}
-  .acts{display:flex;flex-wrap:wrap;gap:6px}
-  @media (max-width:900px){.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.col{flex:0 0 82%;scroll-snap-align:start}}
-  </style>
-  <section aria-label="คิวงาน" style="display:flex;flex-direction:column;gap:12px">
-    <div class="bar">
-      <div class="chips" id="chips"></div>
-      <button class="btn pri" id="addBtn" type="button">+ เพิ่มงาน</button>
-    </div>
-    <div class="board" id="board"></div>
-  </section>
-
-  <style>
-  .gen{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
-  .gen h2{font-size:20px}.gen p{margin:0;color:var(--muted);font-size:13px}
-  .grow{display:grid;grid-template-columns:200px 1fr auto;gap:10px;align-items:end}
-  .gen .fld input,.gen .fld select{background:var(--bg)}
-  .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
-  .idea{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-  .idea h4{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.idea pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13.5px/1.55 var(--f-b);color:var(--muted)}
-  .gmsg{font-size:13px;color:var(--muted);min-height:1.2em}
-  .keybox{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
-  .keybox summary{cursor:pointer;font-weight:600}.keybox p{margin:8px 0}.keybox a{color:var(--ch1)}
-  .krow{display:grid;grid-template-columns:1fr 200px auto auto;gap:10px;align-items:end}
-  @media (max-width:700px){.krow{grid-template-columns:1fr}}
-  @media (max-width:700px){.grow{grid-template-columns:1fr}}
-  </style>
-  <section class="gen" id="gen" hidden aria-label="ผู้ช่วยคิดเนื้อหา">
-    <div>
-      <h2>ผู้ช่วยคิดเนื้อหา</h2>
-      <p>เลือกช่อง ใส่หัวข้อถ้ามี แล้วกดคิดไอเดีย ตัวไหนชอบกดเก็บเป็นงานร่าง ตัวไหนไม่ชอบกดทิ้ง</p>
-    </div>
-    <details class="keybox" id="keyBox" open>
-      <summary>ตั้งค่า AI (Gemini ฟรี)</summary>
-      <p>คีย์เก็บเฉพาะในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งขึ้น repo และไม่อยู่ในโค้ดเว็บ สร้างคีย์ฟรีที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> แล้ววางที่นี่ ข้อมูลที่ส่งผ่านโควตาฟรีอาจถูก Google นำไปปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัวในหัวข้อหรือสคริปต์</p>
-      <div class="krow">
-        <label class="fld" for="gKey">คีย์ Gemini API<input id="gKey" type="password" autocomplete="off" placeholder="วางคีย์ที่นี่"></label>
-        <label class="fld" for="gModel">รุ่น<select id="gModel"></select></label>
-        <button class="btn pri" type="button" id="gKeySave">บันทึกคีย์</button>
-        <button class="btn" type="button" id="gKeyDel">ลบคีย์</button>
-      </div>
-      <div class="gmsg" id="gKeyMsg" aria-live="polite"></div>
-    </details>
-    <div class="grow">
-      <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
-      <label class="fld" for="gTopic">หัวข้อหรือแนว (ไม่ใส่ก็ได้)<input id="gTopic" type="text" maxlength="120" placeholder="เช่น ผีหอพัก หรือ ชั้นวางของใต้เตียง"></label>
-      <button class="btn pri" type="button" id="gBtn">คิดไอเดีย 3 เรื่อง</button>
-    </div>
-    <div class="gmsg" id="gMsg" aria-live="polite"></div>
-    <div class="ideas" id="ideas"></div>
-  </section>
-
-  <style>
-  .pipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-  .pipe{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-  .pipe h3{font-size:17px}.pipe p{margin:0;color:var(--muted);font-size:13px}
-  .pipe ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-  .pipe li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-  .pipe li:first-child{border-top:0}.pipe li span:first-child{display:flex;gap:10px;align-items:baseline}
-  .pipe li small{color:var(--muted);font-variant-numeric:tabular-nums;width:1.2em}
-  .tag{font-size:12px;border-radius:6px;padding:2px 8px;background:var(--soft);white-space:nowrap}
-  .tag.me{background:transparent;border:1px solid var(--line)}.tag.auto{color:var(--c);border:1px dashed var(--c);background:transparent}
-  .note{font-size:13px;color:var(--muted);margin:0}
-  </style>
-  <section style="display:flex;flex-direction:column;gap:12px" aria-label="สายพานผลิต">
-    <div>
-      <h2 style="font-size:20px">สายพานผลิตของแต่ละช่อง</h2>
-      <p class="note">ตอนนี้ยังไม่มีขั้นตอนไหนเชื่อมระบบ ป้ายด้านขวาบอกว่าแต่ละขั้นตั้งใจให้ใครทำ เมื่อต่อสายพานแล้วจะเปลี่ยนเป็นสถานะจริง</p>
-    </div>
-    <div class="pipes" id="pipes"></div>
-  </section>
-</div>
-
-<style>
-.ov{position:fixed;inset:0;background:rgba(10,12,18,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:10}
+.app{max-width:720px;margin:0 auto;padding:0 16px 120px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.top h1{font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{opacity:.88}
+.btn.sm{padding:4px 12px;min-height:34px;font-size:14px}.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}.btn.danger{color:#C0362C;border-color:currentColor}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:6px 0 18px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:12px 0;font-weight:500;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.stg{background:none;border:0;border-left:1px solid var(--line);padding:14px 4px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;position:relative}
+.stg:first-child{border-left:0}
+.stg b{font-size:30px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums}
+.stg span{font-size:13px;color:var(--muted)}
+.stg[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.stg[aria-pressed="true"] span{color:inherit;opacity:.8}
+.stg.hot:not([aria-pressed="true"]) b{color:var(--warn)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 14px;min-height:36px;cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px;white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--ink)}
+.board{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px 14px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--c);cursor:pointer}
+.card:first-child{border-top:0}.card:hover{background:var(--soft)}
+.card h4{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.meta{grid-column:1;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--muted)}
+.meta .chn{color:var(--c);font-weight:600}.meta .none{color:var(--warn)}
+.card .btn{grid-column:2;grid-row:1/3}
+.empty{padding:36px 20px;text-align:center;color:var(--muted)}.empty p{margin:0 0 12px}
+.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:22px;width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:30px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.gen{display:flex;flex-direction:column;gap:14px}
+.gen h2{font-size:19px}.gen p{margin:0;color:var(--muted);font-size:14px}
+.grow{display:grid;grid-template-columns:150px 1fr;gap:10px}.grow .btn{grid-column:1/-1}
+.ideas{display:flex;flex-direction:column;gap:12px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:inset 4px 0 0 var(--c);padding:14px 16px 14px 20px;display:flex;flex-direction:column;gap:8px}
+.idea h4{font-size:16px;line-height:1.4;overflow-wrap:anywhere}.idea pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 14px/1.65 var(--f);color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.gmsg{font-size:14px;color:var(--muted);min-height:1.2em}
+.keybox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
+.keybox summary{cursor:pointer;font-weight:500}.keybox p{margin:8px 0;font-size:14px;color:var(--muted)}.keybox a{color:var(--ink)}
+.krow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.krow .fld:first-child{grid-column:1/-1}
+.pipes{display:flex;flex-direction:column;gap:10px}
+.pipe{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:inset 4px 0 0 var(--c)}
+.pipe summary{list-style:none;cursor:pointer;padding:14px 16px 14px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.pipe summary::-webkit-details-marker{display:none}
+.pipe summary h3{font-size:16px}.pipe summary p{margin:0;font-size:13px;color:var(--muted)}
+.pipe summary::after{content:"+";font-size:22px;color:var(--muted);line-height:1}.pipe[open] summary::after{content:"\2212"}
+.pipe .in{padding:0 16px 14px 20px}
+.pipe ol{list-style:none;margin:0;padding:0}
+.pipe li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.tag{font-size:12px;border-radius:6px;padding:1px 8px;white-space:nowrap;color:var(--muted);background:var(--soft)}
+.tag.me{color:var(--warn);background:transparent;border:1px solid var(--warn)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.foot{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:28px;font-size:13px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:8px;min-width:0}.status #statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}.dot.ok{background:var(--ok)}
+@media (max-width:480px){.grow{grid-template-columns:1fr}.krow{grid-template-columns:1fr}.stg b{font-size:26px}}
+.ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:20}
 .ov.on{display:flex}
-.modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:100%;max-width:520px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.modal h2{font-size:19px}.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-.fld input,.fld select,.fld textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:15px;width:100%}
-.fld textarea{min-height:84px;resize:vertical}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:18px;width:100%;max-width:540px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:19px}.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font-size:16px;width:100%}
+.fld textarea{min-height:100px;resize:vertical}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
-.hint{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px;margin:0}
-.scenes{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
-.scene{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
-.scene b{font-size:13px}.scene p{margin:0;font-size:14px;overflow-wrap:anywhere}.scene pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 12.5px/1.5 var(--f-b);color:var(--muted)}
+.hint{font-size:14px;color:var(--muted);background:var(--soft);border-radius:10px;padding:8px 12px;margin:0}
+.scenes{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.scene{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.scene b{font-size:13px}.scene p{margin:0;font-size:15px;overflow-wrap:anywhere}.scene pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.55 var(--f);color:var(--muted)}
 #sceneList{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
 @media (max-width:480px){.row2{grid-template-columns:1fr}}
 </style>
+<div class="app">
+  <header class="top">
+    <h1>ศูนย์รวมงาน</h1>
+    <button class="btn sm ghost" type="button" id="outBtn" hidden>ออกจากระบบ</button>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="เมนู">
+    <button class="tab" role="tab" type="button" id="tabQueue" aria-selected="true">คิวงาน</button>
+    <button class="tab" role="tab" type="button" id="tabIdeas" aria-selected="false">คิดไอเดีย</button>
+    <button class="tab" role="tab" type="button" id="tabPipes" aria-selected="false">สายพาน</button>
+  </nav>
+
+  <section id="paneQueue" aria-label="คิวงาน">
+    <div class="stages" id="stages"></div>
+    <div class="chips" id="chips"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="paneIdeas" hidden aria-label="คิดไอเดีย">
+    <div class="gen" id="gen" hidden>
+      <details class="keybox" id="keyBox" open>
+        <summary>ตั้งค่า AI (Gemini ฟรี)</summary>
+        <p>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น สร้างคีย์ฟรีที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> ข้อมูลที่ส่งผ่านโควตาฟรีอาจถูก Google นำไปปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัว</p>
+        <div class="krow">
+          <label class="fld" for="gKey">คีย์ Gemini API<input id="gKey" type="password" autocomplete="off" placeholder="วางคีย์ที่นี่"></label>
+          <label class="fld" for="gModel">รุ่น<select id="gModel"></select></label>
+          <div class="acts" style="align-self:end"><button class="btn pri" type="button" id="gKeySave">บันทึกคีย์</button><button class="btn" type="button" id="gKeyDel">ลบคีย์</button></div>
+        </div>
+        <div class="gmsg" id="gKeyMsg" aria-live="polite"></div>
+      </details>
+      <div class="grow">
+        <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
+        <label class="fld" for="gTopic">หัวข้อ (ไม่ใส่ก็ได้)<input id="gTopic" type="text" maxlength="120" placeholder="เช่น ผีหอพัก"></label>
+        <button class="btn pri" type="button" id="gBtn">คิดไอเดีย 3 เรื่อง</button>
+      </div>
+      <div class="gmsg" id="gMsg" aria-live="polite"></div>
+      <div class="ideas" id="ideas"></div>
+    </div>
+  </section>
+
+  <section id="panePipes" hidden aria-label="สายพานผลิต">
+    <div class="pipes" id="pipes"></div>
+    <p class="note">ป้าย "คุณทำเอง" คือขั้นที่ต้องใช้คุณ ขั้นอื่นตั้งใจให้ระบบทำ ตอนนี้ยังไม่ได้เชื่อมระบบอัตโนมัติ</p>
+  </section>
+
+  <footer class="foot">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมที่เก็บข้อมูล...</span></div>
+  </footer>
+</div>
+<button class="fab" type="button" id="addBtn" aria-label="เพิ่มงาน">+</button>
+
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <form class="modal" id="form">
     <h2 id="mTitle">เพิ่มงาน</h2>
@@ -237,46 +223,51 @@ function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=c
 function setStatus(ok,msg){$('dot').className='dot'+(ok?' ok':'');$('statusText').textContent=msg}
 function fmt(at){if(!at)return null;var d=new Date(at);if(isNaN(d))return null;return d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 
+var stageSel=null,stageAuto=true;
 function render(){
   var counts={draft:0,review:0,sched:0,posted:0};
   Object.keys(items).forEach(function(k){if(counts[items[k].stage]!=null)counts[items[k].stage]++});
-  $('tReview').textContent=counts.review;$('tSched').textContent=counts.sched;$('tDraft').textContent=counts.draft;$('tPosted').textContent=counts.posted;
+  if(stageAuto){stageSel=counts.review?'review':counts.sched?'sched':counts.draft?'draft':'review'}
+  var st=$('stages');st.textContent='';
+  [['review','รออนุมัติ'],['sched','ตั้งเวลา'],['draft','ร่าง'],['posted','โพสต์แล้ว']].forEach(function(x){
+    var b=el('button','stg'+(x[0]==='review'&&counts.review?' hot':''));b.type='button';b.setAttribute('aria-pressed',String(stageSel===x[0]));
+    b.appendChild(el('b',null,String(counts[x[0]])));b.appendChild(el('span',null,x[1]));
+    b.onclick=function(){stageSel=x[0];stageAuto=false;render()};st.appendChild(b)});
   var chips=$('chips');chips.textContent='';
   [['all','ทุกช่อง','var(--muted)']].concat(Object.keys(CH).map(function(k){return [k,CH[k].name,CH[k].color]})).forEach(function(c){
     var b=el('button','chip');b.type='button';b.setAttribute('aria-pressed',String(filter===c[0]));
     var i=el('i');i.style.background=c[2];b.appendChild(i);b.appendChild(document.createTextNode(c[1]));
     b.onclick=function(){filter=c[0];render()};chips.appendChild(b)});
   var board=$('board');board.textContent='';
-  STAGES.forEach(function(s){
-    var col=el('div','col');var h=el('h3',null,s[1]);var list=Object.keys(items).filter(function(k){return items[k].stage===s[0]&&(filter==='all'||items[k].ch===filter)});
-    h.appendChild(el('em',null,String(list.length)));col.appendChild(h);
-    list.sort(function(a,b){var x=items[a],y=items[b];return (x.at||'9').localeCompare(y.at||'9')||(x.created||0)-(y.created||0)});
-    if(!list.length)col.appendChild(el('div','empty','ยังไม่มีงาน'));
-    list.forEach(function(id){col.appendChild(card(id,items[id]))});
-    board.appendChild(col)});
+  var list=Object.keys(items).filter(function(k){return items[k].stage===stageSel&&(filter==='all'||items[k].ch===filter)});
+  list.sort(function(a,b){var x=items[a],y=items[b];return (x.at||'9').localeCompare(y.at||'9')||(x.created||0)-(y.created||0)});
+  if(!list.length){var e=el('div','empty');e.appendChild(el('p',null,stageSel==='review'?'ไม่มีงานรออนุมัติ':'ไม่มีงานในขั้นนี้'));
+    if(stageSel==='review'||stageSel==='draft'){var nb=el('button','btn sm','เพิ่มงาน');nb.type='button';nb.onclick=function(){openModal()};e.appendChild(nb)}
+    board.appendChild(e)}
+  list.forEach(function(id){board.appendChild(card(id,items[id]))});
 }
 function card(id,it){
   var c=el('div','card');var ch=CH[it.ch]||CH.tuppa;c.style.setProperty('--c',ch.color);
+  c.tabIndex=0;c.setAttribute('role','button');c.onclick=function(){openModal(id)};
+  c.onkeydown=function(e){if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openModal(id)}};
   c.appendChild(el('h4',null,it.title));
-  var m=el('div','meta');var p1=el('span','pill ch',ch.name);p1.style.setProperty('--c',ch.color);m.appendChild(p1);m.appendChild(el('span','pill',it.plat));
-  if(it.scenes&&it.scenes.length)m.appendChild(el('span','pill',it.scenes.length+' ฉาก'));
-  var w=fmt(it.at);if(w)m.appendChild(el('span','pill when',w));else if(it.stage==='sched')m.appendChild(el('span','pill none','ยังไม่ได้ตั้งเวลา'));
+  var m=el('div','meta');m.appendChild(el('span','chn',ch.name));m.appendChild(el('span',null,it.plat));
+  if(it.scenes&&it.scenes.length)m.appendChild(el('span',null,it.scenes.length+' ฉาก'));
+  var w=fmt(it.at);if(w)m.appendChild(el('span',null,w));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
   c.appendChild(m);
-  var a=el('div','acts');
-  if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(){move(id,NEXT[it.stage][0])};a.appendChild(n)}
-  var ix=STAGES.map(function(s){return s[0]}).indexOf(it.stage);
-  if(ix>0){var bk=el('button','btn sm','ย้อนกลับ');bk.type='button';bk.onclick=function(){move(id,STAGES[ix-1][0])};a.appendChild(bk)}
-  var ed=el('button','btn sm','แก้ไข');ed.type='button';ed.onclick=function(){openModal(id)};a.appendChild(ed);
-  c.appendChild(a);return c;
+  if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
+  return c;
 }
 function renderPipes(){
   var box=$('pipes');
   Object.keys(CH).forEach(function(k){
-    var ch=CH[k];var s=el('div','pipe');s.style.setProperty('--c',ch.color);
-    s.appendChild(el('h3',null,ch.name));s.appendChild(el('p',null,ch.sub));
-    var ol=el('ol');ch.steps.forEach(function(st,i){var li=el('li');var l=el('span');l.appendChild(el('small',null,String(i+1)));l.appendChild(el('span',null,st[0]));li.appendChild(l);
-      li.appendChild(el('span','tag '+(st[1]==='me'?'me':'auto'),st[1]==='me'?'คุณทำเอง':st[1]==='prep'?'ระบบเตรียมให้':'จะทำให้อัตโนมัติ'));ol.appendChild(li)});
-    s.appendChild(ol);s.appendChild(el('p','note',ch.note));box.appendChild(s)});
+    var ch=CH[k];var d=el('details','pipe');d.style.setProperty('--c',ch.color);
+    var sm=el('summary');var hd=el('div');hd.appendChild(el('h3',null,ch.name));hd.appendChild(el('p',null,ch.sub));sm.appendChild(hd);d.appendChild(sm);
+    var inn=el('div','in');var ol=el('ol');
+    ch.steps.forEach(function(st){var li=el('li');li.appendChild(el('span',null,st[0]));
+      if(st[1]==='me')li.appendChild(el('span','tag me','คุณทำเอง'));else if(st[1]==='prep')li.appendChild(el('span','tag me','คุณกดโพสต์'));
+      ol.appendChild(li)});
+    inn.appendChild(ol);inn.appendChild(el('p','note',ch.note));d.appendChild(inn);box.appendChild(d)});
 }
 
 /* storage */
@@ -425,7 +416,7 @@ $('gBtn').onclick=function(){
     ideas=out.concat(ideas);renderIdeas();$('gMsg').textContent=out.length?'':'ไม่ได้ไอเดียกลับมา ลองกดอีกครั้ง';
   }).catch(function(e){$('gMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
-function toggleAi(){var tp=!!CH[$('fCh').value].story;$('aiRow').hidden=!(sample&&tp);$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
+function toggleAi(){var cc=CH[$('fCh').value],tp=!!(cc&&cc.story);$('aiRow').hidden=!(sample&&tp);$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
 var DEFSTYLE='2D cartoon, soft dark moody palette, thick outlines, spooky but not gory, consistent character design';
 var scenes=[];
 function renderScenes(){
@@ -465,6 +456,9 @@ $('aiBtn').onclick=function(){
     $('aiMsg').textContent='เสร็จแล้ว ตรวจและแก้ก่อนกดบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
 
+function setTab(t){[['Queue','queue'],['Ideas','ideas'],['Pipes','pipes']].forEach(function(x){
+  var on=x[1]===t;$('tab'+x[0]).setAttribute('aria-selected',String(on));$('pane'+x[0]).hidden=!on});$('addBtn').hidden=t!=='queue'}
+$('tabQueue').onclick=function(){setTab('queue')};$('tabIdeas').onclick=function(){setTab('ideas')};$('tabPipes').onclick=function(){setTab('pipes')};
 renderPipes();render();initDb();initSample();
 })();
 </script>
