@@ -75,6 +75,17 @@ body.locked .app,body.locked .fab{display:none}
 .tag{font-size:12px;border-radius:6px;padding:1px 8px;white-space:nowrap;color:var(--muted);background:var(--soft)}
 .tag.me{color:var(--warn);background:transparent;border:1px solid var(--warn)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.trow{display:grid;grid-template-columns:1fr 130px 130px auto;gap:8px;margin-bottom:12px}
+.trow input,.trow select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:15px}
+.twrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tbl{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+.tbl th{position:sticky;top:0;text-align:left;font-weight:500;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.tbl td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:var(--soft)}
+.tbl td:first-child{box-shadow:inset 4px 0 0 var(--c);font-weight:500;min-width:200px}
+.tbl .chn{color:var(--c);font-weight:600;white-space:nowrap}
+@media (max-width:560px){.trow{grid-template-columns:1fr 1fr}.trow input{grid-column:1/-1}}
 .foot{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:28px;font-size:13px;color:var(--muted)}
 .status{display:flex;align-items:center;gap:8px;min-width:0}.status #statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}.dot.ok{background:var(--ok)}
@@ -102,6 +113,7 @@ body.locked .app,body.locked .fab{display:none}
     <button class="tab" role="tab" type="button" id="tabQueue" aria-selected="true">คิวงาน</button>
     <button class="tab" role="tab" type="button" id="tabIdeas" aria-selected="false">คิดไอเดีย</button>
     <button class="tab" role="tab" type="button" id="tabPipes" aria-selected="false">สายพาน</button>
+    <button class="tab" role="tab" type="button" id="tabTable" aria-selected="false">ตาราง</button>
   </nav>
 
   <section id="paneQueue" aria-label="คิวงาน">
@@ -135,6 +147,17 @@ body.locked .app,body.locked .fab{display:none}
   <section id="panePipes" hidden aria-label="สายพานผลิต">
     <div class="pipes" id="pipes"></div>
     <p class="note">ป้าย "คุณทำเอง" คือขั้นที่ต้องใช้คุณ ขั้นอื่นตั้งใจให้ระบบทำ ตอนนี้ยังไม่ได้เชื่อมระบบอัตโนมัติ</p>
+  </section>
+
+  <section id="paneTable" hidden aria-label="ตารางงานทั้งหมด">
+    <div class="trow">
+      <input id="tQ" type="search" placeholder="ค้นหาชื่อหรือโน้ต" aria-label="ค้นหา">
+      <select id="tCh" aria-label="ช่อง"></select>
+      <select id="tSt" aria-label="สถานะ"></select>
+      <button class="btn sm" type="button" id="tCsv">ส่งออก CSV</button>
+    </div>
+    <div class="twrap"><table class="tbl" id="tbl"><thead id="tHead"></thead><tbody id="tBody"></tbody></table></div>
+    <p class="note" id="tCount"></p>
   </section>
 
   <footer class="foot">
@@ -226,7 +249,7 @@ function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=c
 function setStatus(ok,msg){$('dot').className='dot'+(ok?' ok':'');$('statusText').textContent=msg}
 function fmt(at){if(!at)return null;var d=new Date(at);if(isNaN(d))return null;return d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 
-var stageSel=null,stageAuto=true;
+var stageSel=null,stageAuto=true,tSort={k:'created',d:-1};
 function render(){
   var counts={draft:0,review:0,sched:0,posted:0};
   Object.keys(items).forEach(function(k){if(counts[items[k].stage]!=null)counts[items[k].stage]++});
@@ -248,6 +271,7 @@ function render(){
     if(stageSel==='review'||stageSel==='draft'){var nb=el('button','btn sm','เพิ่มงาน');nb.type='button';nb.onclick=function(){openModal()};e.appendChild(nb)}
     board.appendChild(e)}
   list.forEach(function(id){board.appendChild(card(id,items[id]))});
+  renderTable();
 }
 function card(id,it){
   var c=el('div','card');var ch=CH[it.ch]||CH.tuppa;c.style.setProperty('--c',ch.color);
@@ -260,6 +284,37 @@ function card(id,it){
   c.appendChild(m);
   if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
   return c;
+}
+function stName(k){for(var i=0;i<STAGES.length;i++)if(STAGES[i][0]===k)return STAGES[i][1];return k}
+function renderTable(){
+  var cs=$('tCh'),ss=$('tSt');
+  if(!cs.options.length){var o=el('option',null,'ทุกช่อง');o.value='all';cs.appendChild(o);Object.keys(CH).forEach(function(k){var x=el('option',null,CH[k].name);x.value=k;cs.appendChild(x)});
+    var o2=el('option',null,'ทุกสถานะ');o2.value='all';ss.appendChild(o2);STAGES.forEach(function(g){var x=el('option',null,g[1]);x.value=g[0];ss.appendChild(x)})}
+  var q=$('tQ').value.trim().toLowerCase();
+  var rows=Object.keys(items).filter(function(k){var it=items[k];
+    return (cs.value==='all'||it.ch===cs.value)&&(ss.value==='all'||it.stage===ss.value)&&(!q||((it.title||'')+' '+(it.note||'')).toLowerCase().indexOf(q)>-1)});
+  var val={title:function(it){return it.title||''},ch:function(it){return (CH[it.ch]||{}).name||''},plat:function(it){return it.plat||''},stage:function(it){return STAGES.map(function(g){return g[0]}).indexOf(it.stage)},at:function(it){return it.at||''},created:function(it){return it.created||0}};
+  rows.sort(function(a,b){var x=val[tSort.k](items[a]),y=val[tSort.k](items[b]);return (x>y?1:x<y?-1:0)*tSort.d});
+  var th=$('tHead');th.textContent='';var tr=el('tr');
+  [['title','ชื่อ'],['ch','ช่อง'],['plat','แพลตฟอร์ม'],['stage','สถานะ'],['at','เวลาโพสต์'],['created','สร้างเมื่อ']].forEach(function(c){
+    var h=el('th');h.setAttribute('aria-sort',tSort.k===c[0]?(tSort.d>0?'ascending':'descending'):'none');
+    var b=el('button',null,c[1]+(tSort.k===c[0]?(tSort.d>0?' ▲':' ▼'):''));b.type='button';
+    b.onclick=function(){if(tSort.k===c[0])tSort.d=-tSort.d;else{tSort.k=c[0];tSort.d=1}renderTable()};h.appendChild(b);tr.appendChild(h)});
+  th.appendChild(tr);
+  var tb=$('tBody');tb.textContent='';
+  rows.forEach(function(id){var it=items[id],ch=CH[it.ch]||{};var r=el('tr');r.style.setProperty('--c',ch.color||'var(--muted)');r.tabIndex=0;
+    r.onclick=function(){openModal(id)};r.onkeydown=function(e){if(e.key==='Enter'){openModal(id)}};
+    r.appendChild(el('td',null,it.title||''));r.appendChild(el('td','chn',ch.name||''));r.appendChild(el('td',null,it.plat||''));
+    r.appendChild(el('td',null,stName(it.stage)));r.appendChild(el('td',null,fmt(it.at)||'-'));
+    r.appendChild(el('td',null,it.created?new Date(it.created).toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'-'));tb.appendChild(r)});
+  $('tCount').textContent=rows.length?('ทั้งหมด '+rows.length+' งาน'):'ไม่พบงานตามที่กรอง';
+}
+function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+function exportCsv(){
+  var rows=[['ชื่อ','ช่อง','แพลตฟอร์ม','สถานะ','เวลาโพสต์','โน้ต']];
+  Object.keys(items).forEach(function(k){var it=items[k];rows.push([it.title,(CH[it.ch]||{}).name,it.plat,stName(it.stage),it.at||'',it.note||''])});
+  var txt='\ufeff'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download='content-hub.csv';document.body.appendChild(a);a.click();a.remove();
 }
 function renderPipes(){
   var box=$('pipes');
@@ -459,9 +514,10 @@ $('aiBtn').onclick=function(){
     $('aiMsg').textContent='เสร็จแล้ว ตรวจและแก้ก่อนกดบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
 
-function setTab(t){[['Queue','queue'],['Ideas','ideas'],['Pipes','pipes']].forEach(function(x){
+function setTab(t){[['Queue','queue'],['Ideas','ideas'],['Pipes','pipes'],['Table','table']].forEach(function(x){
   var on=x[1]===t;$('tab'+x[0]).setAttribute('aria-selected',String(on));$('pane'+x[0]).hidden=!on});$('addBtn').hidden=t!=='queue'}
-$('tabQueue').onclick=function(){setTab('queue')};$('tabIdeas').onclick=function(){setTab('ideas')};$('tabPipes').onclick=function(){setTab('pipes')};
+$('tabQueue').onclick=function(){setTab('queue')};$('tabIdeas').onclick=function(){setTab('ideas')};$('tabPipes').onclick=function(){setTab('pipes')};$('tabTable').onclick=function(){setTab('table')};
+$('tQ').oninput=renderTable;$('tCh').onchange=renderTable;$('tSt').onchange=renderTable;$('tCsv').onclick=exportCsv;
 renderPipes();render();initDb();initSample();
 })();
 </script>
