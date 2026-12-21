@@ -77,7 +77,7 @@ body.locked .app,body.locked .fab{display:none}
 .tag{font-size:12px;border-radius:6px;padding:1px 8px;white-space:nowrap;color:var(--muted);background:var(--soft)}
 .tag.me{color:var(--warn);background:transparent;border:1px solid var(--warn)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
-.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;margin:4px 0 10px}.chk input{width:22px;height:22px}.hintbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
 .shopadd{display:grid;grid-template-columns:1fr 90px 1fr auto;gap:8px}
 .shopadd input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
 .prow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:14px 16px 14px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--ch2)}
@@ -127,7 +127,7 @@ body.locked .app,body.locked .fab{display:none}
   </nav>
 
   <section id="paneQueue" aria-label="คิวงาน">
-    <div class="hintbar" id="hintBar" hidden><span id="hintTx"></span><button class="btn sm pri" type="button" id="hintBtn"></button></div>
+    <div class="hintbar" id="hintBar" hidden><span id="hintTx"></span><span class="hintbtns"><button class="btn sm" type="button" id="hintBtn2" hidden></button><button class="btn sm pri" type="button" id="hintBtn"></button></span></div>
     <div class="stages" id="stages"></div>
     <div class="chips" id="chips"></div>
     <div class="board" id="board"></div>
@@ -207,13 +207,14 @@ body.locked .app,body.locked .fab{display:none}
       <div id="sceneList"></div>
     </div>
     <label class="fld" for="fLink" id="linkWrap">ลิงก์สินค้า (นายหน้า)<input id="fLink" type="text" inputmode="url" placeholder="https://..."></label>
+    <label class="chk" for="fReady"><input id="fReady" type="checkbox"> ทำคลิปเสร็จแล้ว (มีไฟล์พร้อมโพสต์)</label>
     <div class="row2">
       <label class="fld" for="fStage">สถานะ<select id="fStage"></select></label>
       <label class="fld" for="fAt">ตั้งเวลาโพสต์<input id="fAt" type="datetime-local"></label>
     </div>
     <p class="hint" id="shopeeHint" hidden>Shopee Video ปักตะกร้าสินค้าได้ในแอป Shopee เท่านั้น ระบบจะเตรียมคลิปกับแคปชั่นให้ แล้วคุณกดโพสต์เอง</p>
     <div class="mfoot">
-      <div class="acts"><button class="btn sm" type="button" id="cpNote">คัดลอกแคปชั่น</button><button class="btn sm" type="button" id="cpLink">คัดลอกลิงก์</button><button class="btn sm danger" type="button" id="delBtn">ลบงานนี้</button></div>
+      <div class="acts"><button class="btn sm" type="button" id="cpNote">คัดลอกแคปชั่น</button><button class="btn sm" type="button" id="calBtn">เตือนในปฏิทิน</button><button class="btn sm" type="button" id="cpLink">คัดลอกลิงก์</button><button class="btn sm danger" type="button" id="delBtn">ลบงานนี้</button></div>
       <div class="acts"><button class="btn" type="button" id="cancelBtn">ยกเลิก</button><button class="btn pri" type="submit">บันทึก</button></div>
     </div>
   </form>
@@ -265,7 +266,8 @@ var CH={
     note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'}
 };
 var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
-var NEXT={draft:['review','ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
+var NEXT={draft:['review','ทำคลิปเสร็จแล้ว ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
+function isReady(it){return it.ready===true||(it.ready===undefined&&it.stage!=='draft')}
 var items={},filter='all',db=null,loaded=false,editing=null;
 var $=function(id){return document.getElementById(id)};
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -304,7 +306,7 @@ function card(id,it){
   c.appendChild(el('h4',null,it.title));
   var m=el('div','meta');m.appendChild(el('span','chn',ch.name));m.appendChild(el('span',null,it.plat));
   if(it.scenes&&it.scenes.length)m.appendChild(el('span',null,it.scenes.length+' ฉาก'));
-  var w=fmt(it.at);if(w)m.appendChild(el('span',null,w));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
+  if(it.stage==='draft'&&it.ready!==true)m.appendChild(el('span','none','ยังไม่ได้ทำคลิป'));var w=fmt(it.at);if(w)m.appendChild(el('span',null,w));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
   c.appendChild(m);
   if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
   return c;
@@ -341,9 +343,12 @@ function exportCsv(){
 }
 function renderHint(counts){
   var bar=$('hintBar'),tx=$('hintTx'),bt=$('hintBtn');var n=Object.keys(items).filter(function(k){return !items[k].kind}).length;
-  bar.hidden=true;if(!loaded&&!db)return;
+  bar.hidden=true;$('hintBtn2').hidden=true;if(!loaded&&!db)return;
   if(!n){tx.textContent='ยังไม่มีงาน เริ่มจากให้ AI คิดไอเดียเรื่องแรก';bt.textContent='ไปคิดไอเดีย';bt.onclick=function(){setTab('ideas')};bar.hidden=false}
-  else if(stageSel==='sched'){tx.textContent='ตอนนี้เว็บยังไม่โพสต์ให้เอง ใช้เป็นตารางเตือน แล้วโพสต์เองตามเวลา';bt.textContent='ตกลง';bt.onclick=function(){bar.hidden=true};bar.hidden=false}
+  else if(stageSel==='sched'){var b2=$('hintBtn2');tx.textContent='เว็บไม่โพสต์ให้เอง ให้เตือนผ่านปฏิทินมือถือแทน';
+    b2.hidden=false;b2.textContent='จัดเวลาให้';b2.onclick=autoSlots;
+    bt.textContent='ส่งออกปฏิทิน (.ics)';bt.onclick=function(){var evs=[];Object.keys(items).forEach(function(k){var it=items[k];if(it.kind||it.stage!=='sched'||!it.at)return;var v=evOf(k,it);if(v&&v.start.getTime()>Date.now())evs.push(v)});
+      if(!evs.length){toast('ยังไม่มีงานที่ตั้งเวลาไว้ กด "จัดเวลาให้" ก่อน');return}dlIcs(evs,'sailom-post-reminders.ics');toast('ได้ไฟล์ปฏิทิน '+evs.length+' งาน เปิดไฟล์แล้วเลือกนำเข้า Google Calendar')};bar.hidden=false}
 }
 var PSTAT=[['todo','ยังไม่ถ่าย','ถ่ายแล้ว'],['shot','ถ่ายแล้ว','ลงคลิปแล้ว'],['done','ลงคลิปแล้ว','เริ่มใหม่']];
 function renderShop(){
@@ -392,8 +397,39 @@ function removeItem(id){delete items[id];render();
 var toastT=null;
 function toast(msg,undo){var t=$('toast');$('toastTx').textContent=msg;$('toastUndo').hidden=!undo;$('toastUndo').onclick=function(){t.hidden=true;undo()};t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},5000)}
 function stName(k){for(var i=0;i<STAGES.length;i++)if(STAGES[i][0]===k)return STAGES[i][1];return k}
-function move(id,stage){var prev=items[id].stage;var it=Object.assign({},items[id],{stage:stage});save(id,it);
-  toast('ย้ายไปขั้น "'+stName(stage)+'" แล้ว',function(){save(id,Object.assign({},items[id],{stage:prev}))})}
+function move(id,stage){var cur=items[id];var prev=cur.stage,prevReady=cur.ready;
+  if(stage==='review'&&!isReady(cur)){/* ปุ่ม "ทำคลิปเสร็จแล้ว" = ยืนยันว่ามีไฟล์คลิปพร้อม */}
+  else if((stage==='sched'||stage==='posted')&&!isReady(cur)){toast('ยังไม่ได้ทำคลิป ทำคลิปให้เสร็จก่อนจึงจะโพสต์ได้');openModal(id);return}
+  var it=Object.assign({},cur,{stage:stage,ready:true});save(id,it);
+  toast('ย้ายไปขั้น "'+stName(stage)+'" แล้ว',function(){var b=Object.assign({},items[id],{stage:prev});if(prevReady===undefined)delete b.ready;else b.ready=prevReady;save(id,b)})}
+
+/* calendar reminders + auto slots */
+function pad(n){return (n<10?'0':'')+n}
+function icsDt(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'}
+function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
+function evOf(id,it){var d=new Date(it.at);if(isNaN(d))return null;var e=new Date(d.getTime()+15*60000);var ch=CH[it.ch]||{};return {id:id,start:d,end:e,title:'โพสต์ '+(ch.name||'')+' ['+(it.plat||'')+'] '+(it.title||''),desc:(it.note||'').slice(0,900)}}
+function icsOf(evs){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//sailom content hub//TH','CALSCALE:GREGORIAN'];
+  evs.forEach(function(v){L.push('BEGIN:VEVENT','UID:'+v.id+'@sailom-hub','DTSTAMP:'+icsDt(new Date()),'DTSTART;TZID=Asia/Bangkok:'+icsDt(v.start),'DTEND;TZID=Asia/Bangkok:'+icsDt(v.end),'SUMMARY:'+icsEsc(v.title),'DESCRIPTION:'+icsEsc(v.desc),
+    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:อีก 30 นาทีต้องโพสต์','END:VALARM','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:ถึงเวลาโพสต์แล้ว','END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+function dlIcs(evs,name){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsOf(evs)],{type:'text/calendar;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function gcalUrl(v){return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(v.title)+'&dates='+icsDt(v.start)+'/'+icsDt(v.end)+'&ctz=Asia%2FBangkok&details='+encodeURIComponent(v.desc)}
+$('calBtn').onclick=function(){var at=$('fAt').value;if(!at){toast('ตั้งเวลาโพสต์ก่อน แล้วค่อยกดเตือนในปฏิทิน');return}
+  var v=evOf(editing||'new',{at:at,ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value,note:$('fNote').value});if(v)window.open(gcalUrl(v),'_blank','noopener')};
+/* เวลาเริ่มต้น (เดาไว้ก่อน ปรับได้ ควรดูสถิติจริงแล้วค่อยแก้) */
+var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30']};
+function localIso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function autoSlots(){
+  var taken={};Object.keys(items).forEach(function(k){var it=items[k];if(!it.kind&&it.at)taken[it.ch+'|'+it.at]=1});
+  var todo=Object.keys(items).filter(function(k){var it=items[k];return !it.kind&&it.stage==='sched'&&!it.at}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)});
+  if(!todo.length){toast('ไม่มีงานที่ยังไม่ได้ตั้งเวลา');return}
+  var prevs={};var now=Date.now();
+  todo.forEach(function(id){var it=items[id],sl=SLOTS[it.ch]||['19:00'],d=new Date();d.setSeconds(0,0);var placed=false;
+    for(var day=0;day<60&&!placed;day++){var base=new Date(d.getFullYear(),d.getMonth(),d.getDate()+day);
+      for(var i=0;i<sl.length&&!placed;i++){var hm=sl[i].split(':');var t=new Date(base.getFullYear(),base.getMonth(),base.getDate(),+hm[0],+hm[1]);var iso=localIso(t);
+        if(t.getTime()>now+30*60000&&!taken[it.ch+'|'+iso]){taken[it.ch+'|'+iso]=1;prevs[id]=it.at||'';save(id,Object.assign({},it,{at:iso}));placed=true}}}});
+  toast('จัดเวลาให้ '+todo.length+' งานแล้ว',function(){Object.keys(prevs).forEach(function(id){save(id,Object.assign({},items[id],{at:prevs[id]}))})});
+}
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
 function hideGate(){$('gate').classList.remove('on');document.body.classList.remove('locked')}
@@ -428,7 +464,7 @@ function openModal(id){
   fc.value=(it&&CH[it.ch])?it.ch:(CH[filter]?filter:'tuppa');fillPlats();
   if(it&&CH[fc.value].plats.indexOf(it.plat)>-1)$('fPlat').value=it.plat;
   $('fTitle').value=it?it.title:'';$('fNote').value=it?(it.note||''):'';$('fLink').value=it?(it.link||''):'';
-  fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';
+  fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';$('fReady').checked=it?isReady(it):false;$('calBtn').hidden=false;
   scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||CH[fc.value].style||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();
   $('delBtn').hidden=!id;togglePlat();$('ov').classList.add('on');$('fTitle').focus();
 }
@@ -444,9 +480,10 @@ $('cpNote').onclick=function(){copy($('fNote').value,this)};
 $('cpLink').onclick=function(){copy($('fLink').value,this)};
 $('delBtn').onclick=function(){if(editing){var eid=editing,cp=items[eid];removeItem(eid);closeModal();toast('ลบงานแล้ว',function(){save(eid,cp)})}};
 $('form').addEventListener('submit',function(e){e.preventDefault();
+  var stg=$('fStage').value;if(stg!=='draft'&&!$('fReady').checked){toast('ติ๊ก "ทำคลิปเสร็จแล้ว" ก่อน หรือเปลี่ยนสถานะกลับเป็น "ร่าง"');return}
   var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var old=items[id]||{};
-  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
+  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,ready:$('fReady').checked,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
   closeModal()});
 
 /* AI helper (sample capability) */
