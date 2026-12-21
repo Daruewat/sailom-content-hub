@@ -1,0 +1,30 @@
+name: Telegram reminders
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'ส่งข้อความทดสอบเทเลแกรม'
+        type: boolean
+        default: true
+concurrency:
+  group: telegram-reminders
+  cancel-in-progress: false
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        if: ${{ github.event.inputs.test != 'true' }}
+      - run: node scripts/reminders.js
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          TEST: ${{ github.event.inputs.test }}
