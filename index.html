@@ -451,7 +451,7 @@ $('form').addEventListener('submit',function(e){e.preventDefault();
 
 /* AI helper (sample capability) */
 var sample=null,ideas=[],busy=false;
-function aiErr(e){var c=e&&e.code;return c==='rate_limited'?'ใช้โควตาฟรีหมดชั่วคราว รอสักครู่หรือลองใหม่พรุ่งนี้':c==='bad_key'?'คีย์หรือรุ่นที่เลือกใช้ไม่ได้ ตรวจในช่องตั้งค่า AI':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
+function aiErr(e){var c=e&&e.code;return c==='rate_limited'?'ใช้โควตาฟรีหมดชั่วคราว รอสักครู่หรือลองใหม่พรุ่งนี้':c==='bad_key'?'คีย์ใช้ไม่ได้ ตรวจในช่องตั้งค่า AI':c==='busy'?'Google ยุ่งอยู่ทุกรุ่น รอ 1-2 นาทีแล้วกดใหม่':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
 function parseJson(t){
   var x=String(t).replace(/```json|```/g,'');var i=x.search(/[\[{]/),j=Math.max(x.lastIndexOf(']'),x.lastIndexOf('}'));
   if(i<0||j<i)throw {code:'parse'};return JSON.parse(x.slice(i,j+1));
@@ -459,14 +459,35 @@ function parseJson(t){
 var GK='hub.gkey',GM='hub.gmodel';
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+function modelChain(model){
+  var all=[];try{all=JSON.parse(lsGet('hub.gmodels')||'[]')}catch(e){}
+  var rest=all.filter(function(n){return n!==model});
+  /* ลองรุ่นที่เลือกก่อน แล้วตามด้วยรุ่น lite/เก่ากว่า (มักว่างกว่า) */
+  rest.sort(function(a,b){var la=/lite/.test(a)?0:1,lb=/lite/.test(b)?0:1;return la-lb||parseFloat(a.split('-')[1])-parseFloat(b.split('-')[1])});
+  return [model].concat(rest.slice(0,4));
+}
 function makeGemini(key,model){
+  var one=function(m,body){
+    var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},45000);
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
+    .then(function(r){clearTimeout(tm);if(!r.ok)throw {code:r.status===429?'rate_limited':(r.status===400||r.status===403)?'bad_key':(r.status===404||r.status>=500)?'busy':'error'};return r.json()},function(){clearTimeout(tm);throw {code:'busy'}})
+    .then(function(j){var c=j.candidates&&j.candidates[0],parts=(c&&c.content&&c.content.parts)||[];var t=parts.map(function(x){return x.text||''}).join('');
+      if(!t)throw {code:'busy'};return t});
+  };
   var s=function(prompt,opts){
     var body={contents:[{role:'user',parts:[{text:prompt}]}]};
     if(opts&&opts.json)body.generationConfig={responseMimeType:'application/json'};
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
-    .then(function(r){if(!r.ok)throw {code:r.status===429?'rate_limited':(r.status===400||r.status===403||r.status===404)?'bad_key':'error'};return r.json()})
-    .then(function(j){var c=j.candidates&&j.candidates[0],parts=(c&&c.content&&c.content.parts)||[];var t=parts.map(function(x){return x.text||''}).join('');
-      if(!t)throw {code:'empty'};if(opts&&opts.onText)opts.onText({text:t});return {text:t}});
+    var chain=modelChain(model),i=0;
+    var next=function(){
+      return one(chain[i],body).then(function(t){
+        if(i>0&&chain[i]!==model){lsSet(GM,chain[i]);$('gModel').value=chain[i];$('gKeyMsg').textContent='รุ่น '+model+' ยุ่ง สลับมาใช้ '+chain[i]+' ให้แล้ว'}
+        if(opts&&opts.onText)opts.onText({text:t});return {text:t}
+      },function(e){
+        var retry=e&&(e.code==='busy'||e.code==='rate_limited');
+        if(retry&&i<chain.length-1){i++;return next()}
+        throw e});
+    };
+    return next();
   };
   s.json=function(prompt,opts){return s(prompt,Object.assign({},opts,{json:true})).then(function(r){return parseJson(r.text)})};
   return s;
@@ -487,17 +508,18 @@ function applyKey(){var k=lsGet(GK),m=lsGet(GM);sample=(k&&m)?makeGemini(k,m):nu
 function initSample(user){
   $('gen').hidden=false;
   var g=$('gCh');g.textContent='';Object.keys(CH).forEach(function(k){var o=el('option',null,CH[k].name);o.value=k;g.appendChild(o)});
-  var k=lsGet(GK);if(k){fillModels([lsGet(GM)||'gemini-3.8-flash'],lsGet(GM))}
+  var k=lsGet(GK);if(k){var ml=[];try{ml=JSON.parse(lsGet('hub.gmodels')||'[]')}catch(e){}if(ml.indexOf(lsGet(GM))<0)ml.unshift(lsGet(GM)||'gemini-3.5-flash-lite');fillModels(ml,lsGet(GM))}
   applyKey();
+  if(k&&!lsGet('hub.gmodels'))loadModels(k).then(function(l){lsSet('hub.gmodels',JSON.stringify(l));fillModels(l,lsGet(GM))}).catch(function(){});
 }
 $('gKeySave').onclick=function(){
   var key=$('gKey').value.trim(),btn=this;if(!key){$('gKeyMsg').textContent='วางคีย์ก่อน';return}
   btn.disabled=true;$('gKeyMsg').textContent='กำลังตรวจคีย์...';
-  loadModels(key).then(function(list){lsSet(GK,key);lsSet(GM,list[0]);fillModels(list,list[0]);$('gKey').value='';applyKey()})
+  loadModels(key).then(function(list){lsSet(GK,key);lsSet(GM,list[0]);lsSet('hub.gmodels',JSON.stringify(list));fillModels(list,list[0]);$('gKey').value='';applyKey()})
   .catch(function(e){$('gKeyMsg').textContent=e&&e.code==='nomodel'?'คีย์ใช้ได้ แต่ไม่พบรุ่น Flash ให้เลือก':'คีย์ใช้ไม่ได้ ตรวจว่าคัดลอกครบ'}).then(function(){btn.disabled=false});
 };
 $('gModel').onchange=function(){lsSet(GM,this.value);applyKey()};
-$('gKeyDel').onclick=function(){lsSet(GK,'');lsSet(GM,'');$('gKey').value='';applyKey()};
+$('gKeyDel').onclick=function(){lsSet(GK,'');lsSet(GM,'');lsSet('hub.gmodels','');$('gKey').value='';applyKey()};
 function ideaPrompt(ch,topic){
   var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
   if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่องการ์ตูนเรื่องผี คนดูวัยรุ่นขึ้นไป\n'+t+
