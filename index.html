@@ -218,9 +218,9 @@ var CH={
   tuppa:{name:'เรื่องผีไทย',sub:'การ์ตูนเรื่องผี ตอนสั้นต่อเนื่องและคลิปยาว (ช่อง Tuppa Tales)',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
     steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','auto']],
     note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องเป็น "ไม่ใช่เนื้อหาสำหรับเด็ก" และรีแบรนด์ชื่อกับแบนเนอร์ ตอนจบของคลิปสั้นให้ทิ้งปริศนาแล้วชี้ไปตอนยาว'},
-  en:{name:'English cartoon',sub:'การ์ตูนภาษาอังกฤษ YouTube เท่านั้น ทั้ง Shorts และคลิปยาว',color:'var(--ch4)',story:true,lang:'en',plats:['YouTube คลิปยาว','YouTube Shorts'],
+  en:{name:'English cartoon',sub:'การ์ตูนอังกฤษแนว What If ยาว 15-20 นาที และ Shorts YouTube เท่านั้น',color:'var(--ch4)',story:true,lang:'en',style:'2D flat cartoon, bold outlines, vivid neon accent colors, simple expressive round-headed characters, cinematic lighting',plats:['YouTube คลิปยาว','YouTube Shorts'],
     steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
-    note:'ยังไม่ได้กำหนดแนวเรื่องของช่องนี้ ให้ดูช่องตัวอย่างแล้วระบุแนวในหัวข้อตอนคิดไอเดีย'},
+    note:'แนวอ้างอิง: คำถาม What If สมมติสถานการณ์แล้วเล่าผลที่ตามมาทีละขั้น ตัวละครหลักเป็นมาสคอตของตัวเอง ห้ามใช้ตัวละครลิขสิทธิ์ (เช่น ตัวการ์ตูนดัง) ในชื่อหรือภาพปก และออกแบบมาสคอตใหม่ไม่ให้เหมือนช่องอื่น'},
   hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
     steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
@@ -320,7 +320,7 @@ function openModal(id){
   if(it)$('fPlat').value=it.plat;
   $('fTitle').value=it?it.title:'';$('fNote').value=it?(it.note||''):'';$('fLink').value=it?(it.link||''):'';
   fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';
-  scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();
+  scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||CH[fc.value].style||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();
   $('delBtn').hidden=!id;togglePlat();$('ov').classList.add('on');$('fTitle').focus();
 }
 function closeModal(){$('ov').classList.remove('on');editing=null}
@@ -394,9 +394,9 @@ function ideaPrompt(ch,topic){
   if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่องการ์ตูนเรื่องผี คนดูวัยรุ่นขึ้นไป\n'+t+
     'คิดไอเดียเรื่องใหม่ 3 เรื่อง เป็นเรื่องแต่งทั้งหมด ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อคนจริงหรือสถานที่ที่ระบุตัวได้ ไม่มีความรุนแรงแบบกราฟิก เน้นบรรยากาศและความหักมุม\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อเรื่องที่น่าคลิก ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: เรื่องย่อ 3-4 ประโยค, ประโยคเปิดเรื่อง 1 ประโยคที่ดึงคนดู, แผนซีรีส์คลิปสั้นแนวตั้ง 1-3 ตอน บอกปริศนาที่ทิ้งไว้ท้ายแต่ละตอน, และแผนคลิปยาว 10-20 นาทีที่เฉลยเรื่อง)';
-  if(ch==='en')return 'You plan stories for an English-language animated storytelling YouTube channel (both Shorts and long videos). '+(topic?'Genre or theme requested: '+topic+'. ':'')+
-    'Write all idea text in English. Original fictional stories only, no real people or identifiable places, nothing graphic. Come up with 3 ideas. '+
-    'Reply as a JSON array only. Each item has title (a clickable title under 60 characters) and note (multi-line text with: a 3-4 sentence summary, one strong opening line, a plan for a vertical Shorts series of 1-3 parts with the cliffhanger of each part, and a plan for a 10-20 minute long video).';
+  if(ch==='en')return 'You plan videos for an English-language animated YouTube channel in the "What If" format: each video poses a gripping hypothetical question in the second person (for example about unusual abilities, life situations or surprising consequences), then follows the consequences step by step with escalating stakes and a twist at the end. Long videos run 15-20 minutes; Shorts are 30-45 seconds. '+(topic?'Theme requested: '+topic+'. ':'')+
+    'Write all text in English. Never use copyrighted characters, brands or real people in titles or ideas. Nothing graphic. Come up with 3 ideas. '+
+    'Reply as a JSON array only. Each item has title (a clickable "What If ..." question under 70 characters) and note (multi-line text with: a 3-4 sentence summary, the opening hook line, 5-7 escalating story beats with the twist at the end, and 2 ideas for Shorts cut from the video).';
   if(ch==='fish')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่องตกปลาภาษาไทยที่ให้ความรู้ สอนวิธีตีเหยื่อปลอมและวิธีทำให้ปลากินเบ็ด ผู้ทำคลิปถ่ายของจริงเอง\n'+t+
     'คิดไอเดียคลิปสอน 3 เรื่อง ห้ามแต่งตัวเลขหรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าต้องระบุขนาดเหยื่อหรือสายให้ใส่เป็นช่องว่าง [เติมเอง] และไม่อ้างว่าวิธีไหนได้ปลาแน่นอน\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ประเด็นที่สอน 3-5 ข้อ, ฉากที่ต้องถ่าย, ประโยคเปิดคลิป 1 ประโยค, แคปชั่นพร้อมแฮชแท็ก 4 อัน, จุดที่ใส่ลิงก์พรานปลาได้)';
@@ -449,12 +449,14 @@ $('scBtn').onclick=function(){
 $('cpImg').onclick=function(){copy(scenes.map(function(s,i){return 'ฉาก '+(i+1)+': '+s.image}).join('\n\n'),this)};
 $('cpNar').onclick=function(){copy(scenes.map(function(s,i){return 'ฉาก '+(i+1)+': '+s.narration}).join('\n\n'),this)};
 $('fCh').addEventListener('change',toggleAi);
+$('fCh').addEventListener('change',function(){var cur=$('fStyle').value.trim();var defs=[DEFSTYLE];Object.keys(CH).forEach(function(k){if(CH[k].style)defs.push(CH[k].style)});
+  if(!cur||defs.indexOf(cur)>-1)$('fStyle').value=CH[$('fCh').value].style||DEFSTYLE});
 $('aiBtn').onclick=function(){
   if(!sample||busy)return;var btn=this,title=$('fTitle').value.trim(),outline=$('fNote').value.trim();
   if(!title){$('aiMsg').textContent='ใส่ชื่อเรื่องก่อน';return}
   busy=true;btn.disabled=true;var keep=$('fNote').value;$('aiMsg').textContent='กำลังเขียนสคริปต์...';
   var en=CH[$('fCh').value].lang==='en';
-  var prompt=en?('Write a full narration script in English for an animated horror or mystery story video of about 8-12 minutes (roughly 1,400-1,800 words). Original fiction, no real people or places, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
+  var prompt=en?('Write a full narration script in English for an animated "What If" YouTube video of about 15-18 minutes (roughly 2,400-3,000 words), narrated in the second person. Open with a 20-second hook, then follow the consequences in escalating beats with a twist near the end. Original content, no copyrighted characters or brands, no real people, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
   :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
     'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยประโยคจบที่ค้างคาใจ ตอบเฉพาะสคริปต์');
