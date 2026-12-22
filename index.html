@@ -532,7 +532,7 @@ function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narr
   'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับฉาก แต่ละรายการเป็น {"bg":"...","layout":"...","left":{"kind":"...","face":"..."} หรือ null,"right":{"kind":"...","face":"..."} หรือ null} เลือกให้เข้ากับเนื้อเรื่องและเปลี่ยนมุมภาพบ้างไม่ให้ซ้ำกันทุกฉาก'}
 var polls={};
 function clipLinks(id,c){var box=$('clipLinks');box.textContent='';if(!c||c.state!=='done')return;
-  [['คลิปแนวตั้ง','_vertical.mp4'],['คลิปแนวนอน','_horizontal.mp4'],['ซับ .srt','.srt'],['ภาพปก','_thumb.jpg']].forEach(function(x){var a=el('a','btn sm',x[0]);a.href=RAW+id+x[1]+'?t='+(c.doneAt||1);a.target='_blank';a.rel='noopener';box.appendChild(a)})}
+  [['คลิปแนวตั้ง','_vertical.mp4'],['คลิปแนวนอน','_horizontal.mp4'],['ซับ .srt','.srt'],['ปกแนวตั้ง','_thumb.jpg'],['ปกแนวนอน','_thumb_wide.jpg']].forEach(function(x){var a=el('a','btn sm',x[0]);a.href=RAW+id+x[1]+'?t='+(c.doneAt||1);a.target='_blank';a.rel='noopener';box.appendChild(a)})}
 function renderClip(){var id=editing,it=id&&items[id],c=it&&it.clip,m=$('clipMsg');if(!m)return;clipLinks(id,c);
   if(!c){m.textContent=id?'':'กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}
   if(c.state==='rendering'){m.textContent='กำลังเรนเดอร์บน GitHub ราว 4-10 นาที เปิดเว็บทิ้งไว้ สถานะจะอัปเดตเอง';pollClip(id,c.sha,c.t)}

@@ -35,7 +35,7 @@ def forest_road():
     import random;r=random.Random(4)
     b+=''.join(f'<circle cx="{r.randint(0,1080)}" cy="{r.randint(0,600)}" r="{r.choice([1.5,2,2.5])}" fill="#fff" opacity="{r.uniform(.3,.8):.2f}"/>' for _ in range(60))
     for i in range(9): b+=pine(i*130+r.randint(-20,20),1120,r.randint(430,560),"#161b36")
-    for i in range(7): b+=pine(i*170+40,1220,r.randint(520,680),"#0b0d1d")
+    for i in range(7): b+=pine(i*170+40,1220,r.randint(230,330),"#0c0f20")
     b+='<rect y="1180" width="1080" height="740" fill="#14151f"/><polygon points="380,1180 700,1180 1180,1920 -100,1920" fill="#1e2030"/>'
     b+=''.join(f'<polygon points="{538+k*0},{1200+k} {542},{1200+k} {550+k*0.2},{1200+k+60} {530},{1200+k+60}" fill="#cfcdb9" opacity=".5"/>' for k in (0,160,380))
     return b
