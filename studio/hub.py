@@ -191,7 +191,7 @@ def folder(M,i,title,ch=None):
 def thumb(o):
     try:
         from PIL import Image
-        im=Image.open(glob.glob(glob.escape(o)+'/*ปกแนวนอน.jpg')[0]).convert('RGB');im.thumbnail((360,360));b=io.BytesIO();im.save(b,'JPEG',quality=62);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
+        im=Image.open(glob.glob(glob.escape(o)+'/*ปกแนวนอน.jpg')[0]).convert('RGB');im.thumbnail((640,640));b=io.BytesIO();im.save(b,'JPEG',quality=70);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
     except Exception: return None
 def work(i,it):
     import importlib;M=importlib.import_module('make');P=it.get('proj');c=dict(it.get('clip') or {});t=time.time();title=it.get('title') or (P or {}).get('title') or i
