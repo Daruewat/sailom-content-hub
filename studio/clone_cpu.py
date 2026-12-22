@@ -1,38 +1,54 @@
-"""พากย์ด้วยเสียงโคลนบนเครื่องไม่มีการ์ดจอ แยกเป็นขั้นเพราะแรมไม่พอถือสองโมเดลพร้อมกัน
-hear <ref.wav> <dir>            ถอดคำพูดต้นแบบ -> ref.txt
-speak <proj> <ref.wav> <dir>    สร้าง s{i}.wav เฉพาะที่ยังไม่มี/ถูกสั่งอ่านใหม่
-check <proj> <dir>              ตรวจว่าอ่านครบไหม -> redo.json"""
-import json,os,re,subprocess,sys,difflib
-TEMPO=0.92;STEPS=10;SEED=7
-def cj(p,d=None):
+"""พากย์ด้วยเสียงโคลนโดยไม่ใช้การ์ดจอ แยกเป็นขั้นเพราะแรมไม่ควรถือสองโมเดลพร้อมกัน
+hear  <ref.wav> <ref.txt>             ถอดคำพูดต้นแบบ
+speak <proj> <ref.wav> <ref.txt> <cache> <round>   สร้างเสียงที่ยังไม่มี (ไฟล์ชื่อตามแฮชของประโยค ไฟดับแล้วทำต่อได้)
+check <proj> <ref.wav> <ref.txt> <cache> <outdir> <round>   ตรวจว่าอ่านครบ เลือกรอบที่ดีที่สุด -> s{i}.wav; ออกด้วยรหัส 3 ถ้าต้องอ่านซ้ำ"""
+import json,os,re,subprocess,sys,difflib,hashlib,time
+TEMPO=0.92;STEPS=10;SEED=7;GOOD=.92
+def jl(p,d=None):
     try: return json.load(open(p,encoding='utf-8'))
-    except FileNotFoundError: return d
+    except (FileNotFoundError,ValueError): return d
+def jd(o,p): json.dump(o,open(p+'.tmp','w',encoding='utf-8'),ensure_ascii=False);os.replace(p+'.tmp',p)
 def pcm16(p):
     import numpy as np
     return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','1','-ar','16000','-']),np.float32).copy()
 def asr():
     from faster_whisper import WhisperModel
-    m=WhisperModel('large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=os.cpu_count())
+    m=WhisperModel('large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=os.cpu_count() or 4)
     return lambda p:''.join(s.text for s in m.transcribe(pcm16(p),language='th',beam_size=1,condition_on_previous_text=False)[0]).strip()
 def norm(t): return re.sub(r'[^\u0e01-\u0e4e]','',t)
+def ids(S,ref):
+    r=hashlib.md5(open(ref,'rb').read()).hexdigest()
+    return [hashlib.md5(json.dumps([r,TEMPO,STEPS,s['narration'],s.get('take',0)]).encode()).hexdigest()[:16] for s in S]
+def load(dt):
+    import torch
+    torch.set_num_threads(int(os.environ.get('CLIP_THREADS') or os.cpu_count() or 4))
+    import voxcpm.model.voxcpm2 as V
+    if dt: V.pick_runtime_dtype=lambda d,c:dt
+    from voxcpm import VoxCPM
+    return VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu')
+def gen(m,text,ref,rt,seed,out):
+    import torch,soundfile as sf
+    torch.manual_seed(seed);w=m.generate(text=text,reference_wav_path=ref,prompt_wav_path=ref,prompt_text=rt,cfg_value=2.0,inference_timesteps=STEPS)
+    sf.write(out+'.raw.wav',w,m.tts_model.sample_rate)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',out+'.raw.wav','-af',f'atempo={TEMPO}',out+'.part.wav'],check=True);os.remove(out+'.raw.wav');os.replace(out+'.part.wav',out);return len(w)/m.tts_model.sample_rate
+def pending(I,best,k): return [i for i,h in enumerate(I) if best.get(h,[0,0])[0]<GOOD and best.get(h,[0,-1])[1]<k]
 def main(a):
-    if a[0]=='hear': open(a[2]+'/ref.txt','w',encoding='utf-8').write(asr()(a[1]))
+    if a[0]=='hear': open(a[2],'w',encoding='utf-8').write(asr()(a[1]))
+    elif a[0]=='bench':
+        rt=open(a[2],encoding='utf-8').read();m=load(a[4]);t=time.time();n=gen(m,'แต่คืนนั้น ผมลืมบีบครับ',a[1],rt,7,a[3]);jd({'rtf':(time.time()-t)/n},a[3]+'.json')
     elif a[0]=='speak':
-        import torch,soundfile as sf
-        from voxcpm import VoxCPM
-        S=cj(a[1])['scenes'];d=a[3];redo=cj(d+'/redo.json');todo=range(len(S)) if redo is None else redo['list']
-        torch.set_num_threads(os.cpu_count())
-        m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu');rt=open(d+'/ref.txt',encoding='utf-8').read()
-        for i in todo:
-            k=0 if redo is None else redo['round'];torch.manual_seed(SEED+S[i].get('take',0)*10+k)
-            w=m.generate(text=S[i]['narration'],reference_wav_path=a[2],prompt_wav_path=a[2],prompt_text=rt,cfg_value=2.0,inference_timesteps=STEPS)
-            sf.write(f'{d}/raw.wav',w,m.tts_model.sample_rate)
-            subprocess.run(['ffmpeg','-v','error','-y','-i',f'{d}/raw.wav','-af',f'atempo={TEMPO}',f'{d}/s{i}.r{k}.wav'],check=True);print('spoken',i+1,flush=True)
+        S=jl(a[1])['scenes'];c=a[4];k=int(a[5]);I=ids(S,a[2]);best=jl(c+'/best.json',{});todo=[i for i in pending(I,best,k) if not os.path.exists(f'{c}/{I[i]}.r{k}.wav')]
+        if not todo: return
+        rt=open(a[3],encoding='utf-8').read();print('กำลังโหลดโมเดลเสียง...' if os.environ.get('CLIP_UI') else 'load',flush=True);m=load(os.environ.get('CLIP_DTYPE'));t0=time.time();tot=sum(len(S[i]['narration']) for i in todo);done=0
+        for n,i in enumerate(todo,1):
+            gen(m,S[i]['narration'],a[2],rt,SEED+S[i].get('take',0)*10+k,f'{c}/{I[i]}.r{k}.wav');done+=len(S[i]['narration']);left=(time.time()-t0)/done*(tot-done)/60
+            print(f'พากย์แล้ว {n}/{len(todo)} ประโยค เหลืออีกราว {left:.0f} นาที' if os.environ.get('CLIP_UI') else f'spoken {n}/{len(todo)}',flush=True)
     elif a[0]=='check':
-        S=cj(a[1])['scenes'];d=a[2];best=cj(d+'/best.json',{});h=asr();redo=cj(d+'/redo.json');k=0 if redo is None else redo['round']
-        for i in (range(len(S)) if redo is None else redo['list']):
-            p=f's{i}.r{k}.wav';ok=difflib.SequenceMatcher(None,norm(h(d+'/'+p)),norm(S[i]['narration'])).ratio()
-            if str(i) not in best or ok>best[str(i)][0]: best[str(i)]=[ok,p]
-        json.dump(best,open(d+'/best.json','w'));json.dump({'round':k+1,'list':[int(i) for i,v in best.items() if v[0]<.92]},open(d+'/redo.json','w'))
-        for i,v in best.items(): subprocess.run(['cp',f'{d}/{v[1]}',f'{d}/s{i}.wav'],check=True)
+        S=jl(a[1])['scenes'];c,o,k=a[4],a[5],int(a[6]);I=ids(S,a[2]);best=jl(c+'/best.json',{});L=pending(I,best,k);h=asr() if L else None
+        for i in L:
+            q=difflib.SequenceMatcher(None,norm(h(f'{c}/{I[i]}.r{k}.wav')),norm(S[i]['narration'])).ratio();b=best.get(I[i],[-1,k,k])
+            best[I[i]]=[q,k,k] if q>b[0] else [b[0],k,b[2]]
+        jd(best,c+'/best.json');import shutil;os.makedirs(o,exist_ok=True)
+        for i,x in enumerate(I): shutil.copy(f'{c}/{x}.r{best[x][2]}.wav',f'{o}/s{i}.wav')
+        weak=[i+1 for i,x in enumerate(I) if best[x][0]<GOOD];jd(weak,o+'/weak.json');sys.exit(3 if weak else 0)
 if __name__=='__main__': main(sys.argv[1:])

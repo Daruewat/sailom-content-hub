@@ -1,0 +1,44 @@
+name: Test Windows clip maker
+on:
+  push:
+    paths: ['local/**', 'studio/*.py', '.github/workflows/test-local.yml']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build folder
+        run: |
+          sh local/build.sh "/d/Clip Maker"
+          pip install -q edge-tts
+          PYTHONUTF8=1 edge-tts --voice th-TH-NiwatNeural --text "สวัสดีครับ วันนี้ผมจะมาเล่าเรื่องให้ฟัง คืนนั้นผมขับรถกลับบ้านคนเดียว ถนนเงียบมากเลยครับ ไม่มีรถสวนมาเลยซักคัน" --write-media "/d/Clip Maker/voice/v.mp3"
+          cd "/d/Clip Maker" && PYTHONUTF8=1 python - <<'PY'
+          import json,os
+          P=json.load(open('jobs/ghost-ep1.json',encoding='utf-8'));P['scenes']=P['scenes'][2:5]
+          d=os.path.expanduser('~/Downloads');os.makedirs(d,exist_ok=True);json.dump(P,open(d+'/ทดสอบ (1).clip.json','w',encoding='utf-8'),ensure_ascii=False)
+          for f in os.listdir('jobs'): os.remove('jobs/'+f)
+          PY
+      - name: Install
+        shell: cmd
+        run: '"D:\Clip Maker\1-install.bat" > D:\i.txt 2>&1'
+      - name: Make
+        shell: cmd
+        run: '"D:\Clip Maker\2-make-clip.bat" all > D:\m.txt 2>&1'
+      - name: Again (nothing to do)
+        shell: cmd
+        run: '"D:\Clip Maker\2-make-clip.bat" all > D:\m2.txt 2>&1'
+      - if: always()
+        run: |
+          cd /d; PYTHONUTF8=1 python - <<'PY'
+          import os,glob
+          def r(p,n):
+              try: return open(p,encoding='utf-8',errors='replace').read()[-n:]
+              except OSError: return '(none)'
+          s='CPU '+os.environ.get('PROCESSOR_IDENTIFIER','')+' x'+str(os.cpu_count())+'\n--I\n'+r('i.txt',1100)+'\n--M\n'+r('m.txt',1300)+'\n--M2\n'+r('m2.txt',200)+'\n--set '+r('Clip Maker/cache/settings.json',300)+'\n'+'\n'.join(f'{f} {os.path.getsize(f)}' for f in glob.glob('Clip Maker/clips/**/*',recursive=True) if os.path.isfile(f))
+          if 'เสร็จแล้ว' not in r('m.txt',9999): s+='\n--LOG '+r('Clip Maker/logs/last.txt',1800)
+          for i in range(0,len(s),3000): print('::notice::'+s[i:i+3000].replace('%','%25').replace('\r','').replace('\n','%0A'))
+          PY

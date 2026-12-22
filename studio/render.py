@@ -13,7 +13,7 @@ VOICES={'th':'th-TH-NiwatNeural','en':'en-US-AndrewNeural'}
 
 def sh(*a,**k): subprocess.run(list(map(str,a)),check=True,**k)
 def dur(path):
-    return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',path]).decode().strip())
+    return float(subprocess.check_output([shutil.which('ffprobe') or 'ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',path]).decode().strip())
 
 def vw(t): return len(re.sub('[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]','',t))  # ความกว้างที่เห็นจริง (ไม่นับสระบน/วรรณยุกต์)
 def words(text):
@@ -21,7 +21,9 @@ def words(text):
         r=subprocess.run(['node',os.path.join(HERE,'segment.js')],input=text.encode(),capture_output=True,check=True)
         return json.loads(r.stdout.decode())
     except Exception:
-        return re.findall(r'\S+\s*',text)
+        try:
+            from pythainlp.tokenize import word_tokenize;return word_tokenize(text,engine='newmm',keep_whitespace=True)
+        except ImportError: return re.findall(r'\S+\s*',text)
 def chunks(text,maxc=None):
     maxc=maxc or LINE;lines=[];cur=''
     for w in words(' '.join(text.split())):
@@ -109,6 +111,11 @@ def chars_svg(sc,w=False):
         elif k=='bike': o+=rider.bike(x,y,s)
     return o
 
+RSVG=shutil.which('rsvg-convert') if os.environ.get('SVG')!='resvg' else None
+def svg2png(svg,base):
+    if RSVG: sh(RSVG,base+'.svg','-o',base+'_raw.png');return
+    import resvg_py  # เครื่อง Windows ไม่มี rsvg-convert
+    open(base+'_raw.png','wb').write(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Sarabun')))
 def frame_png(sc,sub,path,seed,w=False):
     if w and sc.get('title') and sc.get('bg')=='shop': sc={**sc,'sign':''}  # ชื่อเรื่องอยู่บนป้ายแทน ไม่ทับกัน
     if sc.get('shot'): sc={**sc,**{k:escape(str(sc[k])) for k in('name','status') if k in sc}}
@@ -116,7 +123,7 @@ def frame_png(sc,sub,path,seed,w=False):
     svg=wide.frame(inner,[escape(l) for l in sub],ttl) if w else rider.frame(inner,[escape(l) for l in sub],ttl)
     base=path[:-4]
     open(base+'.svg','w',encoding='utf-8').write(svg)
-    sh('rsvg-convert',base+'.svg','-o',base+'_raw.png')
+    svg2png(svg,base)
     rider.post(base+'_raw.png',path,seed=seed)
     for e in('.svg','_raw.png'): os.remove(base+e)
 
@@ -148,7 +155,7 @@ def main(proj,out):
                 png=os.path.join(d,f'{o}{j}.png');frame_png(sc,wrap(c,LINE if o=='v' else 42),png,i*37+j+1,o=='h')
                 if o not in thumb or (i==ti and j==0): thumb[o]=png
                 lst+=[f"file '{png}'",f'duration {ws[j]:.3f}']
-            lst.append(f"file '{png}'");lf=os.path.join(d,o+'.txt');open(lf,'w').write('\n'.join(lst))
+            lst.append(f"file '{png}'");lf=os.path.join(d,o+'.txt');open(lf,'w',encoding='utf-8').write('\n'.join(lst))
             z=f"scale={X*11//10}:{Y*11//10},zoompan=z='min(1+0.00035*on,1.1)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={X}x{Y}:fps={FPS}," if zoom else ''
             seg=os.path.join(d,o+'.mp4')
             sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lf,'-vf',f"fps={FPS},{z}tpad=stop_mode=clone:stop_duration=2,format=yuv420p",
@@ -161,7 +168,7 @@ def main(proj,out):
     with wave.open(wav,'wb') as f: f.setnchannels(1);f.setsampwidth(2);f.setframerate(sfx.SR);f.writeframes((np.clip(mixed,-1,1)*32000).astype('<i2').tobytes())
     res={}
     for o,suf in (('v','_vertical'),('h','_horizontal')):
-        lt=os.path.join(tmp,o+'.txt');open(lt,'w').write('\n'.join(f"file '{x}'" for x in segs[o]))
+        lt=os.path.join(tmp,o+'.txt');open(lt,'w',encoding='utf-8').write('\n'.join(f"file '{x}'" for x in segs[o]))
         res[o]=os.path.join(out,name+suf+'.mp4');sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lt,'-i',wav,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',res[o])
     with open(os.path.join(out,name+'.srt'),'w',encoding='utf-8') as f:
         for k,(a,b,tx) in enumerate(srt,1): f.write(f'{k}\n{srt_t(a)} --> {srt_t(b)}\n{tx}\n\n')

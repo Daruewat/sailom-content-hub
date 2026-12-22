@@ -1,0 +1,12 @@
+torch==2.8.0
+torchaudio==2.8.0
+torchcodec==0.7.0
+voxcpm==2.0.3
+faster-whisper
+soundfile
+edge-tts
+pillow
+numpy
+resvg-py
+pythainlp
+static-ffmpeg
