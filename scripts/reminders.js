@@ -6,9 +6,10 @@ async function tg(text){
   if(!r.ok)throw new Error('telegram '+r.status+' '+(await r.text()).slice(0,200));
 }
 (async()=>{
-  for(const k of ['TG_TOKEN','TG_CHAT'])if(!process.env[k]){console.error('ยังไม่ได้ตั้ง secret '+k);process.exit(1)}
+  const need=['TG_TOKEN','TG_CHAT'].concat(process.env.TEST==='true'?[]:['FIREBASE_SA']);
+  const miss=need.filter(k=>!process.env[k]);
+  if(miss.length){console.log('ยังไม่ได้ตั้งค่า ('+miss.join(', ')+') ข้ามไปก่อน');return}
   if(process.env.TEST==='true'){await tg('✅ เทเลแกรมเชื่อมกับ Content Hub แล้ว\nจากนี้จะแจ้งเตือนก่อนถึงเวลาโพสต์ 30 นาที ตอนถึงเวลา และสรุปงานวันนี้ตอน 08:00');console.log('sent test');return}
-  if(!process.env.FIREBASE_SA){console.error('ยังไม่ได้ตั้ง secret FIREBASE_SA');process.exit(1)}
   const admin=require('firebase-admin');
   admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
   const db=admin.firestore();

@@ -9,13 +9,15 @@ permissions:
   contents: write
 concurrency:
   group: render-clips
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -25,12 +27,24 @@ jobs:
           sudo apt-get install -y -qq ffmpeg librsvg2-bin
           pip install --quiet edge-tts pillow numpy
           mkdir -p ~/.fonts && cp studio/fonts/*.ttf ~/.fonts/ && fc-cache -f
-      - name: Render
+      - name: Render (only changed or missing clips)
         run: |
           set -o pipefail
           mkdir -p out
+          if git clone -q --depth 1 -b renders "https://github.com/${{ github.repository }}.git" old 2>/dev/null; then
+            cp -r old/. out/ && rm -rf out/.git
+          fi
+          ALL=false
+          [ "${{ github.event_name }}" = "workflow_dispatch" ] && ALL=true
+          if git diff --name-only HEAD~1 HEAD -- studio | grep -v '^studio/projects/' > /dev/null; then ALL=true; fi
+          git diff --name-only HEAD~1 HEAD > /tmp/changed.txt || true
+          : > out/log.txt
           for p in studio/projects/*.json; do
-            python3 studio/render.py "$p" out 2>&1 | tee -a out/log.txt
+            n=$(basename "$p" .json)
+            if [ "$ALL" = true ] || [ ! -f "out/${n}_vertical.mp4" ] || grep -qx "$p" /tmp/changed.txt; then
+              echo "== render $n" | tee -a out/log.txt
+              python3 studio/render.py "$p" out 2>&1 | tee -a out/log.txt
+            fi
           done
       - name: Publish to renders branch
         if: always()

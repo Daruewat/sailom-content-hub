@@ -83,7 +83,7 @@ body.locked .app,body.locked .fab{display:none}
 .prw{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:10px 14px 10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;box-shadow:inset 4px 0 0 var(--c)}
 .prw input{width:28px;height:28px;grid-row:span 2;cursor:pointer}.prw .pt{font-weight:500;cursor:pointer}.prw .pm{font-size:14px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
 .prw.done .pt{text-decoration:line-through;color:var(--muted)}.prw.late{background:color-mix(in srgb,#C0362C 9%,var(--surface))}.prw .late-t{color:#C0362C;font-weight:600}
-.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.clipbox{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
 .shopadd{display:grid;grid-template-columns:1fr 90px 1fr auto;gap:8px}
 .shopadd input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
 .prow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:14px 16px 14px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--ch2)}
@@ -152,6 +152,15 @@ body.locked .app,body.locked .fab{display:none}
         </div>
         <div class="gmsg" id="gKeyMsg" aria-live="polite"></div>
       </details>
+      <details class="keybox" id="ghBox">
+        <summary>ตั้งค่าสร้างคลิป (GitHub)</summary>
+        <p>ให้เว็บส่งสคริปต์ไปเรนเดอร์เป็นคลิปบน GitHub ใช้โทเค็นแบบจำกัดสิทธิ์: เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> ตั้งชื่ออะไรก็ได้ เลือก Only select repositories แล้วเลือก sailom-content-hub ที่ Permissions เลือก Contents เป็น Read and write (ห้ามเลือกอย่างอื่น) กด Generate แล้ววางโทเค็นที่นี่ โทเค็นเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+        <div class="krow">
+          <label class="fld" for="ghTok">โทเค็น GitHub<input id="ghTok" type="password" autocomplete="off" placeholder="วางโทเค็นที่นี่"></label>
+          <div class="acts" style="align-self:end"><button class="btn pri" type="button" id="ghSave">บันทึกโทเค็น</button><button class="btn" type="button" id="ghDel">ลบโทเค็น</button></div>
+        </div>
+        <div class="gmsg" id="ghMsg" aria-live="polite"></div>
+      </details>
       <div class="grow">
         <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
         <label class="fld" for="gTopic">หัวข้อ (ไม่ใส่ก็ได้)<input id="gTopic" type="text" maxlength="120" placeholder="เช่น ผีหอพัก"></label>
@@ -218,6 +227,11 @@ body.locked .app,body.locked .fab{display:none}
       <div class="acts"><button class="btn sm" type="button" id="scBtn">แยกสคริปต์เป็นฉาก</button><span class="hint" id="scMsg" style="padding:4px 10px">แยกจากสคริปต์ในช่องโน้ตด้านบน</span></div>
       <div id="sceneTools" class="acts" hidden><button class="btn sm" type="button" id="cpImg">คัดลอกคำสั่งภาพทั้งหมด</button><button class="btn sm" type="button" id="cpNar">คัดลอกบทบรรยายทั้งหมด</button></div>
       <div id="sceneList"></div>
+      <div class="clipbox" id="clipBox">
+        <div class="acts"><label class="fld" for="clipVoice" style="min-width:150px">เสียงพากย์<select id="clipVoice"><option value="m">ผู้ชาย</option><option value="f">ผู้หญิง</option></select></label><button class="btn pri" type="button" id="mkClip" style="align-self:end">สร้างคลิป (เสียง + ซับ)</button></div>
+        <div class="hint" id="clipMsg" style="padding:4px 2px" aria-live="polite"></div>
+        <div class="acts" id="clipLinks"></div>
+      </div>
     </div>
     <label class="fld" for="fLink" id="linkWrap">ลิงก์สินค้า (นายหน้า)<input id="fLink" type="text" inputmode="url" placeholder="https://..."></label>
     <label class="chk" for="fReady"><input id="fReady" type="checkbox"> ทำคลิปเสร็จแล้ว (มีไฟล์พร้อมโพสต์)</label>
@@ -479,6 +493,72 @@ function renderPlan(){
     r.appendChild(m);box.appendChild(r)});
   $('pNote').textContent='แสดงย้อนหลัง 7 วัน และล่วงหน้า 14 วัน ติ๊กช่องซ้ายเมื่อโพสต์เสร็จ เว็บจะนับเป็นสถิติให้';
 }
+
+/* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
+function keep(old,o){['clip','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+var GH='hub.ghtok',REPO='Daruewat/sailom-content-hub',GAPI='https://api.github.com/repos/'+REPO,RAW='https://raw.githubusercontent.com/'+REPO+'/renders/';
+function ghHead(extra){return Object.assign({'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+lsGet(GH)},extra||{})}
+function ghErr(e){var c=e&&e.code;return c===401?'โทเค็นใช้ไม่ได้หรือหมดอายุ สร้างโทเค็นใหม่':(c===403||c===404)?'โทเค็นไม่มีสิทธิ์เขียนใน repo นี้ ต้องเลือก Contents: Read and write และ repo sailom-content-hub':c==='net'?'เชื่อม GitHub ไม่ได้ ตรวจอินเทอร์เน็ต':'ส่งไป GitHub ไม่สำเร็จ ('+(c||'?')+')'}
+function b64(t){return btoa(unescape(encodeURIComponent(t)))}
+function ghPut(path,text,msg){var url=GAPI+'/contents/'+path;
+  return fetch(url+'?ref=main',{headers:ghHead()}).then(function(r){if(r.status===200)return r.json().then(function(j){return j.sha});if(r.status===404)return null;throw {code:r.status}})
+  .then(function(sha){var body={message:msg,content:b64(text),branch:'main'};if(sha)body.sha=sha;return fetch(url,{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)})})
+  .then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(j){return j.commit.sha},function(e){throw (e&&e.code)?e:{code:'net'}})}
+$('ghSave').onclick=function(){var v=$('ghTok').value.trim();if(!v){$('ghMsg').textContent='วางโทเค็นก่อน';return}
+  $('ghMsg').textContent='กำลังตรวจโทเค็น...';
+  fetch(GAPI,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+v}}).then(function(r){if(!r.ok)throw {code:r.status};lsSet(GH,v);$('ghTok').value='';$('ghMsg').textContent='เชื่อม GitHub แล้ว พร้อมสร้างคลิป';$('ghBox').open=false})
+  .catch(function(e){$('ghMsg').textContent=ghErr(e&&e.code?e:{code:'net'})})};
+$('ghDel').onclick=function(){lsSet(GH,'');$('ghMsg').textContent='ลบโทเค็นแล้ว'};
+var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
+function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
+function sceneSpec(sp,sc){sp=sp||{};var bg=BGS[sp.bg]?sp.bg:'forest_road',lay=sp.layout,L=pick(sp.left,'sleepy'),R=pick(sp.right,'ghost'),ch=[];
+  var out={bg:bg==='dark'?'color':bg,narration:sc.narration};if(bg==='dark')out.color='#0b0912';
+  if(lay==='car'){ch.push({kind:'car',x:300,y:1400,s:1.0});var q=R||L;if(q)ch.push(Object.assign({},q,{x:800,y:1330,s:1.4}))}
+  else if(lay==='caronly')ch.push({kind:'car',x:540,y:1400,s:1.25,beam:false});
+  else if(lay==='close')ch.push(Object.assign({},R||L||{kind:'lady',face:'ghost'},{x:540,y:1660,s:3.0}));
+  else if(lay==='two'&&L&&R){ch.push(Object.assign({},L,{x:340,y:1380,s:1.55}));ch.push(Object.assign({},R,{x:770,y:1380,s:1.7}))}
+  else ch.push(Object.assign({},L||R||{kind:'hero',face:'sleepy'},{x:540,y:1500,s:1.9}));
+  out.chars=ch;return out}
+var VOICE={th:{m:'th-TH-NiwatNeural',f:'th-TH-PremwadeeNeural'},en:{m:'en-US-AndrewNeural',f:'en-US-AvaNeural'}};
+function buildProject(it,specs){var lang=CH[it.ch].lang==='en'?'en':'th',total=0;
+  var sc=scenes.map(function(x,i){total+=x.narration.length;var o=sceneSpec(specs[i],x);if(i===0)o.title=(it.title||'').slice(0,30);return o});
+  return {title:it.title||'',lang:lang,voice:VOICE[lang][$('clipVoice').value==='f'?'f':'m'],rate:'+0%',zoom:total<=2500,scenes:sc}}
+function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
+  return 'ออกแบบภาพประกอบของแต่ละฉากในวิดีโอการ์ตูนจากรายการบทพูดนี้ (ตามลำดับ)\n'+list+'\n\n'+
+  'ตัวละครที่ใช้ได้ (kind): hero=ผู้ชายผู้เล่าเรื่อง, lady=ผีผู้หญิงผมยาวชุดขาว, rider=ไรเดอร์ชุดเขียว, shop=แม่ค้า, ghost=ยายผี\n'+
+  'ฉากหลัง (bg): forest_road=ถนนในป่ากลางคืน, road=ถนนในเมืองกลางคืน, shop=หน้าร้านอาหาร, dark=พื้นมืดสำหรับโคลสอัพ\n'+
+  'การจัดภาพ (layout): two=ตัวละครสองตัวซ้ายขวา, one=ตัวเดียวกลางจอ, close=หน้าใหญ่โคลสอัพ, car=รถกับตัวละครด้านขวา, caronly=รถอย่างเดียว\n'+
+  'สีหน้า (face): sleepy, smile, shock, ghost, ghostsoft (ผีใช้ ghost, ฉากตกใจใช้ shock)\n'+
+  'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับฉาก แต่ละรายการเป็น {"bg":"...","layout":"...","left":{"kind":"...","face":"..."} หรือ null,"right":{"kind":"...","face":"..."} หรือ null} เลือกให้เข้ากับเนื้อเรื่องและเปลี่ยนมุมภาพบ้างไม่ให้ซ้ำกันทุกฉาก'}
+var polls={};
+function clipLinks(id,c){var box=$('clipLinks');box.textContent='';if(!c||c.state!=='done')return;
+  [['คลิปแนวตั้ง','_vertical.mp4'],['คลิปแนวนอน','_horizontal.mp4'],['ซับ .srt','.srt'],['ภาพปก','_thumb.jpg']].forEach(function(x){var a=el('a','btn sm',x[0]);a.href=RAW+id+x[1]+'?t='+(c.doneAt||1);a.target='_blank';a.rel='noopener';box.appendChild(a)})}
+function renderClip(){var id=editing,it=id&&items[id],c=it&&it.clip,m=$('clipMsg');if(!m)return;clipLinks(id,c);
+  if(!c){m.textContent=id?'':'กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}
+  if(c.state==='rendering'){m.textContent='กำลังเรนเดอร์บน GitHub ราว 4-10 นาที เปิดเว็บทิ้งไว้ สถานะจะอัปเดตเอง';pollClip(id,c.sha,c.t)}
+  else if(c.state==='done')m.textContent='คลิปเสร็จแล้ว ดูแล้วถ้าโอเค ติ๊ก "ทำคลิปเสร็จแล้ว" ด้านล่าง (ลิงก์ดาวน์โหลดใช้ได้ภายหลังกดสร้างใหม่ทับได้)';
+  else m.textContent='สร้างคลิปไม่สำเร็จ ลองกดสร้างอีกครั้ง ถ้ายังไม่ได้ให้บอกผมพร้อมแคปหน้าจอ'}
+function pollClip(id,sha,t0){if(polls[id])return;
+  var tick=function(){fetch(GAPI+'/actions/runs?head_sha='+sha+'&per_page=10').then(function(r){return r.json()}).then(function(j){
+    var run=(j.workflow_runs||[]).filter(function(x){return x.name==='Render clips'})[0],st='rendering';
+    if(run&&run.status==='completed')st=run.conclusion==='success'?'done':'error';else if(Date.now()-t0>35*60000)st='error';
+    if(st!=='rendering'){clearInterval(polls[id]);delete polls[id];var cur=items[id];if(cur&&cur.clip&&cur.clip.sha===sha)save(id,Object.assign({},cur,{clip:Object.assign({},cur.clip,{state:st,doneAt:Date.now()})}));if(editing===id)setTimeout(renderClip,50)}
+  }).catch(function(){})};
+  polls[id]=setInterval(tick,15000);setTimeout(tick,4000)}
+$('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
+  if(!editing){msg.textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}
+  if(!scenes.length){msg.textContent='ยังไม่มีฉาก กด "แยกสคริปต์เป็นฉาก" ก่อน';return}
+  if(!lsGet(GH)){msg.textContent='ยังไม่ได้ใส่โทเค็น GitHub ไปที่แท็บไอเดีย > ตั้งค่าสร้างคลิป (GitHub)';return}
+  if(!sample){msg.textContent='ต้องใส่คีย์ Gemini ก่อน (แท็บไอเดีย)';return}
+  var total=scenes.reduce(function(a,x){return a+x.narration.length},0);
+  if(total>9000){msg.textContent='สคริปต์ยาวเกินไปสำหรับเรนเดอร์รอบเดียว ('+total+' ตัวอักษร) แบ่งเป็นหลายตอนก่อน';return}
+  if(busy)return;busy=true;btn.disabled=true;var id=editing,it=Object.assign({},items[id]||{},{ch:$('fCh').value,title:$('fTitle').value.trim()});
+  msg.textContent='กำลังออกแบบฉากด้วย AI...';
+  sample.json(specPrompt()).then(function(specs){specs=Array.isArray(specs)?specs:[];msg.textContent='กำลังส่งไป GitHub...';
+    var proj=buildProject(it,specs);return ghPut('studio/projects/'+id+'.json',JSON.stringify(proj,null,1),'clip: '+(it.title||id).slice(0,60))})
+  .then(function(sha){var cur=items[id]||it,t=Date.now();save(id,Object.assign({},cur,{clip:{state:'rendering',sha:sha,t:t}}));if(editing===id)renderClip()})
+  .catch(function(e){msg.textContent=(e&&e.code&&typeof e.code==='number')||(e&&e.code==='net')?ghErr(e):aiErr(e)})
+  .then(function(){busy=false;btn.disabled=false})};
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
 function hideGate(){$('gate').classList.remove('on');document.body.classList.remove('locked')}
@@ -514,7 +594,7 @@ function openModal(id){
   if(it&&CH[fc.value].plats.indexOf(it.plat)>-1)$('fPlat').value=it.plat;
   $('fTitle').value=it?it.title:'';$('fNote').value=it?(it.note||''):'';$('fLink').value=it?(it.link||''):'';
   fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';$('fReady').checked=it?isReady(it):false;$('calBtn').hidden=false;
-  scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||CH[fc.value].style||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();
+  scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||CH[fc.value].style||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();renderClip();renderClip();
   $('delBtn').hidden=!id;togglePlat();$('ov').classList.add('on');$('fTitle').focus();
 }
 function closeModal(){$('ov').classList.remove('on');editing=null}
@@ -532,7 +612,7 @@ $('form').addEventListener('submit',function(e){e.preventDefault();
   var stg=$('fStage').value;if(stg!=='draft'&&!$('fReady').checked){toast('ติ๊ก "ทำคลิปเสร็จแล้ว" ก่อน หรือเปลี่ยนสถานะกลับเป็น "ร่าง"');return}
   var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var old=items[id]||{};
-  save(id,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,ready:$('fReady').checked,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
+  save(id,keep(old,{ch:$('fCh').value,plat:$('fPlat').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,ready:$('fReady').checked,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()}));
   closeModal()});
 
 /* AI helper (sample capability) */

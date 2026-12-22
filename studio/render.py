@@ -7,6 +7,7 @@ HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 import rider,tuppa_style as ts
 
 FPS=24;PAD=0.4;LINE=28
+VOICES={'th':'th-TH-NiwatNeural','en':'en-US-AndrewNeural'}
 
 def sh(*a,**k): subprocess.run(list(map(str,a)),check=True,**k)
 def dur(path):
@@ -19,8 +20,8 @@ def words(text):
         return json.loads(r.stdout.decode())
     except Exception:
         return re.findall(r'\S+\s*',text)
-def chunks(text,maxc=LINE):
-    lines=[];cur=''
+def chunks(text,maxc=None):
+    maxc=maxc or LINE;lines=[];cur=''
     for w in words(' '.join(text.split())):
         while vw(w)>maxc: 
             if cur.strip(): lines.append(cur.strip());cur=''
@@ -28,7 +29,9 @@ def chunks(text,maxc=LINE):
         if cur and vw((cur+w).strip())>maxc: lines.append(cur.strip());cur=w.lstrip()
         else: cur+=w
     if cur.strip(): lines.append(cur.strip())
-    return [lines[i:i+2] for i in range(0,len(lines),2)] or [['']]
+    g=[lines[i:i+2] for i in range(0,len(lines),2)] or [['']]
+    if len(g)>1 and len(g[-1])==1 and vw(g[-1][0])<=14: last=g.pop();g[-1]+=last  # ไม่ให้เหลือบรรทัดท้ายสั้นๆ ตัวเดียว
+    return g
 
 def tts(text,voice,rate,out):
     if os.environ.get('FAKE_TTS')=='1':
@@ -76,7 +79,9 @@ def srt_t(t):
 def main(proj,out):
     out=os.path.abspath(out);os.makedirs(out,exist_ok=True)
     P=json.load(open(proj,encoding='utf-8'));name=os.path.splitext(os.path.basename(proj))[0]
-    voice=P.get('voice','th-TH-NiwatNeural');rate=P.get('rate','+0%')
+    global LINE
+    lang=P.get('lang','th');LINE=22 if lang=='en' else 28
+    voice=P.get('voice',VOICES.get(lang,VOICES['th']));rate=P.get('rate','+0%')
     tmp=os.path.join(out,'_tmp');shutil.rmtree(tmp,ignore_errors=True);os.makedirs(tmp)
     segs=[];srt=[];t0=0.0;n=1;thumb=None
     for i,sc in enumerate(P['scenes']):
@@ -94,7 +99,7 @@ def main(proj,out):
         open(os.path.join(d,'l.txt'),'w').write('\n'.join(lst))
         seg=os.path.join(d,'seg.mp4')
         sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',os.path.join(d,'l.txt'),'-i',mp3,'-filter_complex',
-           f"[0:v]fps={FPS},scale=1188:2112,zoompan=z='min(1+0.00035*on,1.1)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps={FPS},format=yuv420p[v];[1:a]aresample=44100,apad=pad_dur={PAD}[a]",
+           (f"[0:v]fps={FPS},scale=1188:2112,zoompan=z='min(1+0.00035*on,1.1)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps={FPS},format=yuv420p[v];" if P.get('zoom',True) else f"[0:v]fps={FPS},scale=1080:1920,format=yuv420p[v];")+f"[1:a]aresample=44100,apad=pad_dur={PAD}[a]",
            '-map','[v]','-map','[a]','-t',f'{total:.3f}','-c:v','libx264','-preset','veryfast','-crf','25','-c:a','aac','-ar','44100','-ac','1',seg)
         segs.append(seg);t0+=total
     os.makedirs(out,exist_ok=True)
