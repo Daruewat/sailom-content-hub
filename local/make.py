@@ -30,17 +30,17 @@ def ref():
     if not os.path.exists(t) or not os.path.getsize(t): print('   กำลังฟังเสียงต้นแบบ...');py(J('studio','clone_cpu.py'),'hear',w,t)
     return w,t
 def bench():
-    """ลองสองแบบแล้วจำแบบที่เร็วกว่าของเครื่องนี้"""
+    """วัดความเร็วเครื่องนี้ครั้งเดียวไว้ประเมินเวลา (float32 เร็วกว่ามากบนซีพียูทั่วไป)"""
     c=cfg()
     if c.get('dtype'): return c
     w,t=ref();res={}
-    for d in ('float32','bfloat16'):
-        o=J('cache','bench_'+d+'.wav');print(f'   กำลังวัดความเร็วแบบ {d}...',flush=True)
+    for d in ('float32',):
+        o=J('cache','bench_'+d+'.wav');print(f'   กำลังโหลดโมเดลเสียงและวัดความเร็วเครื่อง...',flush=True)
         try: py(J('studio','clone_cpu.py'),'bench',w,t,o,d);res[d]=json.load(open(o+'.json'))['rtf']
-        except Exception: print('   แบบนี้ใช้กับเครื่องนี้ไม่ได้ ข้ามไป')
+        except Exception: pass
     if not res: raise RuntimeError('โมเดลเสียงรันบนเครื่องนี้ไม่ได้')
     c.update(dtype=min(res,key=res.get),rtf=min(res.values()),all=res);json.dump(c,open(CF,'w',encoding='utf-8'));return c
-def safe(t): return re.sub(r'[\\/:*?"<>|#%&\r\n]+',' ',t).strip(' .')[:60] or 'clip'
+def safe(t): return re.sub(r'[\\/:*?"<>|#%&\s]+',' ',t).strip(' .')[:60] or 'clip'
 def collect():
     L=glob.glob(J('jobs','*.json'));D=os.path.join(os.path.expanduser('~'),'Downloads')
     for f in glob.glob(os.path.join(D,'*.clip*.json')):

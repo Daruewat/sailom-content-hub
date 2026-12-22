@@ -182,7 +182,9 @@ def talk(w,sc):
     s=1.25 if w else 1.15;o+=car_side(W*(.08 if w else -.06),g+(40 if w else 34),s/.57*.92,sc.get('lights',True),False)
     o+=ts.hero(W*(.42 if w else .36),g+(60 if w else 80),s,sc.get('hero','shock'))
     L=_l(sc)
-    if L: o+=ts.lady(W*(.72 if w else .77),g+(0 if w else 10),s,L.get('face','ghostsoft'))
+    if L and sc.get('boy'): o+=ts.lady(W*(.84 if w else .86),g-6,s*.8,L.get('face','ghostsoft'),.8)
+    elif L: o+=ts.lady(W*(.72 if w else .77),g+(0 if w else 10),s,L.get('face','ghostsoft'))
+    if sc.get('boy'): o+=ts.hero(W*(.64 if w else .68),g+(70 if w else 90),s,sc['boy'] if isinstance(sc['boy'],str) else 'shock').replace('#3e6fa8','#5b7f43').replace('#1b1626','#4a2f22')
     return o
 def cabin(w,sc):
     """มองจากหน้ารถเข้าไป คนขับพวงมาลัยขวาจึงอยู่ซ้ายของภาพ"""

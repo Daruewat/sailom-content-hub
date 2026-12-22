@@ -21,7 +21,7 @@ def ids(S,ref):
     return [hashlib.md5(json.dumps([r,TEMPO,STEPS,s['narration'],s.get('take',0)]).encode()).hexdigest()[:16] for s in S]
 def load(dt):
     import torch
-    torch.set_num_threads(int(os.environ.get('CLIP_THREADS') or os.cpu_count() or 4))
+    if os.environ.get('CLIP_THREADS'): torch.set_num_threads(int(os.environ['CLIP_THREADS']))
     import voxcpm.model.voxcpm2 as V
     if dt: V.pick_runtime_dtype=lambda d,c:dt
     from voxcpm import VoxCPM
@@ -35,7 +35,7 @@ def pending(I,best,k): return [i for i,h in enumerate(I) if best.get(h,[0,0])[0]
 def main(a):
     if a[0]=='hear': open(a[2],'w',encoding='utf-8').write(asr()(a[1]))
     elif a[0]=='bench':
-        rt=open(a[2],encoding='utf-8').read();m=load(a[4]);t=time.time();n=gen(m,'แต่คืนนั้น ผมลืมบีบครับ',a[1],rt,7,a[3]);jd({'rtf':(time.time()-t)/n},a[3]+'.json')
+        rt=open(a[2],encoding='utf-8').read();m=load(a[4]);gen(m,'แต่คืนนั้น ผมลืมบีบครับ',a[1],rt,7,a[3]);t=time.time();n=gen(m,'ขับไปซักพัก ผมก็เห็นผู้หญิงใส่ชุดขาว ยืนอยู่ข้างทาง',a[1],rt,7,a[3]);jd({'rtf':(time.time()-t)/n},a[3]+'.json')
     elif a[0]=='speak':
         S=jl(a[1])['scenes'];c=a[4];k=int(a[5]);I=ids(S,a[2]);best=jl(c+'/best.json',{});todo=[i for i in pending(I,best,k) if not os.path.exists(f'{c}/{I[i]}.r{k}.wav')]
         if not todo: return
