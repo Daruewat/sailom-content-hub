@@ -153,13 +153,26 @@ body.locked .app,body.locked .fab{display:none}
         <div class="gmsg" id="gKeyMsg" aria-live="polite"></div>
       </details>
       <details class="keybox" id="ghBox">
-        <summary>ตั้งค่าสร้างคลิป (GitHub)</summary>
-        <p>ให้เว็บส่งสคริปต์ไปเรนเดอร์เป็นคลิปบน GitHub ใช้โทเค็นแบบจำกัดสิทธิ์: เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> ตั้งชื่ออะไรก็ได้ เลือก Only select repositories แล้วเลือก sailom-content-hub ที่ Permissions เลือก Contents เป็น Read and write (ห้ามเลือกอย่างอื่น) กด Generate แล้ววางโทเค็นที่นี่ โทเค็นเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+        <summary>ตั้งค่าทำคลิปด้วยเสียงผม <span id="stSum"></span></summary>
+        <p>ทำครั้งเดียว เสียง บท และคลิปจะถูกเข้ารหัสในเครื่องนี้ก่อนส่งขึ้น GitHub คนอื่นเปิดไม่ได้</p>
+        <p><b>1. โทเค็น GitHub</b> <span id="st1"></span><br>เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">หน้าสร้างโทเค็น</a> ตั้งชื่ออะไรก็ได้ เลือก Only select repositories แล้วเลือก sailom-content-hub ที่ Permissions เพิ่ม Contents เป็น Read and write อย่างเดียว กด Generate แล้ววางที่นี่</p>
         <div class="krow">
           <label class="fld" for="ghTok">โทเค็น GitHub<input id="ghTok" type="password" autocomplete="off" placeholder="วางโทเค็นที่นี่"></label>
           <div class="acts" style="align-self:end"><button class="btn pri" type="button" id="ghSave">บันทึกโทเค็น</button><button class="btn" type="button" id="ghDel">ลบโทเค็น</button></div>
         </div>
         <div class="gmsg" id="ghMsg" aria-live="polite"></div>
+        <p><b>2. กุญแจล็อก</b> <span id="st2"></span><br>กด "สร้างและคัดลอกกุญแจ" แล้วเปิด <a href="https://github.com/Daruewat/sailom-content-hub/settings/secrets/actions/new" target="_blank" rel="noopener">หน้าเพิ่ม Secret</a> ช่อง Name ใส่ <b>STUDIO_KEY</b> ช่อง Secret วางกุญแจ แล้วกด Add secret เก็บกุญแจไว้ในที่ปลอดภัยด้วย ห้ามส่งให้ใคร</p>
+        <div class="krow">
+          <label class="fld" for="vKey">มีกุญแจอยู่แล้ว (ใช้เครื่องใหม่)<input id="vKey" type="password" autocomplete="off" placeholder="วางกุญแจเดิม"></label>
+          <div class="acts" style="align-self:end"><button class="btn pri" type="button" id="vKeyNew">สร้างและคัดลอกกุญแจ</button><button class="btn" type="button" id="vKeySave">ใช้กุญแจเดิม</button></div>
+        </div>
+        <div class="gmsg" id="vKeyMsg" aria-live="polite"></div>
+        <p><b>3. ไฟล์เสียงต้นแบบ</b> <span id="st3"></span><br>เลือก my_voice_A.wav ใช้เฉพาะเสียงตัวเองหรือคนที่ยินยอมแล้ว</p>
+        <div class="acts"><input id="vFile" type="file" accept="audio/*" aria-label="ไฟล์เสียงต้นแบบ"><button class="btn pri" type="button" id="vUp">ล็อกแล้วส่งเสียง</button></div>
+        <div class="gmsg" id="vMsg" aria-live="polite"></div>
+        <p><b>4. ทดสอบ</b><br>ทำคลิปทดสอบ 1 ประโยคด้วยเสียงคุณ รอราว 10 นาที</p>
+        <div class="acts"><button class="btn" type="button" id="vTest">ทดสอบระบบ</button></div>
+        <div class="gmsg" id="vTestMsg" aria-live="polite"></div><div class="acts" id="vTestLinks"></div>
       </details>
       <div class="grow">
         <label class="fld" for="gCh">ช่อง<select id="gCh"></select></label>
@@ -228,7 +241,7 @@ body.locked .app,body.locked .fab{display:none}
       <div id="sceneTools" class="acts" hidden><button class="btn sm" type="button" id="cpImg">คัดลอกคำสั่งภาพทั้งหมด</button><button class="btn sm" type="button" id="cpNar">คัดลอกบทบรรยายทั้งหมด</button></div>
       <div id="sceneList"></div>
       <div class="clipbox" id="clipBox">
-        <div class="acts"><label class="fld" for="clipVoice" style="min-width:150px">เสียงพากย์<select id="clipVoice"><option value="m">ผู้ชาย</option><option value="f">ผู้หญิง</option></select></label><button class="btn pri" type="button" id="mkClip" style="align-self:end">สร้างคลิป (เสียง + ซับ)</button></div>
+        <div class="acts"><label class="fld" for="clipVoice" style="min-width:150px">เสียงพากย์<select id="clipVoice"><option value="c">เสียงผม</option><option value="m">AI ผู้ชาย</option><option value="f">AI ผู้หญิง</option></select></label><button class="btn pri" type="button" id="mkClip" style="align-self:end">สร้างคลิป</button><button class="btn" type="button" id="impBtn" style="align-self:end">นำเข้าไฟล์ฉาก</button><input id="impFile" type="file" accept=".json,application/json" hidden></div>
         <div class="hint" id="clipMsg" style="padding:4px 2px" aria-live="polite"></div>
         <div class="acts" id="clipLinks"></div>
       </div>
@@ -495,20 +508,40 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['clip','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
-var GH='hub.ghtok',REPO='Daruewat/sailom-content-hub',GAPI='https://api.github.com/repos/'+REPO,RAW='https://raw.githubusercontent.com/'+REPO+'/renders/';
+function keep(old,o){['proj','clip','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+var GH='hub.ghtok',REPO='Daruewat/sailom-content-hub',GAPI='https://api.github.com/repos/'+REPO,VK='hub.vkey',VS='hub.vset';
 function ghHead(extra){return Object.assign({'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+lsGet(GH)},extra||{})}
-function ghErr(e){var c=e&&e.code;return c===401?'โทเค็นใช้ไม่ได้หรือหมดอายุ สร้างโทเค็นใหม่':(c===403||c===404)?'โทเค็นไม่มีสิทธิ์เขียนใน repo นี้ ต้องเลือก Contents: Read and write และ repo sailom-content-hub':c==='net'?'เชื่อม GitHub ไม่ได้ ตรวจอินเทอร์เน็ต':'ส่งไป GitHub ไม่สำเร็จ ('+(c||'?')+')'}
-function b64(t){return btoa(unescape(encodeURIComponent(t)))}
-function ghPut(path,text,msg){var url=GAPI+'/contents/'+path;
+function ghErr(e){var c=e&&e.code;return c==='nokey'?'ยังไม่มีกุญแจล็อก ไปที่แท็บไอเดีย > ตั้งค่าทำคลิปด้วยเสียงผม ข้อ 2':c==='badkey'?'กุญแจในเครื่องนี้เปิดไฟล์ไม่ได้ ต้องใช้กุญแจเดียวกับตอนสร้าง':c===401?'โทเค็นใช้ไม่ได้หรือหมดอายุ สร้างโทเค็นใหม่':(c===403||c===404)?'โทเค็นไม่มีสิทธิ์เขียนใน repo นี้ ต้องเลือก Contents: Read and write และ repo sailom-content-hub':c==='net'?'เชื่อม GitHub ไม่ได้ ตรวจอินเทอร์เน็ต':'ส่งไป GitHub ไม่สำเร็จ ('+(c||'?')+')'}
+function b64(u){var o='';for(var i=0;i<u.length;i+=32768)o+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(o)}
+/* กล่องล็อก: 'SH1' + iv 12 ไบต์ + AES-256-GCM (ตรงกับ studio/lockbox.py) */
+function keyBytes(k){k=String(k||'').trim().replace(/-/g,'+').replace(/_/g,'/');try{var b=atob(k+'==='.slice((k.length+3)%4)),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.length===32?u:null}catch(e){return null}}
+function aes(use){var u=keyBytes(lsGet(VK));return u?crypto.subtle.importKey('raw',u,'AES-GCM',false,[use]):Promise.reject({code:'nokey'})}
+function lock(u){var iv=crypto.getRandomValues(new Uint8Array(12));return aes('encrypt').then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,u)}).then(function(c){c=new Uint8Array(c);var o=new Uint8Array(15+c.length);o.set([83,72,49]);o.set(iv,3);o.set(c,15);return o})}
+function unlock(u){return aes('decrypt').then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(3,15)},k,u.slice(15))}).then(function(b){return new Uint8Array(b)},function(e){throw e&&e.code==='nokey'?e:{code:'badkey'}})}
+function sha256(u){return crypto.subtle.digest('SHA-256',u).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function utf8(t){return new TextEncoder().encode(t)}
+function ghPut(path,bytes,msg){var url=GAPI+'/contents/'+path;
   return fetch(url+'?ref=main',{headers:ghHead()}).then(function(r){if(r.status===200)return r.json().then(function(j){return j.sha});if(r.status===404)return null;throw {code:r.status}})
-  .then(function(sha){var body={message:msg,content:b64(text),branch:'main'};if(sha)body.sha=sha;return fetch(url,{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)})})
+  .then(function(sha){var body={message:msg,content:b64(bytes),branch:'main'};if(sha)body.sha=sha;return fetch(url,{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)})})
   .then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(j){return j.commit.sha},function(e){throw (e&&e.code)?e:{code:'net'}})}
 $('ghSave').onclick=function(){var v=$('ghTok').value.trim();if(!v){$('ghMsg').textContent='วางโทเค็นก่อน';return}
   $('ghMsg').textContent='กำลังตรวจโทเค็น...';
-  fetch(GAPI,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+v}}).then(function(r){if(!r.ok)throw {code:r.status};lsSet(GH,v);$('ghTok').value='';$('ghMsg').textContent='เชื่อม GitHub แล้ว พร้อมสร้างคลิป';$('ghBox').open=false})
+  fetch(GAPI,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+v}}).then(function(r){if(!r.ok)throw {code:r.status};lsSet(GH,v);$('ghTok').value='';$('ghMsg').textContent='เชื่อม GitHub แล้ว ต่อข้อ 2';setup()})
   .catch(function(e){$('ghMsg').textContent=ghErr(e&&e.code?e:{code:'net'})})};
-$('ghDel').onclick=function(){lsSet(GH,'');$('ghMsg').textContent='ลบโทเค็นแล้ว'};
+$('ghDel').onclick=function(){lsSet(GH,'');$('ghMsg').textContent='ลบโทเค็นแล้ว';setup()};
+function setup(){var a=!!lsGet(GH),b=!!keyBytes(lsGet(VK)),c=!!lsGet(VS);[a,b,c].forEach(function(x,i){$('st'+(i+1)).textContent=x?'(เสร็จแล้ว)':'(ยังไม่ได้ทำ)'});$('stSum').textContent=a&&b&&c?'(พร้อมใช้)':'('+(a+b+c)+'/3)'}
+function setKey(k){lsSet(VK,k);if(lsGet(VS))lsSet(VS,'');setup()}
+$('vKeyNew').onclick=function(){if(keyBytes(lsGet(VK))&&!confirm('มีกุญแจอยู่แล้ว ถ้าสร้างใหม่ คลิปเก่าบน GitHub จะเปิดไม่ได้ และต้องวางกุญแจใหม่ใน GitHub กับส่งเสียงใหม่ สร้างใหม่ไหม'))return;
+  var k=b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');setKey(k);copy(k,this);$('vKeyMsg').textContent='คัดลอกกุญแจแล้ว ไปวางในหน้าเพิ่ม Secret ชื่อ STUDIO_KEY แล้วเก็บสำรองไว้ในที่ปลอดภัย'};
+$('vKeySave').onclick=function(){var k=$('vKey').value.trim();if(!keyBytes(k)){$('vKeyMsg').textContent='กุญแจไม่ถูกต้อง ต้องเป็นกุญแจที่เว็บนี้สร้างให้';return}setKey(k);lsSet(VS,'1');setup();$('vKey').value='';$('vKeyMsg').textContent='ใช้กุญแจเดิมแล้ว'};
+$('vUp').onclick=function(){var f=$('vFile').files[0],m=$('vMsg'),btn=this;if(!f){m.textContent='เลือกไฟล์เสียงก่อน';return}if(f.size>8e6){m.textContent='ไฟล์ใหญ่เกิน 8 MB ตัดให้เหลือราว 20 วินาทีก่อน';return}
+  if(!lsGet(GH)){m.textContent='ทำข้อ 1 ก่อน';return}btn.disabled=true;m.textContent='กำลังล็อกและส่งเสียง...';
+  new Response(f).arrayBuffer().then(function(b){return lock(new Uint8Array(b))}).then(function(u){return ghPut('studio/voice/main.enc',u,'voice [skip ci]')}).then(function(){lsSet(VS,'1');setup();m.textContent='ส่งเสียงแบบเข้ารหัสแล้ว ต่อข้อ 4'},function(e){m.textContent=ghErr(e)}).then(function(){btn.disabled=false})};
+function sendJob(id,proj){return lock(utf8(JSON.stringify(proj))).then(function(u){return sha256(u).then(function(h){return ghPut('studio/jobs/'+id+'.enc',u,'job '+id).then(function(sha){return {state:'rendering',h:h,sha:sha,t:Date.now()}})})})}
+var KT='hub.vtest';
+function testShow(){var c=null;try{c=JSON.parse(lsGet(KT)||'null')}catch(e){}if(!c)return;$('vTestMsg').textContent=clipText(c);clipLinks('setuptest',c,$('vTestLinks'));if(c.state==='rendering')watch('setuptest',c,function(n){lsSet(KT,JSON.stringify(n));testShow()})}
+$('vTest').onclick=function(){var m=$('vTestMsg'),btn=this;if(!lsGet(GH)||!lsGet(VS)){m.textContent='ทำข้อ 1-3 ให้ครบก่อน';return}btn.disabled=true;m.textContent='กำลังส่งงาน...';
+  sendJob('setuptest',{title:'ทดสอบ',lang:'th',voice:'clone',zoom:true,scenes:[{shot:'drive',title:'ทดสอบเสียง',narration:'สวัสดีครับ อันนี้ทดสอบเสียงผมเอง ถ้าได้ยินแบบนี้ แปลว่าระบบใช้งานได้แล้วครับ'}]}).then(function(c){lsSet(KT,JSON.stringify(c));testShow()},function(e){m.textContent=ghErr(e)}).then(function(){btn.disabled=false})};
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
@@ -523,9 +556,10 @@ function sceneSpec(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narra
   else ch.push(Object.assign({},L||R||{kind:'hero',face:'sleepy'},{x:540,y:1500,s:1.9}));
   out.chars=ch;return sceneSfx(sp,out)}
 var VOICE={th:{m:'th-TH-NiwatNeural',f:'th-TH-PremwadeeNeural'},en:{m:'en-US-AndrewNeural',f:'en-US-AvaNeural'}};
+function vcode(l){var v=$('clipVoice').value;return v==='c'?'clone':VOICE[l][v==='f'?'f':'m']}
 function buildProject(it,specs){var lang=CH[it.ch].lang==='en'?'en':'th',total=0;
   var sc=scenes.map(function(x,i){total+=x.narration.length;var o=sceneSpec(specs[i],x);if(i===0)o.title=(it.title||'').slice(0,30);return o});
-  return {title:it.title||'',lang:lang,voice:VOICE[lang][$('clipVoice').value==='f'?'f':'m'],rate:'+0%',zoom:total<=2500,scenes:sc}}
+  return {title:it.title||'',lang:lang,voice:vcode(lang),rate:'+0%',zoom:total<=2500,scenes:sc}}
 function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
   return 'ออกแบบภาพและเสียงประกอบของแต่ละฉากในวิดีโอการ์ตูนไทย จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\n'+
   'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
@@ -535,35 +569,54 @@ function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narr
   'เสียง sfx ใส่เท่าที่จำเป็น ส่วนใหญ่ไม่ต้องใส่ ไม่เกิน 1 เสียงต่อฉาก และต้องตรงกับบท: dog=หมาหอน, tokay=ตุ๊กแก, drone=เสียงหลอนคลอ, stinger=จังหวะผีโผล่ (ใช้ครั้งเดียวทั้งเรื่อง), heartbeat=หัวใจเต้น, enginedie=เครื่องดับ, starter=สตาร์ทไม่ติด, brake=เบรก, accel=เร่งเครื่อง, knock=เคาะ, creak=ประตูเก่า, steps=ฝีเท้า, phone=มือถือสั่น\n'+
   'ภาพต้องตรงกับบททุกฉาก เช่น คนอยู่ในรถต้องใช้ cabin ไม่ใช่ talk และเปลี่ยนมุมภาพไม่ให้ซ้ำติดกัน\n'+
   'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับ เช่น {"shot":"pov","lady":{"face":"ghostsoft"},"sfx":["drone"]}'}
-var polls={};
-function clipLinks(id,c){var box=$('clipLinks');box.textContent='';if(!c||c.state!=='done')return;
-  [['คลิปแนวตั้ง','_vertical.mp4'],['คลิปแนวนอน','_horizontal.mp4'],['ซับ .srt','.srt'],['ปกแนวตั้ง','_thumb.jpg'],['ปกแนวนอน','_thumb_wide.jpg']].forEach(function(x){var a=el('a','btn sm',x[0]);a.href=RAW+id+x[1]+'?t='+(c.doneAt||1);a.target='_blank';a.rel='noopener';box.appendChild(a)})}
-function renderClip(){var id=editing,it=id&&items[id],c=it&&it.clip,m=$('clipMsg');if(!m)return;clipLinks(id,c);
-  if(!c){m.textContent=id?'':'กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}
-  if(c.state==='rendering'){m.textContent='กำลังเรนเดอร์บน GitHub ราว 4-10 นาที เปิดเว็บทิ้งไว้ สถานะจะอัปเดตเอง';pollClip(id,c.sha,c.t)}
-  else if(c.state==='done')m.textContent='คลิปเสร็จแล้ว ดูแล้วถ้าโอเค ติ๊ก "ทำคลิปเสร็จแล้ว" ด้านล่าง (ลิงก์ดาวน์โหลดใช้ได้ภายหลังกดสร้างใหม่ทับได้)';
-  else m.textContent='สร้างคลิปไม่สำเร็จ ลองกดสร้างอีกครั้ง ถ้ายังไม่ได้ให้บอกผมพร้อมแคปหน้าจอ'}
-function pollClip(id,sha,t0){if(polls[id])return;
-  var tick=function(){fetch(GAPI+'/actions/runs?head_sha='+sha+'&per_page=10').then(function(r){return r.json()}).then(function(j){
-    var run=(j.workflow_runs||[]).filter(function(x){return x.name==='Render clips'})[0],st='rendering';
-    if(run&&run.status==='completed')st=run.conclusion==='success'?'done':'error';else if(Date.now()-t0>35*60000)st='error';
-    if(st!=='rendering'){clearInterval(polls[id]);delete polls[id];var cur=items[id];if(cur&&cur.clip&&cur.clip.sha===sha)save(id,Object.assign({},cur,{clip:Object.assign({},cur.clip,{state:st,doneAt:Date.now()})}));if(editing===id)setTimeout(renderClip,50)}
-  }).catch(function(){})};
-  polls[id]=setInterval(tick,15000);setTimeout(tick,4000)}
+var polls={},CERR={key:'กุญแจใน GitHub Secrets ไม่ตรงกับในเว็บ หรือยังไม่ได้เพิ่ม STUDIO_KEY',voicekey:'เสียงที่ส่งไว้ล็อกด้วยกุญแจเก่า ส่งไฟล์เสียงใหม่ในตั้งค่า ข้อ 3',novoice:'ยังไม่มีไฟล์เสียงบน GitHub ทำตั้งค่า ข้อ 3',badvoice:'ไฟล์เสียงเปิดไม่ได้ ส่งไฟล์ใหม่ในตั้งค่า ข้อ 3'};
+function ghRaw(path,ref){return fetch(GAPI+'/contents/'+path+'?ref='+ref+'&t='+Date.now(),{headers:ghHead({'Accept':'application/vnd.github.raw+json'})}).then(function(r){if(!r.ok)throw {code:r.status};return r},function(){throw {code:'net'}})}
+var CF=[['ดูคลิป','vertical','mp4','video/mp4',1],['โหลดแนวตั้ง','vertical','mp4','video/mp4'],['โหลดแนวนอน','horizontal','mp4','video/mp4'],['ซับ .srt','srt','srt','text/plain'],['ปกแนวตั้ง','thumb','jpg','image/jpeg'],['ปกแนวนอน','thumb_wide','jpg','image/jpeg']];
+function getFile(id,x,name,btn,box){var old=btn.textContent;btn.disabled=true;btn.textContent='กำลังถอดรหัส...';
+  ghRaw(id+'.'+x[1]+'.enc','renders').then(function(r){return r.arrayBuffer()}).then(function(b){return unlock(new Uint8Array(b))}).then(function(u){var url=URL.createObjectURL(new Blob([u],{type:x[3]}));
+    if(x[4]){var o=box.querySelector('video');if(o)o.remove();var v=el('video');v.controls=true;v.src=url;v.style.cssText='width:100%;max-height:70vh;border-radius:10px;background:#000';box.appendChild(v)}
+    else{var a=el('a');a.href=url;a.download=(name||id).replace(/[\\/:*?"<>|#%&]+/g,' ').trim().slice(0,60)+'_'+x[1]+'.'+x[2];document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000)}
+    btn.textContent=old},function(e){btn.textContent=old;toast(e&&e.code===404?'ไฟล์นี้ถูกลบจาก GitHub แล้ว (เก็บไว้ 12 คลิปล่าสุด) กดสร้างใหม่ได้':ghErr(e))}).then(function(){btn.disabled=false})}
+function clipLinks(id,c,box,name){box=box||$('clipLinks');box.textContent='';if(!c||c.state!=='done')return;
+  CF.forEach(function(x){var b=el('button','btn sm',x[0]);b.type='button';b.onclick=function(){getFile(id,x,name,b,box)};box.appendChild(b)})}
+function clipText(c){if(c.state==='rendering')return 'กำลังทำคลิปบน GitHub เสียงผมใช้ราว 20-40 นาที เสียง AI ราว 5-10 นาที ปิดเว็บหรือปิดเครื่องได้เลย';
+  if(c.state==='done')return 'คลิปเสร็จแล้ว กดดูแล้วโหลดเก็บไว้ ถ้าโอเคติ๊ก "ทำคลิปเสร็จแล้ว"';return CERR[c.error]||('ทำคลิปไม่สำเร็จ ('+(c.error||'ไม่ทราบสาเหตุ')+') ลองกดสร้างอีกครั้ง ถ้ายังไม่ได้ให้แคปจอส่งให้ Claude ดู')}
+function renderClip(){var id=editing,it=id&&items[id],c=it&&it.clip,m=$('clipMsg');if(!m)return;clipLinks(id,c,null,it&&it.title);
+  if(!c){m.textContent=id?'':'กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}m.textContent=clipText(c);if(c.state==='rendering')pollClip(id,c)}
+/* ถามผลจาก manifest.json ในสาขา renders โดยเทียบแฮชของงานที่ส่งไป */
+function watch(id,c,done){if(polls[id]||!lsGet(GH))return;var n=0;
+  var fin=function(x){clearInterval(polls[id]);delete polls[id];done(Object.assign({},c,x))};
+  var tick=function(){n++;ghRaw('manifest.json','renders').then(function(r){return r.json()}).catch(function(e){if(e&&e.code===404)return {};throw e}).then(function(M){var r=M[id];if(!polls[id])return;
+    if(r&&r.h===c.h)return fin(r.error?{state:'error',error:r.error}:{state:'done',doneAt:r.t});
+    if(Date.now()-c.t>6*3600000)return fin({state:'error',error:'หมดเวลา'});
+    if(n%4===0)return fetch(GAPI+'/actions/runs?head_sha='+c.sha+'&per_page=10').then(function(q){return q.json()}).then(function(j){var run=(j.workflow_runs||[]).filter(function(y){return y.name==='Render clips'})[0];if(polls[id]&&run&&run.status==='completed'&&(run.conclusion==='failure'||run.conclusion==='timed_out'))fin({state:'error',error:'GitHub '+run.conclusion})})}).catch(function(){})};
+  polls[id]=setInterval(tick,20000);setTimeout(tick,3000)}
+function pollClip(id,c){watch(id,c,function(n){var cur=items[id];if(!cur||!cur.clip||cur.clip.h!==c.h)return;save(id,Object.assign({},cur,{clip:n}));toast(n.state==='done'?'คลิป "'+(cur.title||'')+'" เสร็จแล้ว':'ทำคลิป "'+(cur.title||'')+'" ไม่สำเร็จ');if(editing===id)setTimeout(renderClip,50)})}
+function resumeClips(){Object.keys(items).forEach(function(id){var c=items[id].clip;if(c&&c.state==='rendering'&&c.h)pollClip(id,c)})}
+$('impBtn').onclick=function(){if(!editing){$('clipMsg').textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมานำเข้า';return}$('impFile').value='';$('impFile').click()};
+function importProj(t){var m=$('clipMsg'),P;try{P=JSON.parse(t)}catch(e){P=null}
+  if(!P||!Array.isArray(P.scenes)||!P.scenes.length||!P.scenes.every(function(x){return x&&typeof x.narration==='string'&&x.narration.trim()})){m.textContent='ไฟล์นี้ไม่ใช่ไฟล์ฉาก';return}
+  scenes=P.scenes.map(function(x){return {narration:x.narration,image:'',sec:0}});save(editing,Object.assign({},items[editing],{scenes:scenes.slice(),proj:P}));renderScenes();m.textContent='นำเข้า '+scenes.length+' ฉากแล้ว กดสร้างคลิปได้เลย'}
+$('impFile').onchange=function(){var f=this.files[0];if(f)new Response(f).text().then(importProj)};
+function sameScript(P){return !!P&&Array.isArray(P.scenes)&&P.scenes.length===scenes.length&&P.scenes.every(function(x,i){return x.narration===scenes[i].narration})}
 $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   if(!editing){msg.textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาสร้างคลิป';return}
   if(!scenes.length){msg.textContent='ยังไม่มีฉาก กด "แยกสคริปต์เป็นฉาก" ก่อน';return}
-  if(!lsGet(GH)){msg.textContent='ยังไม่ได้ใส่โทเค็น GitHub ไปที่แท็บไอเดีย > ตั้งค่าสร้างคลิป (GitHub)';return}
-  if(!sample){msg.textContent='ต้องใส่คีย์ Gemini ก่อน (แท็บไอเดีย)';return}
+  var old=items[editing]&&items[editing].proj,reuse=sameScript(old);
+  if(!lsGet(GH)){msg.textContent='ยังไม่ได้ใส่โทเค็น GitHub ไปที่แท็บไอเดีย > ตั้งค่าทำคลิปด้วยเสียงผม';return}
+  if(!keyBytes(lsGet(VK))){msg.textContent=ghErr({code:'nokey'});return}
+  if($('clipVoice').value==='c'&&!lsGet(VS)){msg.textContent=CERR.novoice;return}
+  if(!sample&&!reuse){msg.textContent='ต้องใส่คีย์ Gemini ก่อน (แท็บไอเดีย)';return}
   var total=scenes.reduce(function(a,x){return a+x.narration.length},0);
   if(total>9000){msg.textContent='สคริปต์ยาวเกินไปสำหรับเรนเดอร์รอบเดียว ('+total+' ตัวอักษร) แบ่งเป็นหลายตอนก่อน';return}
-  if(busy)return;busy=true;btn.disabled=true;var id=editing,it=Object.assign({},items[id]||{},{ch:$('fCh').value,title:$('fTitle').value.trim()});
-  msg.textContent='กำลังออกแบบฉากด้วย AI...';
-  sample.json(specPrompt()).then(function(specs){specs=Array.isArray(specs)?specs:[];msg.textContent='กำลังส่งไป GitHub...';
-    var proj=buildProject(it,specs);return ghPut('studio/projects/'+id+'.json',JSON.stringify(proj,null,1),'clip: '+(it.title||id).slice(0,60))})
-  .then(function(sha){var cur=items[id]||it,t=Date.now();save(id,Object.assign({},cur,{clip:{state:'rendering',sha:sha,t:t}}));if(editing===id)renderClip()})
-  .catch(function(e){msg.textContent=(e&&e.code&&typeof e.code==='number')||(e&&e.code==='net')?ghErr(e):aiErr(e)})
+  if(busy)return;busy=true;btn.disabled=true;var id=editing,it=Object.assign({},items[id]||{},{ch:$('fCh').value,title:$('fTitle').value.trim()}),proj;
+  msg.textContent=reuse?'กำลังล็อกและส่งไป GitHub...':'กำลังออกแบบฉากด้วย AI...';
+  (reuse?Promise.resolve(null):sample.json(specPrompt())).then(function(specs){msg.textContent='กำลังล็อกและส่งไป GitHub...';
+    proj=reuse?Object.assign({},old,{voice:vcode(old.lang==='en'?'en':'th')}):buildProject(it,Array.isArray(specs)?specs:[]);return sendJob(id,proj)})
+  .then(function(c){var cur=items[id]||it;if(polls[id]){clearInterval(polls[id]);delete polls[id]}save(id,Object.assign({},cur,{clip:c,proj:proj}));if(editing===id)renderClip()})
+  .catch(function(e){msg.textContent=e&&(typeof e.code==='number'||/^(net|nokey|badkey)$/.test(e.code))?ghErr(e):aiErr(e)})
   .then(function(){busy=false;btn.disabled=false})};
+setup();testShow();
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
 function hideGate(){$('gate').classList.remove('on');document.body.classList.remove('locked')}
@@ -580,7 +633,7 @@ function initDb(){
     if(FB.allowed.length&&FB.allowed.indexOf(user.email)<0){signOutMode();db=null;items={};render();setStatus(false,'บัญชีนี้ไม่มีสิทธิ์');showGate('บัญชี '+user.email+' ไม่มีสิทธิ์ใช้งาน ออกจากระบบแล้วลองบัญชีอื่น');return}
     hideGate();db=FB.db;setStatus(true,'เข้าสู่ระบบแล้ว: '+user.email);
     unsub=db.collection('items').onSnapshot(function(snap){
-      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();
+      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();resumeClips();
     },function(){setStatus(false,'อ่านข้อมูลไม่สำเร็จ ตรวจ Firestore rules')});
     initSample(user);
   });

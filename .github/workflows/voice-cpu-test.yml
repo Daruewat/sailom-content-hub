@@ -36,3 +36,4 @@ jobs:
           else: s+=' SRT='+L.unlock(open('out/t.srt.enc','rb').read()).decode()+' rounds='+str(t.count('Loading model from'))
           print('::notice::'+s.replace('%','%25').replace('\r','').replace('\n','%0A'))
           PY
+# r2
