@@ -1,10 +1,18 @@
 name: Test Windows clip maker
 on:
   push:
-    paths: ['local/**', 'studio/*.py', '.github/workflows/test-local.yml']
+    paths: ['local/**', 'studio/*.py', 'tests/**', '.github/workflows/test-local.yml']
 permissions:
   contents: read
 jobs:
+  hub:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - run: python tests/hub_test.py
+        env: {PYTHONUTF8: '1'}
   t:
     runs-on: windows-latest
     timeout-minutes: 60

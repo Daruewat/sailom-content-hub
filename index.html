@@ -83,7 +83,7 @@ body.locked .app,body.locked .fab{display:none}
 .prw{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:10px 14px 10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;box-shadow:inset 4px 0 0 var(--c)}
 .prw input{width:28px;height:28px;grid-row:span 2;cursor:pointer}.prw .pt{font-weight:500;cursor:pointer}.prw .pm{font-size:14px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
 .prw.done .pt{text-decoration:line-through;color:var(--muted)}.prw.late{background:color-mix(in srgb,#C0362C 9%,var(--surface))}.prw .late-t{color:#C0362C;font-weight:600}
-.clipbox{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.clipbox{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.pcbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:0 0 12px}.pcbar[hidden]{display:none}.cthumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:8px}.hintbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
 .shopadd{display:grid;grid-template-columns:1fr 90px 1fr auto;gap:8px}
 .shopadd input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
 .prow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:14px 16px 14px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--ch2)}
@@ -135,6 +135,7 @@ body.locked .app,body.locked .fab{display:none}
 
   <section id="paneQueue" aria-label="คิวงาน">
     <div class="hintbar" id="hintBar" hidden><span id="hintTx"></span><span class="hintbtns"><button class="btn sm" type="button" id="hintBtn2" hidden></button><button class="btn sm pri" type="button" id="hintBtn"></button></span></div>
+    <div class="pcbar" id="pcBar" hidden><span class="dot" id="pcDot"></span><span id="pcTx"></span></div>
     <div class="stages" id="stages"></div>
     <div class="chips" id="chips"></div>
     <div class="board" id="board"></div>
@@ -219,8 +220,9 @@ body.locked .app,body.locked .fab{display:none}
       <div id="sceneTools" class="acts" hidden><button class="btn sm" type="button" id="cpImg">คัดลอกคำสั่งภาพทั้งหมด</button><button class="btn sm" type="button" id="cpNar">คัดลอกบทบรรยายทั้งหมด</button></div>
       <div id="sceneList"></div>
       <div class="clipbox" id="clipBox">
-        <div class="acts"><label class="fld" for="clipVoice" style="min-width:150px">เสียงพากย์<select id="clipVoice"><option value="c">เสียงผม</option><option value="m">AI ผู้ชาย</option><option value="f">AI ผู้หญิง</option></select></label><button class="btn pri" type="button" id="mkClip" style="align-self:end">ส่งให้คอมทำคลิป</button><button class="btn" type="button" id="impBtn" style="align-self:end">นำเข้าไฟล์ฉาก</button><input id="impFile" type="file" accept=".json,application/json" hidden></div>
+        <div class="acts"><label class="fld" for="clipVoice" style="min-width:150px">เสียงพากย์<select id="clipVoice"><option value="c">เสียงผม</option><option value="m">AI ผู้ชาย</option><option value="f">AI ผู้หญิง</option></select></label><button class="btn pri" type="button" id="mkClip" style="align-self:end">ให้คอมทำคลิป</button><button class="btn" type="button" id="clipCancel" style="align-self:end" hidden>ยกเลิก</button><button class="btn" type="button" id="impBtn" style="align-self:end">นำเข้าไฟล์ฉาก</button><input id="impFile" type="file" accept=".json,application/json" hidden></div>
         <div class="hint" id="clipMsg" style="padding:4px 2px" aria-live="polite"></div>
+        <progress id="clipBar" max="100" value="0" style="width:100%" hidden></progress>
         <div class="acts" id="clipLinks"></div>
       </div>
     </div>
@@ -264,6 +266,7 @@ if(ready){
     collection:function(p){return {onSnapshot:function(ok,err){return onSnapshot(collection(fs,p),function(s){ok({docs:s.docs.map(function(d){return {id:d.id,data:function(){return d.data()}}})})},err)}}}
   };
   FB.onAuth=function(cb){return onAuthStateChanged(auth,cb)};
+  FB.link=function(){return auth.currentUser&&auth.currentUser.refreshToken};
   FB.signIn=function(){return signInWithPopup(auth,new GoogleAuthProvider())};
   FB.signOut=function(){return signOut(auth)};
 }
@@ -321,10 +324,11 @@ function card(id,it){
   var c=el('div','card');var ch=CH[it.ch]||CH.tuppa;c.style.setProperty('--c',ch.color);
   c.tabIndex=0;c.setAttribute('role','button');c.onclick=function(){openModal(id)};
   c.onkeydown=function(e){if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openModal(id)}};
+  if(/^data:image\/jpeg;base64,/.test(it.thumb||'')){var im=el('img','cthumb');im.src=it.thumb;im.alt='';c.appendChild(im)}
   c.appendChild(el('h4',null,it.title));
   var m=el('div','meta');m.appendChild(el('span','chn',ch.name));m.appendChild(el('span',null,it.plat));
   if(it.scenes&&it.scenes.length)m.appendChild(el('span',null,it.scenes.length+' ฉาก'));
-  if(it.stage==='draft'&&it.ready!==true)m.appendChild(el('span','none','ยังไม่ได้ทำคลิป'));var w=fmt(it.at);if(w)m.appendChild(el('span',null,w));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
+  var cs=clipShort(it.clip);if(cs)m.appendChild(el('span',null,cs));else if(it.stage==='draft'&&it.ready!==true)m.appendChild(el('span','none','ยังไม่ได้ทำคลิป'));var w=fmt(it.at);if(w)m.appendChild(el('span',null,w));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
   c.appendChild(m);
   if(NEXT[it.stage]){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
   return c;
@@ -486,7 +490,7 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['proj','clip','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+function keep(old,o){['proj','clip','thumb','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
@@ -514,15 +518,31 @@ function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narr
   'เสียง sfx ใส่เท่าที่จำเป็น ส่วนใหญ่ไม่ต้องใส่ ไม่เกิน 1 เสียงต่อฉาก และต้องตรงกับบท: dog=หมาหอน, tokay=ตุ๊กแก, drone=เสียงหลอนคลอ, stinger=จังหวะผีโผล่ (ใช้ครั้งเดียวทั้งเรื่อง), heartbeat=หัวใจเต้น, enginedie=เครื่องดับ, starter=สตาร์ทไม่ติด, brake=เบรก, accel=เร่งเครื่อง, knock=เคาะ, creak=ประตูเก่า, steps=ฝีเท้า, phone=มือถือสั่น\n'+
   'ภาพต้องตรงกับบททุกฉาก เช่น คนอยู่ในรถต้องใช้ cabin ไม่ใช่ talk และเปลี่ยนมุมภาพไม่ให้ซ้ำติดกัน\n'+
   'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับ เช่น {"shot":"pov","lady":{"face":"ghostsoft"},"sfx":["drone"]}'}
-function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg');if(!m)return;
-  m.textContent=!editing?'กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาทำคลิป':c&&c.state==='sent'?'ส่งไฟล์ฉากให้คอมแล้วเมื่อ '+new Date(c.t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})+' ดูคลิปแล้วโอเคค่อยติ๊ก "ทำคลิปเสร็จแล้ว"':''}
+function pcState(){var p=items['pc-status'];if(!p||p.kind!=='pc')return null;var age=Date.now()-(p.at||0);return {on:age<300000,p:p}}
+function renderPc(){var s=pcState();$('pcBar').hidden=!s;if(!s)return;$('pcDot').className='dot'+(s.on?' ok':'');$('pcTx').textContent=s.on?(s.p.state==='work'?'คอมกำลังทำ: '+(s.p.msg||''):'คอมพร้อมทำคลิป'):'คอมปิดอยู่ งานที่สั่งไว้จะรอจนกว่าจะเปิด 3-start.bat'}
+setInterval(renderPc,60000);
+function clipShort(c){if(!c)return '';return c.state==='queued'?'รอคอมทำคลิป':c.state==='working'?'กำลังทำคลิป '+(c.pct||0)+'%':c.state==='error'?'ทำคลิปไม่สำเร็จ':c.state==='done'?'คลิปเสร็จแล้ว':''}
+function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg'),b=$('clipLinks'),st=c&&c.state,pc=pcState();if(!m)return;b.textContent='';
+  $('clipBar').hidden=st!=='working';$('clipBar').value=(c&&c.pct)||0;$('clipCancel').hidden=st!=='queued';$('mkClip').disabled=busy||st==='queued'||st==='working';
+  if(!editing){m.textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาทำคลิป';return}
+  if(busy)return;
+  if(st==='queued')m.textContent=!pc?'เข้าคิวแล้ว แต่คอมยังไม่เคยเชื่อมกับเว็บ เปิด 3-start.bat บนคอมก่อน':pc.on?'เข้าคิวแล้ว คอมจะเริ่มทำเอง ปิดหน้านี้ได้เลย':'เข้าคิวแล้ว คอมปิดอยู่ จะเริ่มทำเมื่อเปิด 3-start.bat';
+  else if(st==='working')m.textContent=(c.pct||0)+'% '+(c.msg||'');
+  else if(st==='error')m.textContent='ทำไม่สำเร็จ: '+(c.error||'')+' กดทำใหม่ได้ ถ้ายังไม่ได้ให้บอก Claude';
+  else if(st==='done'){m.textContent='คลิปเสร็จแล้ว อยู่ในโฟลเดอร์ clips บนคอม'+(c.weak&&c.weak.length?' ช่วยฟังฉาก '+c.weak.join(', ')+' อีกที อาจอ่านเพี้ยน':'');var a=el('a','btn sm','ดูคลิป (กดบนคอมเครื่องที่ทำ)');a.href='http://127.0.0.1:8765/item/'+encodeURIComponent(editing);a.target='_blank';a.rel='noopener';b.appendChild(a)}
+  else m.textContent=''}
+$('clipCancel').onclick=function(){var it=items[editing];if(!it||!it.clip||it.clip.state!=='queued')return;var n=Object.assign({},it);delete n.clip;save(editing,n);renderClip()};
+/* เชื่อมคอม: โปรแกรมบนคอมเปิดหน้านี้พร้อม ?pair=พอร์ต.รหัส แล้วเจ้าของกดยืนยัน ส่งกลับเข้าเครื่องตัวเองเท่านั้น */
+function pairPc(){var q=/[?&]pair=(\d{4,5})\.([\w-]{20,80})(?:&|$)/.exec(location.search);if(!q)return;history.replaceState(null,'',location.pathname);
+  if(!confirm('ให้โปรแกรมทำคลิปบนคอมเครื่องนี้เชื่อมกับเว็บไหม\nมันจะอ่านและอัปเดตงานในเว็บแทนคุณได้ กดตกลงเฉพาะตอนที่คุณเพิ่งเปิด 3-start.bat เอง'))return;
+  var t=FB.link&&FB.link();if(!t){toast('เชื่อมไม่ได้ ออกจากระบบแล้วเข้าใหม่');return}
+  var f=el('form');f.method='POST';f.action='http://127.0.0.1:'+q[1]+'/pair';[['nonce',q[2]],['token',t]].forEach(function(x){var i=el('input');i.type='hidden';i.name=x[0];i.value=x[1];f.appendChild(i)});document.body.appendChild(f);f.submit()}
 $('impBtn').onclick=function(){if(!editing){$('clipMsg').textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมานำเข้า';return}$('impFile').value='';$('impFile').click()};
 function importProj(t){var m=$('clipMsg'),P;try{P=JSON.parse(t)}catch(e){P=null}
   if(!P||!Array.isArray(P.scenes)||!P.scenes.length||!P.scenes.every(function(x){return x&&typeof x.narration==='string'&&x.narration.trim()})){m.textContent='ไฟล์นี้ไม่ใช่ไฟล์ฉาก';return}
   scenes=P.scenes.map(function(x){return {narration:x.narration,image:'',sec:0}});save(editing,Object.assign({},items[editing],{scenes:scenes.slice(),proj:P}));renderScenes();m.textContent='นำเข้า '+scenes.length+' ฉากแล้ว'}
 $('impFile').onchange=function(){var f=this.files[0];if(f)new Response(f).text().then(importProj)};
 function sameScript(P){return !!P&&Array.isArray(P.scenes)&&P.scenes.length===scenes.length&&P.scenes.every(function(x,i){return x.narration===scenes[i].narration})}
-function saveJob(proj){var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(proj,null,1)],{type:'application/json'}));a.download=(proj.title||'clip').replace(/[\\/:*?"<>|#%&\s]+/g,' ').trim().slice(0,60)+'.clip.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},60000)}
 $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   if(!editing){msg.textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมาทำคลิป';return}
   if(!scenes.length){msg.textContent='ยังไม่มีฉาก กด "แยกสคริปต์เป็นฉาก" ก่อน';return}
@@ -531,9 +551,9 @@ $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   if(busy)return;busy=true;btn.disabled=true;var id=editing,it=Object.assign({},items[id]||{},{ch:$('fCh').value,title:$('fTitle').value.trim()});
   msg.textContent=reuse?'กำลังเตรียมไฟล์...':'กำลังออกแบบฉากด้วย AI...';
   (reuse?Promise.resolve(null):sample.json(specPrompt())).then(function(specs){
-    var proj=reuse?Object.assign({},old,{voice:vcode(old.lang==='en'?'en':'th')}):buildProject(it,Array.isArray(specs)?specs:[]);saveJob(proj);
-    save(id,Object.assign({},items[id]||it,{clip:{state:'sent',t:Date.now()},proj:proj}));msg.textContent='ได้ไฟล์ฉากในโฟลเดอร์ Downloads แล้ว ไปดับเบิลคลิก 2-make-clip.bat บนคอมเครื่องที่ติดตั้งโปรแกรม'})
-  .catch(function(e){msg.textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false})};
+    var proj=reuse?Object.assign({},old,{voice:vcode(old.lang==='en'?'en':'th')}):buildProject(it,Array.isArray(specs)?specs:[]);
+    busy=false;save(id,Object.assign({},items[id]||it,{clip:{state:'queued',t:Date.now()},proj:proj}));if(editing===id)renderClip()})
+  .catch(function(e){busy=false;renderClip();msg.textContent=aiErr(e)})};
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
 function hideGate(){$('gate').classList.remove('on');document.body.classList.remove('locked')}
@@ -550,9 +570,9 @@ function initDb(){
     if(FB.allowed.length&&FB.allowed.indexOf(user.email)<0){signOutMode();db=null;items={};render();setStatus(false,'บัญชีนี้ไม่มีสิทธิ์');showGate('บัญชี '+user.email+' ไม่มีสิทธิ์ใช้งาน ออกจากระบบแล้วลองบัญชีอื่น');return}
     hideGate();db=FB.db;setStatus(true,'เข้าสู่ระบบแล้ว: '+user.email);
     unsub=db.collection('items').onSnapshot(function(snap){
-      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();
+      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();renderPc();if(editing)renderClip();
     },function(){setStatus(false,'อ่านข้อมูลไม่สำเร็จ ตรวจ Firestore rules')});
-    initSample(user);
+    initSample(user);pairPc();
   });
 }
 
