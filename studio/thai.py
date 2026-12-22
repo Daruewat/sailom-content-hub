@@ -218,4 +218,30 @@ def close(w,sc):
     W,H=_dim(w);b=H*.72;o=f'<rect width="{W}" height="{H}" fill="#07091a"/>'+treeline(W,b,1.5,6)+f'<rect y="{b-10:.0f}" width="{W}" height="{H}" fill="#0a0d14"/><rect width="{W}" height="{H}" fill="#05060f" opacity=".45"/>'
     x,y,s=(W/2,470+335*2.35,2.35) if w else (540,1990,3.1)
     L=_l(sc);return o+(ts.lady(x,y,s,L.get('face','ghost')) if L else ts.hero(x,y,s,sc.get('hero','shock')))
-SHOTS={'drive':drive,'pass':passing,'pov':pov,'cabin':cabin,'mirror':mirror,'shrine':shrine_shot,'talk':talk,'close':close}
+def _desk(w):
+    W,H=_dim(w);return f'<rect width="{W}" height="{H}" fill="#1a1512"/>'+''.join(f'<rect y="{y}" width="{W}" height="5" fill="#120e0c"/>' for y in range(0,H,135))+f'<ellipse cx="{W/2}" cy="{H*.42:.0f}" rx="{W*.55:.0f}" ry="{H*.42:.0f}" fill="#ffe9a8" opacity=".08"/>',W,H
+def photo(w,sc):
+    """รูปถ่ายเก่า ผู้หญิงตอนยังมีชีวิตยืนข้างรถคันเดิม"""
+    o,W,H=_desk(w);cx,cy,s=(960,455,1.0) if w else (540,850,1.12)
+    o+=f'<g transform="translate({cx},{cy}) rotate(-4) scale({s})"><rect x="-430" y="-360" width="860" height="730" fill="#000" opacity=".45" transform="translate(14,18)"/><rect x="-430" y="-360" width="860" height="730" fill="#e9e0c8" stroke="{OL}" stroke-width="5"/><clipPath id="ph"><rect x="-390" y="-320" width="780" height="560"/></clipPath><g clip-path="url(#ph)"><rect x="-390" y="-320" width="780" height="560" fill="#c9b98a"/><path d="M-390 40 Q-200 -40 0 20 T390 0 L390 240 L-390 240Z" fill="#8f8a52"/>'
+    r=random.Random(3);o+=''.join(yang(x,60,320,'#6f7345',r) for x in(-330,-190,300,370))+banana(190,70,190,'#7c8048','#5f6338')+'<rect x="-390" y="150" width="780" height="100" fill="#8d8270"/>'
+    o+=car_side(-90,190,.86,False,False)+ts.lady(255,205,.62,'smile')
+    o+=f'<rect x="-390" y="-320" width="780" height="560" fill="#7a4a18" opacity=".2"/></g><path d="M-430 -250 L-300 -360 M330 370 L430 270" stroke="#b9ab86" stroke-width="4"/></g>'
+    return o
+def book(w,sc):
+    """เล่มทะเบียนรถ เปิดหน้ารายชื่อเจ้าของ"""
+    o,W,H=_desk(w);cx,cy,s=(960,450,1.0) if w else (540,850,1.0);nm=sc.get('name','')
+    t=lambda x,y,z,c,tx,a='start':f'<text x="{x}" y="{y}" font-size="{z}" text-anchor="{a}" {F} fill="{c}">{tx}</text>'
+    o+=f'<g transform="translate({cx},{cy}) rotate(2) scale({s})"><rect x="-460" y="-350" width="920" height="720" rx="14" fill="#000" opacity=".5" transform="translate(14,18)"/><rect x="-460" y="-350" width="920" height="720" rx="14" fill="#27508c" stroke="{OL}" stroke-width="6"/><rect x="-436" y="-328" width="872" height="676" fill="#eef1ea"/>'
+    o+=t(0,-262,46,'#1c2f52','รายการเจ้าของรถ','middle')+''.join(f'<line x1="-400" y1="{y}" x2="400" y2="{y}" stroke="#9fb0c4" stroke-width="3"/>' for y in(-225,-150,-20,110,240))+t(-385,-175,34,'#54627a','ทะเบียน กก 0000 เชียงใหม่')
+    o+=t(-385,-95,32,'#54627a','เจ้าของลำดับที่ 1')+(t(-385,-38,48,'#1b1b26',nm) if nm else '<rect x="-385" y="-80" width="420" height="46" rx="8" fill="#1b1b26" opacity=".16"/>')+t(-385,38,32,'#54627a','เจ้าของลำดับที่ 2')+t(-385,92,42,'#1b1b26','เต็นท์รถมือสอง')
+    if nm: o+=f'<ellipse cx="-325" cy="-52" rx="105" ry="36" fill="none" stroke="#d3202b" stroke-width="8"/>'
+    return o+'</g>'
+def call(w,sc):
+    """หน้าจอโทรศัพท์กำลังโทร"""
+    o,W,H=_desk(w);cx,cy,s=(960,440,.92) if w else (540,820,1.3);n=sc.get('name','เพื่อน')
+    t=lambda y,z,c,tx:f'<text x="0" y="{y}" font-size="{z}" text-anchor="middle" {F} fill="{c}">{tx}</text>'
+    o+=f'<ellipse cx="{cx}" cy="{cy}" rx="520" ry="560" fill="#5fb3ff" opacity=".07"/><g transform="translate({cx},{cy}) scale({s})"><rect x="-215" y="-440" width="430" height="880" rx="54" fill="#0c1018" stroke="{OL}" stroke-width="10"/><rect x="-196" y="-421" width="392" height="842" rx="40" fill="#16243a"/>'
+    o+=f'<circle cx="0" cy="-190" r="92" fill="#e9b88c" stroke="{OL}" stroke-width="6"/><path d="M-90 -200 Q-84 -290 0 -288 Q84 -290 90 -200 Q40 -240 0 -238 Q-40 -240 -90 -200Z" fill="#2a2030"/><circle cx="-32" cy="-184" r="8" fill="{OL}"/><circle cx="32" cy="-184" r="8" fill="{OL}"/><line x1="-14" y1="-146" x2="14" y2="-146" stroke="{OL}" stroke-width="5" stroke-linecap="round"/>'
+    return o+t(-40,62,'#fff',n)+t(20,34,'#9fc3e8',sc.get('status','กำลังโทร...'))+f'<circle cx="0" cy="300" r="58" fill="#d3303a"/><path d="M-30 310 Q0 282 30 310" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/></g>'
+SHOTS={'drive':drive,'pass':passing,'pov':pov,'cabin':cabin,'mirror':mirror,'shrine':shrine_shot,'talk':talk,'close':close,'photo':photo,'book':book,'call':call}

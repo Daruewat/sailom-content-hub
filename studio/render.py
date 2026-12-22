@@ -111,6 +111,7 @@ def chars_svg(sc,w=False):
 
 def frame_png(sc,sub,path,seed,w=False):
     if w and sc.get('title') and sc.get('bg')=='shop': sc={**sc,'sign':''}  # ชื่อเรื่องอยู่บนป้ายแทน ไม่ทับกัน
+    if sc.get('shot'): sc={**sc,**{k:escape(str(sc[k])) for k in('name','status') if k in sc}}
     inner=thai.SHOTS[sc['shot']](w,sc) if sc.get('shot') in thai.SHOTS else bg_svg(sc,w)+chars_svg(sc,w);ttl=escape(sc.get('title') or '')
     svg=wide.frame(inner,[escape(l) for l in sub],ttl) if w else rider.frame(inner,[escape(l) for l in sub],ttl)
     base=path[:-4]

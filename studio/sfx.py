@@ -260,12 +260,29 @@ def accelerate():
     x = sum(np.sin(h * ph) / h for h in range(1, 10))
     return _norm(_band(x, 35, 1100) * np.minimum(1, t / .2) * np.minimum(1, (dur - t) / .8), 0.7)
 
+def horn():
+    """แตรรถเก๋ง ปี๊นๆ สามที"""
+    out = np.zeros(int(2.0 * SR), np.float32)
+    for k in range(3):
+        n = int(.3 * SR); t = np.arange(n) / SR
+        x = sum(np.tanh(2.5 * np.sin(2 * np.pi * f * t)) for f in (415, 523)) * np.minimum(1, t / .012) * np.minimum(1, (.3 - t) / .03)
+        i = int(k * .55 * SR); out[i:i + n] += x
+    d = out.copy(); k = int(.16 * SR); d[k:] += out[:-k] * .14      # ก้องในป่า
+    return _norm(_band(d, 300, 3200), 0.6)
+
+def engine_start():
+    """สตาร์ทติด: แชะสั้นๆ แล้วเครื่องคราง"""
+    t = _t(2.8); cr = starter()[:int(.55 * SR)]; f = np.interp(t, [0, .5, .9, 1.5, 2.8], [18, 22, 74, 44, 42])
+    ph = 2 * np.pi * np.cumsum(f) / SR; x = _band(sum(np.sin(h * ph) / h for h in range(1, 10)), 30, 1000) * np.interp(t, [0, .5, .8, 1.5, 2.8], [0, 0, 1, .7, 0])
+    x = _norm(x, .8); x[:len(cr)] += cr * .8
+    return _norm(x, .8)
+
 EFFECTS = {   # name -> (generator, gain)
     "knock": (knock, 0.75), "creak": (creak, 0.55), "steps": (footsteps, 0.5),
     "phone": (phone_buzz, 0.55), "ding": (ding, 0.45), "engine": (engine, 0.5),
     "whoosh": (whoosh, 0.45), "stinger": (stinger, 0.6), "heartbeat": (heartbeat, 0.7),
     "drone": (drone, 0.2), "dog": (dog_howl, 0.30), "tokay": (tokay, 0.24), "enginedie": (engine_die, 0.6), "starter": (starter, 0.42),
-    "brake": (brake, 0.35), "accel": (accelerate, 0.42), "bonk": (bonk, 0.45), "bell": (bell, 0.4),
+    "horn": (horn, 0.32), "enginestart": (engine_start, 0.5), "brake": (brake, 0.35), "accel": (accelerate, 0.42), "bonk": (bonk, 0.45), "bell": (bell, 0.4),
 }
 _cache = {}
 
@@ -282,7 +299,7 @@ def effect(name, dur=None):
         _cache[name] = gen() * g
     return _cache[name]
 
-DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent"}
+DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town"}
 
 def mix(voice, scenes):
     """voice = float32 ทั้งคลิป; scenes = [(t0, dur, scene)] -> เสียงบรรยากาศ + เอฟเฟกต์ ลดลงอัตโนมัติตอนคนพูด"""

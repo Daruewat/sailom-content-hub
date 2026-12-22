@@ -1,0 +1,225 @@
+{
+ "title": "ทางลัดหลังเที่ยงคืน EP2",
+ "lang": "th",
+ "voice": "th-TH-NiwatNeural",
+ "rate": "+0%",
+ "thumb": 7,
+ "scenes": [
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lady": {
+    "face": "ghost"
+   },
+   "lights": false,
+   "title": "ทางลัดหลังเที่ยงคืน EP2",
+   "narration": "ตอนที่แล้ว ผมมองกระจกหลัง แล้วเจอผู้หญิงชุดขาว นั่งอยู่ในรถผม",
+   "lead": 0.4,
+   "sfx": [
+    "drone"
+   ]
+  },
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lady": {
+    "face": "ghost"
+   },
+   "lights": false,
+   "narration": "ผมนี่ตัวแข็งเลยครับ จะหันไปมองก็ไม่กล้า จะเปิดประตูวิ่งก็ไม่กล้า",
+   "sfx": [
+    "heartbeat"
+   ]
+  },
+  {
+   "shot": "mirror",
+   "lady": {
+    "face": "ghostsoft"
+   },
+   "narration": "แต่เขาไม่ได้ทำอะไรผมนะ เขาแค่นั่งก้มหน้า แล้วก็ร้องไห้"
+  },
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lights": false,
+   "narration": "ผมก็เลยรวบรวมความกล้า ถามไปว่า พี่รอใครอยู่ครับ",
+   "hold": 0.9,
+   "lady": {
+    "face": "ghostsoft"
+   }
+  },
+  {
+   "shot": "close",
+   "lady": {
+    "face": "ghostsoft"
+   },
+   "narration": "เขาบอกว่า รอแฟน แฟนบอกให้พี่ลงไปไหว้ศาล แล้วเดี๋ยวจะวนรถกลับมารับ",
+   "sfx": [
+    "drone"
+   ]
+  },
+  {
+   "shot": "shrine",
+   "car": false,
+   "narration": "แล้วเขาก็ไม่เคยกลับมาอีกเลย",
+   "hold": 3.0,
+   "sfx": [
+    {
+     "name": "dog",
+     "at": 2.2
+    }
+   ]
+  },
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lights": false,
+   "narration": "ผมก็บอกว่า ผมไม่ใช่แฟนพี่นะครับ พี่จำคนผิดแล้ว",
+   "lady": {
+    "face": "ghostsoft"
+   }
+  },
+  {
+   "shot": "mirror",
+   "lady": {
+    "face": "ghost"
+   },
+   "narration": "เขาเงยหน้าขึ้นมา แล้วบอกว่า พี่ไม่ได้จำคน พี่จำรถคันนี้ได้",
+   "hold": 1.6,
+   "sfx": [
+    {
+     "name": "stinger",
+     "at": 4.2
+    }
+   ]
+  },
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lights": false,
+   "narration": "ขนลุกเลยครับ เพราะรถคันนี้ ผมเพิ่งซื้อมาจากเต็นท์มือสอง ได้แค่สองอาทิตย์เอง",
+   "sfx": [
+    "heartbeat"
+   ],
+   "lady": {
+    "face": "ghost"
+   }
+  },
+  {
+   "shot": "cabin",
+   "hero": "shock",
+   "lights": false,
+   "narration": "แล้วผมก็นึกขึ้นได้ ว่ายังไม่ได้บีบแตร ก็เลยบีบไปสามที แล้วขอขมาในใจ",
+   "hold": 2.6,
+   "sfx": [
+    {
+     "name": "horn",
+     "at": 5.6
+    }
+   ],
+   "lady": {
+    "face": "ghostsoft"
+   }
+  },
+  {
+   "shot": "pov",
+   "narration": "อยู่ดีๆ เครื่องก็ติดเอง ไฟหน้าก็สว่างขึ้นมา",
+   "lead": 1.4,
+   "sfx": [
+    "enginestart"
+   ]
+  },
+  {
+   "shot": "mirror",
+   "narration": "พอมองกระจกหลังอีกที เขาหายไปแล้วครับ",
+   "hold": 0.9
+  },
+  {
+   "shot": "drive",
+   "narration": "ผมเหยียบออกมาจนถึงถนนใหญ่ ไปจอดอยู่หน้าร้านข้าวต้ม ที่ยังเปิดอยู่ร้านเดียว",
+   "sfx": [
+    "accel"
+   ]
+  },
+  {
+   "bg": "shop",
+   "narration": "เจ๊เจ้าของร้านเห็นหน้าผม ก็ถามเลยว่า ไปเจออะไรมา หน้าซีดเชียว",
+   "chars": [
+    {
+     "kind": "hero",
+     "x": 340,
+     "y": 1380,
+     "s": 1.55,
+     "face": "shock"
+    },
+    {
+     "kind": "shop",
+     "x": 770,
+     "y": 1380,
+     "s": 1.6,
+     "face": "sleepy"
+    }
+   ]
+  },
+  {
+   "shot": "photo",
+   "narration": "ผมก็เลยไปค้นดูเบาะหลัง แล้วเจอรูปถ่ายเก่าๆ ใบนึง ตกอยู่ใต้เบาะ"
+  },
+  {
+   "shot": "photo",
+   "narration": "เป็นรูปผู้หญิงคนนั้น ยืนยิ้มอยู่ข้างรถคันนี้แหละครับ",
+   "hold": 0.9,
+   "sfx": [
+    "drone"
+   ]
+  },
+  {
+   "shot": "book",
+   "narration": "ผมรีบเปิดเล่มทะเบียน ดูว่าใครเป็นเจ้าของคนแรก",
+   "hold": 0.7
+  },
+  {
+   "shot": "book",
+   "name": "บอย",
+   "narration": "แล้วมันก็เป็นชื่อไอ้บอย เพื่อนผมเอง คนเดียวกับที่บอกทางลัดให้ผมนั่นแหละ",
+   "hold": 1.0,
+   "sfx": [
+    "stinger"
+   ]
+  },
+  {
+   "shot": "call",
+   "name": "บอย",
+   "narration": "ผมกดโทรหามันทันที มันรับสาย แล้วพูดแค่คำเดียวว่า",
+   "hold": 0.8,
+   "sfx": [
+    {
+     "name": "phone",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "shot": "call",
+   "name": "บอย",
+   "status": "00:03",
+   "amb": "silent",
+   "narration": "เขายังรออยู่ใช่ไหม",
+   "lead": 0.8,
+   "hold": 1.4,
+   "sfx": [
+    "drone"
+   ]
+  },
+  {
+   "shot": "shrine",
+   "car": false,
+   "title": "ตอนจบ EP3",
+   "narration": "คืนนั้นมันเกิดอะไรขึ้นกันแน่ เดี๋ยวตอนหน้า ผมเล่าให้ฟังครับ",
+   "hold": 1.6,
+   "sfx": [
+    "drone"
+   ]
+  }
+ ]
+}
