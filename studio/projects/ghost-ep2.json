@@ -34,7 +34,8 @@
   {
    "shot": "mirror",
    "lady": {
-    "face": "ghostsoft"
+    "face": "ghostsoft",
+    "bow": true
    },
    "narration": "แต่เขาไม่ได้ทำอะไรผมนะ เขาแค่นั่งก้มหน้า แล้วก็ร้องไห้"
   },
@@ -94,7 +95,8 @@
   {
    "shot": "mirror",
    "lady": {
-    "face": "ghost"
+    "face": "ghost",
+    "bow": "up"
    },
    "narration": "เขาเงยหน้าขึ้นมา แล้วบอกว่า พี่ไม่ได้จำคน พี่จำรถคันนี้ได้",
    "hold": 1.6,

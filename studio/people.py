@@ -30,12 +30,15 @@ def ghost_parts(mood='grin',seed=4,full=False):
     else: b+='<path d="M-226 306 Q-60 420 250 560 L262 660 Q-90 520 -262 372Z" fill="#d8c48c"/><path d="M-226 306 Q-60 420 250 560 L252 576 Q-66 436 -236 320Z" fill="#fff0bd"/><path d="M-256 360 Q-90 506 260 646 L262 660 Q-90 520 -262 372Z" fill="#a5843f"/>'
     P['body']=b+'<path d="M-52 150 Q0 214 52 150 L56 226 Q0 262 -56 226Z" fill="#3a4a60" opacity=".75"/>'
     f='<path d="M0 -216 C118 -216 158 -128 152 -20 C147 82 82 188 0 192 C-82 188 -147 82 -152 -20 C-158 -128 -118 -216 0 -216Z" fill="url(#skin)"/><path d="M-128 44 Q-96 74 -78 128 M128 44 Q96 74 78 128" fill="none" stroke="#4d6078" stroke-width="16" opacity=".55" filter="url(#b6)"/>'
-    if mood!='alive':
+    if mood not in('alive','cross'):
         for q in('M-150 -70 l24 18 l6 26 l18 12 M-126 -52 l22 -10','M146 30 l-20 -6 l-12 18 l-20 0 M114 42 l-4 22'): f+=f'<path d="{q}" fill="none" stroke="#51607c" stroke-width="4" opacity=".7"/>'
     f+='<path d="M-10 42 Q-20 62 -6 66 M10 42 Q20 62 6 66" fill="none" stroke="#4d6078" stroke-width="6" stroke-linecap="round"/>'
     e=l=''
     for sg in(-1,1):
         ex=sg*66
+        if mood=='cross':
+            z=f'<path d="M{ex-38} -16 Q{ex} -52 {ex+38} -16 Q{ex} 8 {ex-38} -16Z" fill="#fff" stroke="#1c1420" stroke-width="8"/><circle cx="{ex}" cy="-20" r="15" fill="#2a1712"/>';e+=z;l+=f'<path d="M{ex-38} -14 Q{ex} 6 {ex+38} -14" fill="none" stroke="#1c1420" stroke-width="10" stroke-linecap="round"/>'
+            f+=f'<path d="M{ex-sg*40} -58 L{ex+sg*42} -84" fill="none" stroke="#1a1826" stroke-width="11" stroke-linecap="round"/>';continue
         if mood not in('kind','alive'): z=f'<ellipse cx="{ex}" cy="-22" rx="66" ry="60" fill="url(#sock)"/>';e+=z+f'<path d="M{ex-52} -18 Q{ex} {-66 if mood=="grin" else -58} {ex+52} -18 Q{ex} 26 {ex-52} -18Z" fill="#0a0509"/>';l+=z+f'<path d="M{ex-50} -14 Q{ex} 22 {ex+50} -14 Q{ex} -52 {ex-50} -14Z" fill="#8f9fb2"/><path d="M{ex-50} -14 Q{ex} 24 {ex+50} -14" fill="none" stroke="#0a0509" stroke-width="9" stroke-linecap="round"/>'
         if mood in('kind','alive'): z=f'<path d="M{ex-40} -10 Q{ex} -58 {ex+40} -10" fill="none" stroke="#1c1420" stroke-width="13" stroke-linecap="round"/>';e+=z;l+=z
         elif mood=='soft': t=f'<path d="M{ex+sg*8} 12 q{sg*6} 48 {sg*2} 92" fill="none" stroke="#bfeaff" stroke-width="7" stroke-linecap="round" opacity=".9"/>';e+=f'<circle cx="{ex}" cy="-20" r="21" fill="#dff6ff"/><circle cx="{ex}" cy="-20" r="13" fill="#12202c"/><circle cx="{ex-5}" cy="-27" r="6" fill="#fff"/>'+t;l+=t
@@ -58,7 +61,7 @@ def ghost_parts(mood='grin',seed=4,full=False):
     if mood=='grin':
         for q in('M-4 -232 Q-70 -170 -92 -40 Q-104 60 -86 168 Q-116 60 -108 -40 Q-90 -170 -4 -232Z','M6 -232 Q96 -190 116 -70 Q130 30 112 128 Q144 30 134 -70 Q116 -190 6 -232Z','M2 -230 Q-26 -150 -22 -76 Q-34 -150 2 -230Z'): h+=f'<path d="{q}" fill="#07070d"/>'
     P['front']=h
-    if mood=='alive':
+    if mood in('alive','cross'):
         for k in P: P[k]=P[k].replace('url(#skin)','#f0c49c').replace('#8fa2b5','#dba87f').replace('#8396aa','#d9a57c').replace('#3a4a60','#a06a48').replace('#4d6078','#a8704c').replace('url(#cloth)','#fbf6ea').replace('url(#gown)','#f3ede0').replace('#a9bccd','#e3b48c').replace('#c9d6e2','#f3ede0').replace('#dfe9f2','#e3b48c').replace('#56697f','#b9ae98').replace('#7e92a6','#c9bda4')
     return P
 def _still(P,x,y,s): return f'<g transform="translate({x:.0f},{y:.0f}) scale({s})">'+''.join(v for k,v in P.items() if k not in('lids','mouth1','mouth2'))+'</g>'
@@ -82,13 +85,13 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
         ex=sg*62;px=ex+look*17
         lid=lambda y,rx:f'<path d="M{ex-rx} {y} Q{ex} {y-56} {ex+rx} {y} Q{ex} {y+34} {ex-rx} {y}Z" fill="#c98d62"/><path d="M{ex-rx} {y} Q{ex} {y+34} {ex+rx} {y}" fill="none" stroke="{OL}" stroke-width="9" stroke-linecap="round"/>'
         if mood=='shock':
-            e+=f'<ellipse cx="{ex}" cy="-14" rx="46" ry="50" fill="#fff" stroke="{OL}" stroke-width="7"/>';p+=f'<circle cx="{px}" cy="-10" r="15" fill="#1a0f12"/><circle cx="{px-5}" cy="-16" r="4.500" fill="#fff"/>';l+=f'<ellipse cx="{ex}" cy="-14" rx="49" ry="53" fill="#d99c6c"/>'+lid(-10,46)
+            e+=f'<ellipse cx="{ex}" cy="-14" rx="46" ry="50" fill="#fff" stroke="{OL}" stroke-width="7"/>';p+=f'<circle cx="{px}" cy="-10" r="15" fill="#1a0f12"/><circle cx="{px-5}" cy="-16" r="4.500" fill="#fff"/>';l+=f'<ellipse cx="{ex}" cy="-14" rx="49" ry="53" fill="#cf9468"/>'+lid(-10,46)
             w+=f'<path d="M{ex-sg*34} -96 Q{ex} -118 {ex+sg*44} -80" fill="none" stroke="#14111d" stroke-width="15" stroke-linecap="round"/>'
         elif mood=='smile': z=f'<path d="M{ex-36} -4 Q{ex} -50 {ex+36} -4" fill="none" stroke="{OL}" stroke-width="12" stroke-linecap="round"/>';e+=z;l+=z;w+=f'<path d="M{ex-sg*36} -76 Q{ex} -96 {ex+sg*40} -72" fill="none" stroke="#14111d" stroke-width="14" stroke-linecap="round"/>'
         else:
             T=mood=='tired';e+=f'<ellipse cx="{ex}" cy="-8" rx="42" ry="{30 if T else 36}" fill="#fff" stroke="{OL}" stroke-width="6"/>';p+=f'<circle cx="{px}" cy="2" r="16" fill="#1a0f12"/><circle cx="{px-5}" cy="-4" r="4" fill="#fff"/>'
             P.setdefault('_lid','');P['_lid']+=f'<path d="M{ex-48} -8 Q{ex} -{62 if T else 52} {ex+48} -8 Q{ex} -{22 if T else 34} {ex-48} -8Z" fill="#b97f55" stroke="{OL}" stroke-width="5"/>'
-            h+=f'<path d="M{ex-30} 34 Q{ex} 46 {ex+30} 34" fill="none" stroke="#8a5540" stroke-width="6" stroke-linecap="round"/>';l+=f'<ellipse cx="{ex}" cy="-8" rx="46" ry="40" fill="#d99c6c"/>'+lid(-2,44)
+            h+=f'<path d="M{ex-30} 34 Q{ex} 46 {ex+30} 34" fill="none" stroke="#8a5540" stroke-width="6" stroke-linecap="round"/>';l+=f'<ellipse cx="{ex}" cy="-8" rx="46" ry="40" fill="#cf9468"/>'+lid(-2,44)
             w+=f'<path d="M{ex-sg*38} {-72 if T else -92} L{ex+sg*42} {-76 if T else -66}" stroke="#14111d" stroke-width="14" stroke-linecap="round"/>'
     ul=P.pop('_lid','')
     if mood=='sad': l+=''.join(f'<path d="M{sg*62+sg*14} 34 q{sg*10} 46 {sg*2} 98" fill="none" stroke="#bfeaff" stroke-width="10" stroke-linecap="round"/>' for sg in(-1,1));ul+=''.join(f'<path d="M{sg*62+sg*14} 34 q{sg*10} 46 {sg*2} 98" fill="none" stroke="#bfeaff" stroke-width="10" stroke-linecap="round"/>' for sg in(-1,1))

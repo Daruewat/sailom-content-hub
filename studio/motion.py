@@ -59,21 +59,24 @@ class Who:
         while t<40: s.look.append((t,r.choice((-1,0,0,1,1 if look>0 else -1))*r.uniform(.5,1),r.uniform(-.5,.4)));t+=r.uniform(.9,2.1)
     def gaze(s,t):
         i=max(j for j,q in enumerate(s.look) if q[0]<=t);a=s.look[i];b=s.look[i-1] if i else a;u=ease((t-a[0])/.09);return b[1]+(a[1]-b[1])*u,b[2]+(a[2]-b[2])*u
-    def draw(s,F_,t,talk=0.,M0=None,op=1.,dim=False):
+    def draw(s,F_,t,talk=0.,M0=None,op=1.,bow=0.):
+        """bow 0..1 = ก้มหน้า"""
         k=s.k;x,y=s.x,s.y;S=s.seed;fr=math.sin(t*TAU*13)*s.shake;br=math.sin(t*TAU/3.3+S)
         I=T(0,0) if M0 is None else M0;g=s.kind=='ghost'
         B=mul(I,T(x,y+640*k,fr*.6,0,wob(t,S)*.35*s.sway,1,1+.0055*br))                                  # ลำตัวหายใจ
         hd=mul(B,T(x,y+175*k,wob(t,S+1)*2.2*k*s.sway+fr,-2.6*br*k,wob(t,S+2)*(1.9 if g else 1.5)*s.sway+talk*.5*math.sin(t*9)))   # หัวหมุนรอบคอ
         lag=wob(t-.28,S+2)*(1.9 if g else 1.5)*s.sway
+        if bow: hd=mul(hd,T(x,y+175*k,0,30*k*bow,0,1,1-.10*bow))
+        fc=mul(hd,T(x,y,0,26*k*bow)) if bow else hd
         def p(n,M,o=1.): put(F_,s.P.get(n),M,o*op)
         if g: p('back',mul(hd,T(x,y-230*k,0,0,0,1,1,.018*wob(t-.2,S+3)*s.sway)))
         p('legs',I);p('arms',mul(B,T(x,y+400*k,0,0,wob(t-.1,S+4)*.35)));p('body',B)
         p('pray',mul(B,T(x,y+520*k,0,-1.5*br*k,wob(t,S+5,2)*.5)));p('head',hd);p('face',hd)
-        cl=any(0<=t-b<.14 for b in s.bl)
-        if cl: p('lids',hd)
+        cl=bow>.45 or any(0<=t-b<.14 for b in s.bl)
+        if cl: p('lids',fc)
         else:
-            p('eyes',hd);gx,gy=s.gaze(t);A=9 if s.mood=='shock' else 7;p('pupils',mul(hd,T(x,y,gx*A*k+fr*.8,gy*A*.7*k)));p('upper',hd)
-        m='mouth2' if talk>.52 else 'mouth1' if talk>.16 else 'mouth0';p(m,hd)
+            p('eyes',fc);gx,gy=s.gaze(t);A=9 if s.mood=='shock' else 7;p('pupils',mul(hd,T(x,y,gx*A*k+fr*.8,gy*A*.7*k)));p('upper',hd)
+        m='mouth2' if talk>.52 else 'mouth1' if talk>.16 else 'mouth0';p(m,fc)
         if 'sweat' in s.P: u=(t*.42+S*.31)%1;p('sweat',mul(hd,T(x,y,0,u*26*k)),1-ease((u-.72)/.28))
         p('hair',hd);p('brows',mul(hd,T(x,y,0,(-5*talk-2*abs(wob(t,S+6,1.6)))*k)))
         if g: p('front',mul(hd,T(x,y-230*k,0,0,0,1,1,.024*wob(t-.3,S+3)*s.sway)))
@@ -148,7 +151,7 @@ class RoadAhead:
 def carparts(who='hero',mood='tired',lights=True,passenger=None):
     g=C.shade(thai.car_side(0,0,1,False,False,not lights));i=g.index('<circle cx="-158" cy="-28" r="46"');body=g[:i].replace('<g transform="translate(0,0) scale(1)">','')
     wheel=f'<circle r="46" fill="#0d0c16" stroke="{OL}" stroke-width="6"/><circle r="26" fill="#8f97ab"/><circle r="26" fill="none" stroke="#c9d2e2" stroke-width="3" opacity=".6"/>'+''.join(f'<path d="M0 0 L{23*math.cos(a*TAU/5):.1f} {23*math.sin(a*TAU/5):.1f}" stroke="#3d4352" stroke-width="7"/>' for a in range(5))+'<circle r="8" fill="#2a2e3a"/>'
-    d='<clipPath id="cw"><path d="M4 -204 L4 -148 L144 -148 L90 -204Z"/></clipPath><g clip-path="url(#cw)">'+(people.ghost(94,-176,.155,passenger) if passenger else '')+people.man(48,-172,.17,1,mood,who)+'</g><path d="M4 -204 L4 -148 L144 -148 L90 -204Z" fill="url(#glass)" opacity=".22"/><path d="M96 -170 L88 -148" stroke="#0c0d14" stroke-width="6" stroke-linecap="round"/>'
+    d='<clipPath id="cw"><path d="M4 -204 L4 -148 L144 -148 L90 -204Z"/></clipPath><g clip-path="url(#cw)">'+(people.ghost(104,-172,.15,passenger) if passenger else '')+people.man(36 if passenger else 48,-172,.16 if passenger else .17,1,mood,who)+'</g><path d="M4 -204 L4 -148 L144 -148 L90 -204Z" fill="url(#glass)" opacity=".22"/>'+('' if passenger else '<path d="M96 -170 L88 -148" stroke="#0c0d14" stroke-width="6" stroke-linecap="round"/>')
     return body,wheel,d
 class Car:
     """รถมองด้านข้าง ตัวถังเด้ง ล้อหมุนตามระยะทางจริง"""
@@ -277,17 +280,17 @@ def s_cabin(w,sc,dur):
     return draw
 def s_mirror(w,sc,dur):
     W,H=D(w);L=L_(sc);cx,cy,mw,mh=(960,430,1330,650) if w else (540,800,1010,720);x,y=int(cx-mw/2),int(cy-mh/2);soft=L and L.get('face')=='ghostsoft';lit=sc.get('lights',True)
-    fo=Forest(W,H,int(H*.62),7,0);bg=Sp(f'<rect y="{H*.62-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02050a" opacity=".62"/>'+(f'<ellipse cx="{cx}" cy="{cy}" rx="{mw*.75:.0f}" ry="{mh*.95:.0f}" fill="url(#{"teal" if soft else "red"})"/>' if L else ''),W,H)
+    fo=Forest(W,H,int(H*.62),7,0);bg=Sp(f'<rect y="{H*.62-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02050a" opacity=".62"/>',W,H);bgl=Sp(f'<ellipse cx="{cx}" cy="{cy}" rx="{mw*.75:.0f}" ry="{mh*.95:.0f}" fill="url(#{"teal" if soft else "red"})"/>',W,H) if L else None
     fr=Sp(f'<rect x="{cx-26}" y="-40" width="52" height="{y+70:.0f}" fill="#1b1e29" stroke="{OL}" stroke-width="8"/><rect x="{x-26}" y="{y-26}" width="{mw+52}" height="{mh+52}" rx="152" fill="#0b0c12"/><rect x="{x-20}" y="{y-20}" width="{mw+40}" height="{mh+40}" rx="146" fill="none" stroke="#5a6780" stroke-width="7"/>',W,H)
     a=raster(f'<rect width="{mw}" height="{mh}" rx="130" fill="#fff"/>',mw,mh)[...,3:4].astype(np.float32)/255;fi=Forest(mw,mh,int(mh*.62),6,0,None,False,(0,0),dur,mh*.95)
     o=f'<path d="M0 0 H{mw} V{mh*.1:.0f} H0 Z M0 0 H{mw*.09:.0f} V{mh} H0Z M{mw} 0 H{mw*.91:.0f} V{mh} H{mw}Z" fill="#141a24"/><rect x="20" y="{mh*.58:.0f}" width="{mw-40}" height="{mh}" rx="80" fill="#1b2533" stroke="{OL}" stroke-width="8"/><path d="M70 {mh*.58+18:.0f} H{mw-70}" stroke="#46556a" stroke-width="5"/>'
     if not L: o+=''.join(f'<rect x="{mw/2+q*mw*.24-90:.0f}" y="{mh*.4:.0f}" width="180" height="150" rx="50" fill="#222d3d" stroke="{OL}" stroke-width="8"/>' for q in(-1,1))
     ins=Sp(o,mw,mh);gls=Sp(f'<path d="M60 {mh} L330 0 L420 0 L150 {mh}Z M190 {mh} L460 0 L484 0 L214 {mh}Z" fill="#fff" opacity=".07"/>',mw,mh);p=None;s=1.36 if w else 1.5
     if L: p=Who('ghost',mw/2,mh/2,s,mw,mh+900,GM.get(L.get('face'),'grin'),seed=4,sway=1.15);ga=Sp(G(mw/2,mh/2,mh*.75,'teal',.6),mw,mh)
-    gx,gy=x+(170 if w else 190),y+mh+16;gar=Sp(C.garland(gx,gy,1 if w else 1.15),W,H);b=np.zeros((mh,mw,3),np.uint8);rise='stinger' in str(sc.get('sfx'));say=sc.get('say',{}).get('who')
+    gx,gy=x+(170 if w else 190),y+mh+16;gar=Sp(C.garland(gx,gy,1 if w or sc.get('focus') else .78),W,H);b=np.zeros((mh,mw,3),np.uint8);rise='stinger' in str(sc.get('sfx'));say=sc.get('say',{}).get('who')
     def draw(F_,t,talk):
-        fo.draw(F_,t);put(F_,bg,None,1 if not L else .8+.2*math.sin(t*TAU*.5));put(F_,fr);fi.draw(b,t);put(b,ins)
-        if p: u=1-(1-min(1,t/.35))**3 if rise else 1;put(b,ga,None,u);p.draw(b,t,talk if say=='lady' else 0,T(0,0,0,(1-u)*mh*.75))
+        fo.draw(F_,t);put(F_,bg);put(F_,bgl,None,.8+.2*math.sin(t*TAU*.5));put(F_,fr);fi.draw(b,t);put(b,ins)
+        if p: u=1-(1-min(1,t/.35))**3 if rise else 1;put(b,ga,None,u);p.draw(b,t,talk if say=='lady' else 0,T(0,0,0,(1-u)*mh*.75),1.,(1-ease((t-.35)/.75)) if L.get('bow')=='up' else 1. if L.get('bow') else 0.)
         put(b,gls,T(0,0,30*math.sin(t*.7)));r=F_[y:y+mh,x:x+mw];r[:]=(b*a+r*(1-a)).astype(np.uint8);swing(F_,gar,gx,gy,t,1.2 if sc.get('focus') else .8)
     draw.focus=(gx,gy+110) if sc.get('focus')=='garland' else None;draw.shake=rise and bool(L);return draw
 def s_close(w,sc,dur):
