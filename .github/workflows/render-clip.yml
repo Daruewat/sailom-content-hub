@@ -1,9 +1,7 @@
 name: Render clips
 on:
   push:
-    paths:
-      - 'studio/**'
-      - '.github/workflows/render-clip.yml'
+    paths: ['studio/jobs/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,46 +11,24 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
+        with: {ref: main}
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        with: {python-version: '3.12'}
       - name: Install tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg librsvg2-bin
-          pip install --quiet edge-tts pillow numpy
+          sudo apt-get install -y -qq ffmpeg librsvg2-bin >/dev/null
           mkdir -p ~/.fonts && cp studio/fonts/*.ttf ~/.fonts/ && fc-cache -f
-      - name: Render (only changed or missing clips)
+          pip install -q torch==2.8.0 torchaudio==2.8.0 torchcodec==0.7.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q voxcpm==2.0.3 faster-whisper edge-tts pillow numpy cryptography
+      - name: Make clips
+        env:
+          STUDIO_KEY: ${{ secrets.STUDIO_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -o pipefail
-          mkdir -p out
-          if git clone -q --depth 1 -b renders "https://github.com/${{ github.repository }}.git" old 2>/dev/null; then
-            cp -r old/. out/ && rm -rf out/.git
-          fi
-          ALL=false
-          [ "${{ github.event_name }}" = "workflow_dispatch" ] && ALL=true
-          if git diff --name-only HEAD~1 HEAD -- studio | grep -v '^studio/projects/' > /dev/null; then ALL=true; fi
-          git diff --name-only HEAD~1 HEAD > /tmp/changed.txt || true
-          : > out/log.txt
-          for p in studio/projects/*.json; do
-            n=$(basename "$p" .json)
-            if [ "$ALL" = true ] || [ ! -f "out/${n}_vertical.mp4" ] || grep -qx "$p" /tmp/changed.txt; then
-              echo "== render $n" | tee -a out/log.txt
-              python3 studio/render.py "$p" out 2>&1 | tee -a out/log.txt
-            fi
-          done
-      - name: Publish to renders branch
-        if: always()
-        run: |
-          cd out
-          git init -q -b renders
-          git config user.name "render-bot"
-          git config user.email "render-bot@users.noreply.github.com"
-          git add -A
-          git commit -q -m "render $(date -u +%FT%TZ) from ${GITHUB_SHA::7}" || exit 0
-          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" renders
+          git clone -q --depth 1 -b renders "https://github.com/${{ github.repository }}.git" out 2>/dev/null || mkdir -p out
+          rm -rf out/.git
+          python3 studio/run_jobs.py out
