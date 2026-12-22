@@ -7,7 +7,7 @@ def dump():
     d=json.load(U.urlopen('http://127.0.0.1:9911/_dump'));return {k:{a:hub.dec(b) for a,b in v.items()} for k,v in d['D'].items()},d['L']
 def ok(c,m): print('PASS' if c else 'FAIL',m,flush=True);c or BAD.append(m)
 pj={'title':'a','scenes':[{'narration':'x'}]}
-put('i1',{'title':'ตอนหนึ่ง','note':'keep','stage':'draft','clip':{'state':'queued','t':1},'proj':pj})
+put('i1',{'ch':'tuppa','title':'ตอนหนึ่ง','note':'keep','stage':'draft','clip':{'state':'queued','t':1},'proj':pj})
 put('i2',{'title':'พัง','stage':'draft','clip':{'state':'queued','t':2},'proj':{**pj,'title':'พัง'}})
 put('i3',{'title':'เฉยๆ','stage':'draft'})
 log=open(T+'/hub.log','w',encoding='utf-8');h=subprocess.Popen([sys.executable,T+'/studio/hub.py'],stdout=log,stderr=log);time.sleep(2)
@@ -42,9 +42,13 @@ ok('ep1' in json.load(open(T+'/cache/web-state.json',encoding='utf-8'))['items']
 r=req('/item/i1');u=r[1]['Location'];pg=req(u)[2].decode();v=pg.split('src="')[1].split('"')[0]
 r=req(v,h={'Range':'bytes=10-19'});ok(r[0]==206 and r[2]==bytes(range(10,20)),'range video')
 ok(req('/clips/..%2f..%2fcache/link.bin')[0]==403 ,'no traversal')
+ok('%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%87' in u and d['i1']['clip']['folder']=='เรื่องผีไทย/ตอนหนึ่ง','per-channel folder');ok('เรื่องผีไทย' in req('/')[2].decode() and 'ตอนหนึ่ง' in req('/clips/'+P.quote('เรื่องผีไทย')+'/')[2].decode(),'browse by channel')
 two=subprocess.run([sys.executable,T+'/studio/hub.py'],capture_output=True,text=True,encoding='utf-8',timeout=20);ok('เปิดอยู่แล้ว' in two.stdout,'single instance')
-ok(b'RT' not in open(T+'/cache/link.bin','rb').read() or os.name!='nt','token encrypted on Windows');h.kill();put('i4',{'title':'ค้าง','stage':'draft','clip':{'state':'working','pc':hub.socket.gethostname()},'proj':pj})
+ok(b'RT' not in open(T+'/cache/link.bin','rb').read() or os.name!='nt','token encrypted on Windows');h.kill();h.wait();os.makedirs(T+'/clips/เก่า');open(T+'/clips/เก่า/.item','w').write('i3');put('i3',{'ch':'fish','title':'เก่า','clip':{'state':'done'}});put('i4',{'title':'ค้าง','stage':'draft','clip':{'state':'working','pc':hub.socket.gethostname()},'proj':pj})
 h=subprocess.Popen([sys.executable,T+'/studio/hub.py'],stdout=log,stderr=log);time.sleep(9);ok(dump()[0]['i4']['clip']['state']=='done','resumes after restart, still linked')
+ok(os.path.exists(T+'/clips/ตกปลา/เก่า/.item') and dump()[0]['i3']['clip']['folder']=='ตกปลา/เก่า','old clip moved to its channel')
+os.utime(T+'/studio/hub.py',(1,1));time.sleep(9);n1=open(T+'/hub.log',encoding='utf-8').read().count('เชื่อมกับเว็บแล้ว');ok(n1==3 and req('/')[0]==200,'restarts itself after update')
+subprocess.run(['taskkill','/F','/T','/PID',str(h.pid)] if os.name=='nt' else ['pkill','-f',T+'/studio/hub.py'],capture_output=True)
 h.kill();f.kill();print(open(T+'/hub.log',encoding='utf-8',errors='replace').read()[-1800:])
 
 if BAD: print('::error::'+', '.join(BAD));sys.exit(1)

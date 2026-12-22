@@ -2,12 +2,13 @@
 เว็บและคอมคุยกันผ่านฐานข้อมูลเดียวกัน ใช้สิทธิ์บัญชีที่เจ้าของล็อกอินในเว็บ (กดเชื่อมครั้งเดียว) ไม่มีใครต่อเข้าคอมจากภายนอก"""
 import base64,glob,hashlib,html,http.server,io,json,os,re,secrets,shutil,socket,subprocess,sys,threading,time,traceback,urllib.error,urllib.parse,urllib.request,webbrowser
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
-J=lambda *a:os.path.join(R,*a);VER='1.0';PORT=int(os.environ.get('HUB_PORT',8765));PC='pc-status';NT=os.name=='nt'
+J=lambda *a:os.path.join(R,*a);VER='1.1';PORT=int(os.environ.get('HUB_PORT',8765));PC='pc-status';NT=os.name=='nt'
 WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');KEY='AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY'  # คีย์ฝั่งเว็บ เปิดเผยได้ สิทธิ์อยู่ที่ rules
 AUTH=os.environ.get('HUB_AUTH','https://securetoken.googleapis.com')+'/v1/token?key='+KEY
 DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sailom-content-hub/databases/(default)/documents'
 TOK=J('cache','link.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
 FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb'}
+CHN={'tuppa':'เรื่องผีไทย','hl':'ห้องเล็กเป๊ะ','en':'English cartoon','fish':'ตกปลา'}   # หนึ่งช่องหนึ่งโฟลเดอร์ใต้ clips
 def say(*a):
     t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);print(t,flush=True)
     try:                                       # เก็บไว้ให้ Claude อ่านตอนมีปัญหา ไม่มีรหัสหรือสิทธิ์ในนี้
@@ -94,11 +95,20 @@ def beat(state=None,msg=None,force=False):
         st['last']=time.time();patch(PC,{'kind':'pc','name':socket.gethostname(),'at':int(time.time()*1000),'state':st['state'],'msg':st['msg'],'ver':VER},exists=None)
 # ---------- คำสั่งจากแชท ----------
 @locked
+def pend(q=None):
+    p=J('cache','covers.json')
+    if q is not None: json.dump(q,open(p,'w',encoding='utf-8'),ensure_ascii=False);return q
+    try: return json.load(open(p,encoding='utf-8'))
+    except (OSError,ValueError): return {}
+@locked
 def inbox():
     n=0
-    for f in sorted(glob.glob(J('inbox','*.json'))):
+    for f in sorted(glob.glob(J('inbox','*.json'))+glob.glob(J('inbox','next','*.json'))):
         try:
             for o in json.load(open(f,encoding='utf-8'))['ops']:
+                if o['op']=='cover':                       # เปลี่ยนภาพปก ทำตอนว่างหลังคลิปเสร็จ
+                    if not re.fullmatch(r'[\w-]{1,80}',o['id']) or not isinstance(o['cover'],dict): raise ValueError('cover')
+                    q=pend();q[o['id']]=o['cover'];pend(q);continue
                 i=o['id'];x=o['fields'];bad=set(x)-FIELDS
                 if o['op'] not in('add','update') or bad or not re.fullmatch(r'[\w-]{1,80}',i) or i==PC: raise ValueError(f'คำสั่งไม่ถูกต้อง {o.get("op")} {bad}')
                 if o['op']=='add':
@@ -126,8 +136,56 @@ def busy_elsewhere():
     if not NT: return False
     try: return bool(subprocess.run(['powershell','-NoProfile','-Command',"(Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object {$_.CommandLine -match 'make\\.py'} | Measure-Object).Count"],capture_output=True,text=True,timeout=40).stdout.strip() not in('','0'))
     except Exception: return False
-def folder(M,i,title):
-    o=J('clips',M.safe(title));t=os.path.join(o,'.item')
+def tags(): return glob.glob(J('clips','*','.item'))+glob.glob(J('clips','*','*','.item'))
+def home(i):
+    for t in tags():
+        if open(t).read()==i: return os.path.dirname(t)
+def rel(o): return os.path.relpath(o,J('clips')).replace(os.sep,'/')
+def migrate():
+    """ย้ายคลิปที่ยังไม่แยกช่องเข้าโฟลเดอร์ของช่อง"""
+    old=glob.glob(J('clips','*','.item'));its=every() if old else {}
+    for t in old:
+        o=os.path.dirname(t);i=open(t).read();it=its.get(i)
+        if not it or it.get('ch') not in CHN: continue
+        n=J('clips',CHN[it['ch']],os.path.basename(o))
+        if os.path.exists(n): continue
+        try: os.rename(o,n)
+        except OSError: say('ย้ายไม่ได้ มีโปรแกรมเปิดไฟล์อยู่ จะลองใหม่รอบหน้า',os.path.basename(o));continue
+        say('ย้ายไปโฟลเดอร์ช่อง',rel(n))
+        if it.get('clip'): patch(i,{'clip':{**it['clip'],'folder':rel(n)}})
+def dress(o,P):
+    """ภาพปกสองขนาด และต่อปกท้ายคลิปแนวตั้ง 0.6 วินาที ไว้ให้เลือกเป็นปก Shorts ในแอปมือถือ"""
+    ti=os.path.basename(o);T=J('cache','cover');shutil.rmtree(T,ignore_errors=True);os.makedirs(T);c=os.path.join(T,'c.json')
+    if not os.path.exists(os.path.join(o,ti+' แนวตั้ง.mp4')): ti=os.path.basename(glob.glob(glob.escape(o)+'/* แนวตั้ง.mp4')[0])[:-len(' แนวตั้ง.mp4')]
+    json.dump(P,open(c,'w',encoding='utf-8'),ensure_ascii=False)
+    r=subprocess.run([sys.executable,J('studio','cover.py'),c,T],capture_output=True,text=True,encoding='utf-8',errors='replace')
+    if r.returncode: raise RuntimeError('cover '+r.stderr[-300:])
+    v,b,x,t=os.path.join(o,ti+' แนวตั้ง.mp4'),os.path.join(o,'.body.mp4'),os.path.join(T,'n.mp4'),os.path.join(T,'t.mp4')
+    if not os.path.exists(b): shutil.copy(v,b)
+    F=lambda n:shutil.which(n) or n
+    a=json.loads(subprocess.run([F('ffprobe'),'-v','error','-select_streams','a:0','-show_entries','stream=sample_rate,channels','-of','json',b],capture_output=True,text=True,check=True).stdout)['streams'][0]
+    subprocess.run([F('ffmpeg'),'-v','error','-y','-loop','1','-framerate','24','-t','0.625','-i',os.path.join(T,'c_thumb.jpg'),'-f','lavfi','-t','0.625','-i',f"anullsrc=r={a['sample_rate']}:cl={'mono' if a['channels']==1 else 'stereo'}",'-vf','scale=1080:1920:out_range=tv,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','20','-c:a','aac','-b:a','160k','-shortest',t],check=True)
+    open(os.path.join(T,'l.txt'),'w',encoding='utf-8').write(''.join("file '"+p.replace(os.sep,'/').replace("'","'\\''")+"'\n" for p in(b,t)))
+    subprocess.run([F('ffmpeg'),'-v','error','-y','-f','concat','-safe','0','-i',os.path.join(T,'l.txt'),'-c','copy','-movflags','+faststart',x],check=True)
+    shutil.move(x,v)
+    for s,d in(('c_thumb.jpg',' ปกแนวตั้ง.jpg'),('c_thumb_wide.jpg',' ปกแนวนอน.jpg')): shutil.copy(os.path.join(T,s),os.path.join(o,ti+d))
+def recover():
+    """ทำปกใหม่ตามที่สั่งในแชท เฉพาะงานที่คลิปเสร็จแล้ว"""
+    for i,c in list(pend().items()):
+        try: it=doc(api('GET','/items/'+i))[1]
+        except urllib.error.HTTPError as e:
+            if e.code!=404: raise
+            it=None
+        o=home(i)
+        if it and ((it.get('clip') or {}).get('state')!='done' or not o or not it.get('proj')): continue
+        if it:
+            P={**it['proj'],'cover':c};say('ทำภาพปก',it.get('title'))
+            try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o)})
+            except urllib.error.URLError: raise
+            except Exception as e: say('ทำภาพปกไม่สำเร็จ',e)
+        q=pend();q.pop(i,None) if q.get(i)==c else None;pend(q)
+def folder(M,i,title,ch=None):
+    o=J('clips',CHN.get(ch,'อื่นๆ'),M.safe(title));t=os.path.join(o,'.item')
     if os.path.isdir(o) and (not os.path.exists(t) or open(t).read()!=i) and os.listdir(o): o+=f' ({i[-5:]})'
     return o
 def thumb(o):
@@ -150,11 +208,14 @@ def work(i,it):
         try: patch(i,{'clip':c});beat('work',title,True)
         except Exception as e: say('ส่งสถานะไม่ได้ ทำต่อ',type(e).__name__)
     c.pop('error',None);put(state='working',pct=1,msg='กำลังเริ่ม',pc=socket.gethostname(),t0=int(t*1000));beat('work',title,True)
-    M.print=hook;o=folder(M,i,title);k=hashlib.md5(json.dumps(P,sort_keys=True).encode()).hexdigest()[:12]
+    M.print=hook;o=folder(M,i,title,it.get('ch'));k=hashlib.md5(json.dumps(P,sort_keys=True).encode()).hexdigest()[:12]
     try: M.make(dict(P=P,o=o,k=k,done=False,m=0))
     except Exception as e:
         open(J('logs','last.txt'),'a',encoding='utf-8').write(traceback.format_exc());say('ทำไม่สำเร็จ',e);retry(lambda:put(state='error',error=str(e)[:120],msg=''));return
     open(os.path.join(o,'.item'),'w').write(i);w=[]
+    try:
+        b=os.path.join(o,'.body.mp4');os.path.exists(b) and os.remove(b);dress(o,P)
+    except Exception as e: say('ใส่ภาพปกไม่สำเร็จ ใช้ปกเดิม',e)
     try: w=json.load(open(J('cache','work','v','weak.json')))
     except OSError: pass
     f={'ready':True};th=thumb(o)
@@ -162,7 +223,7 @@ def work(i,it):
     def fin():
         cur=doc(api('GET','/items/'+urllib.parse.quote(i,safe='')))[1]
         if cur.get('stage','draft')=='draft': f['stage']='review'
-        c.update(state='done',pct=100,msg='',weak=w,folder=os.path.basename(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
+        c.update(state='done',pct=100,msg='',weak=w,folder=rel(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
     retry(fin);say('เสร็จแล้ว',title)
 def retry(f):
     """ผลลัพธ์ของงานต้องส่งถึงเว็บ เน็ตหลุดก็รอ"""
@@ -187,14 +248,15 @@ class H(http.server.BaseHTTPRequestHandler):
         p=urllib.parse.unquote(urllib.parse.urlparse(s.path).path)
         if p=='/pair': say('ส่งเบราว์เซอร์ไปหน้าเว็บเพื่อกดเชื่อม');return s.go(f'{WEB}?pair={PORT}.{NONCE}')
         if p.startswith('/item/'):
-            for t in glob.glob(J('clips','*','.item')):
-                if open(t).read()==p[6:]: return s.go('/clips/'+urllib.parse.quote(os.path.basename(os.path.dirname(t)))+'/')
+            o=home(p[6:])
+            if o: return s.go('/clips/'+urllib.parse.quote(rel(o))+'/')
             return s.page('<p>ไม่พบคลิปนี้ในคอมเครื่องนี้</p>',404)
         base=os.path.realpath(J('clips'));q=os.path.realpath(os.path.join(base,p[7:].strip('/'))) if p.startswith('/clips/') else base
         if q!=base and not q.startswith(base+os.sep): return s.send_error(403)
         if os.path.isdir(q):
-            if q==base: return s.page('<h1>คลิปในเครื่องนี้</h1>'+''.join(f'<p><a href="/clips/{urllib.parse.quote(d)}/">{html.escape(d)}</a></p>' for d in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base,d))))
-            fs=sorted(f for f in os.listdir(q) if f[0]!='.');u=lambda f:'/clips/'+urllib.parse.quote(os.path.basename(q))+'/'+urllib.parse.quote(f)
+            ds=[d for d in sorted(os.listdir(q)) if os.path.isdir(os.path.join(q,d))];r0='' if q==base else urllib.parse.quote(rel(q))+'/'
+            if ds or q==base: return s.page(f'<h1>{"คลิปในเครื่องนี้" if q==base else html.escape(rel(q))}</h1>'+''.join(f'<p><a href="/clips/{r0}{urllib.parse.quote(d)}/">{html.escape(d)}</a></p>' for d in ds))
+            fs=sorted(f for f in os.listdir(q) if f[0]!='.');u=lambda f:'/clips/'+r0+urllib.parse.quote(f)
             return s.page(f'<h1>{html.escape(os.path.basename(q))}</h1>'+''.join(f'<h2>{"แนวตั้ง" if "แนวตั้ง" in f else "แนวนอน"}</h2><video controls preload=metadata src="{u(f)}"></video>' for f in fs if f.endswith('.mp4'))+'<h2>ไฟล์</h2>'+''.join(f'<p><a download href="{u(f)}">{html.escape(f)}</a></p>' for f in fs))
         if not os.path.isfile(q): return s.send_error(404)
         n=os.path.getsize(q);a,b=0,n-1;m=re.fullmatch(r'bytes=(\d*)-(\d*)',s.headers.get('Range',''))
@@ -218,7 +280,8 @@ class H(http.server.BaseHTTPRequestHandler):
         try: token();s.go(WEB)
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
-    for d in('inbox','clips','cache','logs'): os.makedirs(J(d),exist_ok=True)
+    for d in('inbox','cache','logs',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
+    me=os.path.getmtime(__file__)
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
     threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -232,12 +295,15 @@ def main():
             if first:
                 for i,it in query('working'):
                     if (it.get('clip') or {}).get('pc')==socket.gethostname(): patch(i,{'clip':{**it['clip'],'state':'queued','msg':'ทำต่อจากที่ค้าง'}})
-                beat('idle','พร้อมทำงาน',True);inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่')
+                beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่')
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
                 else: work(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
-            elif st['state']!='idle': beat('idle','พร้อมทำงาน')
+            if os.path.getmtime(__file__)!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+            if pend() and not busy_elsewhere(): recover()
+            if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')
             wait=0
         except Unlinked:
             first=True

@@ -508,7 +508,10 @@ var VOICE={th:{m:'th-TH-NiwatNeural',f:'th-TH-PremwadeeNeural'},en:{m:'en-US-And
 function vcode(l){var v=$('clipVoice').value;return v==='c'?'clone':VOICE[l][v==='f'?'f':'m']}
 function buildProject(it,specs){var lang=CH[it.ch].lang==='en'?'en':'th',total=0;
   var sc=scenes.map(function(x,i){total+=x.narration.length;var o=sceneSpec(specs[i],x);if(i===0)o.title=(it.title||'').slice(0,30);return o});
-  return {title:it.title||'',lang:lang,voice:vcode(lang),rate:'+0%',zoom:total<=2500,scenes:sc}}
+  var P={title:it.title||'',lang:lang,voice:vcode(lang),rate:'+0%',zoom:total<=2500,scenes:sc};
+  var ci=(specs||[]).findIndex(function(x){return x&&Array.isArray(x.cover)&&x.cover.some(function(t){return typeof t==='string'&&t.trim()})});
+  if(ci>-1&&ci<sc.length){P.thumb=ci;P.cover={text:specs[ci].cover.filter(function(t){return typeof t==='string'&&t.trim()}).slice(0,3).map(function(t){return t.trim().slice(0,24)})}}
+  return P}
 function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
   return 'ออกแบบภาพและเสียงประกอบของแต่ละฉากในวิดีโอการ์ตูนไทย จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\n'+
   'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
@@ -517,6 +520,7 @@ function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narr
   'ฉากในเมืองหรือร้านอาหารใช้แบบนี้แทน: {"bg":"road|shop|dark","layout":"two|one|close","left":{"kind":"hero|lady|rider|shop|ghost","face":"sleepy|smile|shock|ghost|ghostsoft"},"right":เหมือน left หรือ null}\n'+
   'เสียง sfx ใส่เท่าที่จำเป็น ส่วนใหญ่ไม่ต้องใส่ ไม่เกิน 1 เสียงต่อฉาก และต้องตรงกับบท: dog=หมาหอน, tokay=ตุ๊กแก, drone=เสียงหลอนคลอ, stinger=จังหวะผีโผล่ (ใช้ครั้งเดียวทั้งเรื่อง), heartbeat=หัวใจเต้น, enginedie=เครื่องดับ, starter=สตาร์ทไม่ติด, brake=เบรก, accel=เร่งเครื่อง, knock=เคาะ, creak=ประตูเก่า, steps=ฝีเท้า, phone=มือถือสั่น\n'+
   'ภาพต้องตรงกับบททุกฉาก เช่น คนอยู่ในรถต้องใช้ cabin ไม่ใช่ talk และเปลี่ยนมุมภาพไม่ให้ซ้ำติดกัน\n'+
+  'ภาพปก: เลือกฉากที่ชวนกดที่สุด 1 ฉาก แล้วเพิ่ม "cover":["บรรทัด 1","บรรทัด 2"] ในฉากนั้นฉากเดียว บรรทัดละไม่เกิน 10 ตัวอักษร เป็นคำพูดสั้นๆ ที่ทำให้อยากรู้ ตรงกับเรื่องจริง และไม่เฉลยตอนจบ เช่น ["อย่ามอง","กระจกหลัง!"]\n'+
   'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับ เช่น {"shot":"pov","lady":{"face":"ghostsoft"},"sfx":["drone"]}'}
 function pcState(){var p=items['pc-status'];if(!p||p.kind!=='pc')return null;var age=Date.now()-(p.at||0);return {on:age<300000,p:p}}
 function renderPc(){var s=pcState();$('pcBar').hidden=!s;if(!s)return;$('pcDot').className='dot'+(s.on?' ok':'');$('pcTx').textContent=s.on?(s.p.state==='work'?'คอมกำลังทำ: '+(s.p.msg||''):'คอมพร้อมทำคลิป'):'คอมปิดอยู่ งานที่สั่งไว้จะรอจนกว่าจะเปิด 3-start.bat'}
@@ -529,7 +533,7 @@ function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg'
   if(st==='queued')m.textContent=!pc?'เข้าคิวแล้ว แต่คอมยังไม่เคยเชื่อมกับเว็บ เปิด 3-start.bat บนคอมก่อน':pc.on?'เข้าคิวแล้ว คอมจะเริ่มทำเอง ปิดหน้านี้ได้เลย':'เข้าคิวแล้ว คอมปิดอยู่ จะเริ่มทำเมื่อเปิด 3-start.bat';
   else if(st==='working')m.textContent=(c.pct||0)+'% '+(c.msg||'');
   else if(st==='error')m.textContent='ทำไม่สำเร็จ: '+(c.error||'')+' กดทำใหม่ได้ ถ้ายังไม่ได้ให้บอก Claude';
-  else if(st==='done'){m.textContent='คลิปเสร็จแล้ว อยู่ในโฟลเดอร์ clips บนคอม'+(c.weak&&c.weak.length?' ช่วยฟังฉาก '+c.weak.join(', ')+' อีกที อาจอ่านเพี้ยน':'');var a=el('a','btn sm','ดูคลิป (กดบนคอมเครื่องที่ทำ)');a.href='http://127.0.0.1:8765/item/'+encodeURIComponent(editing);a.target='_blank';a.rel='noopener';b.appendChild(a)}
+  else if(st==='done'){m.textContent='คลิปเสร็จแล้ว อยู่ในโฟลเดอร์ clips/'+(c.folder||'')+' บนคอม'+(c.weak&&c.weak.length?' ช่วยฟังฉาก '+c.weak.join(', ')+' อีกที อาจอ่านเพี้ยน':'');var a=el('a','btn sm','ดูคลิป (กดบนคอมเครื่องที่ทำ)');a.href='http://127.0.0.1:8765/item/'+encodeURIComponent(editing);a.target='_blank';a.rel='noopener';b.appendChild(a)}
   else m.textContent=''}
 $('clipCancel').onclick=function(){var it=items[editing];if(!it||!it.clip||it.clip.state!=='queued')return;var n=Object.assign({},it);delete n.clip;save(editing,n);renderClip()};
 /* เชื่อมคอม: โปรแกรมบนคอมเปิดหน้านี้พร้อม ?pair=พอร์ต.รหัส แล้วเจ้าของกดยืนยัน ส่งกลับเข้าเครื่องตัวเองเท่านั้น */

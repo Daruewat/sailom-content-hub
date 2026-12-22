@@ -172,7 +172,10 @@ def main(proj,out):
         res[o]=os.path.join(out,name+suf+'.mp4');sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lt,'-i',wav,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',res[o])
     with open(os.path.join(out,name+'.srt'),'w',encoding='utf-8') as f:
         for k,(a,b,tx) in enumerate(srt,1): f.write(f'{k}\n{srt_t(a)} --> {srt_t(b)}\n{tx}\n\n')
-    for o,suf in (('v','_thumb.jpg'),('h','_thumb_wide.jpg')): sh('ffmpeg','-v','error','-y','-i',thumb[o],'-q:v','3',os.path.join(out,name+suf))
+    try: import cover;cover.covers(P,os.path.join(out,name))   # ภาพปกวาดแยก ถ้าวาดไม่ได้ใช้ภาพจากฉากแทน
+    except Exception as e:
+        print('cover:',e)
+        for o,suf in (('v','_thumb.jpg'),('h','_thumb_wide.jpg')): sh('ffmpeg','-v','error','-y','-i',thumb[o],'-q:v','3',os.path.join(out,name+suf))
     shutil.rmtree(tmp)
     print('done',res['v'],round(dur(res['v']),1),'s',res['h'],round(dur(res['h']),1),'s')
 
