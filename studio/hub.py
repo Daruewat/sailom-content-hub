@@ -8,7 +8,13 @@ AUTH=os.environ.get('HUB_AUTH','https://securetoken.googleapis.com')+'/v1/token?
 DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sailom-content-hub/databases/(default)/documents'
 TOK=J('cache','link.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
 FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb'}
-def say(*a): print(time.strftime('%H:%M'),*a,flush=True)
+def say(*a):
+    t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);print(t,flush=True)
+    try:                                       # เก็บไว้ให้ Claude อ่านตอนมีปัญหา ไม่มีรหัสหรือสิทธิ์ในนี้
+        p=J('logs','hub.txt')
+        if os.path.exists(p) and os.path.getsize(p)>200000: os.replace(p,p+'.old')
+        open(p,'a',encoding='utf-8').write(t+'\n')
+    except OSError: pass
 # ---------- เก็บสิทธิ์แบบเข้ารหัสด้วยบัญชี Windows ----------
 def dpapi(b,enc):
     if not NT: return b
@@ -36,6 +42,9 @@ def token():
     q=urllib.request.Request(AUTH,urllib.parse.urlencode({'grant_type':'refresh_token','refresh_token':rt}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
     try: j=json.load(urllib.request.urlopen(q,timeout=30))
     except urllib.error.HTTPError as e:
+        try: why=json.load(e)['error']['message'][:120]
+        except Exception: why=''
+        say('ขอสิทธิ์เข้าเว็บไม่ผ่าน',e.code,why)
         if e.code in(400,403): _t['id']=None;os.path.exists(TOK) and os.remove(TOK);raise Unlinked
         raise
     if j.get('refresh_token') and j['refresh_token']!=rt: save_token(j['refresh_token'])
@@ -176,7 +185,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         if not s.ok(): return s.send_error(403)
         p=urllib.parse.unquote(urllib.parse.urlparse(s.path).path)
-        if p=='/pair': return s.go(f'{WEB}?pair={PORT}.{NONCE}')
+        if p=='/pair': say('ส่งเบราว์เซอร์ไปหน้าเว็บเพื่อกดเชื่อม');return s.go(f'{WEB}?pair={PORT}.{NONCE}')
         if p.startswith('/item/'):
             for t in glob.glob(J('clips','*','.item')):
                 if open(t).read()==p[6:]: return s.go('/clips/'+urllib.parse.quote(os.path.basename(os.path.dirname(t)))+'/')
@@ -203,11 +212,11 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(s):
         global NONCE
         if not s.ok() or s.path!='/pair': return s.send_error(403)
-        q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),20000)).decode())
-        if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE) or not q.get('token'): return s.page('<p>ลิงก์เชื่อมหมดอายุ <a href="/pair">ลองใหม่</a></p>',403)
+        say('ได้รับคำขอเชื่อมจากเว็บ');q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),20000)).decode())
+        if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE) or not q.get('token'): say('รหัสเชื่อมไม่ตรงหรือหมดอายุ');return s.page('<p>ลิงก์เชื่อมหมดอายุ <a href="/pair">ลองใหม่</a></p>',403)
         NONCE=secrets.token_urlsafe(24);save_token(q['token'][0]);_t['id']=None
         try: token();s.go(WEB)
-        except Exception: s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
+        except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox','clips','cache','logs'): os.makedirs(J(d),exist_ok=True)
     try: srv=S(('127.0.0.1',PORT),H)
