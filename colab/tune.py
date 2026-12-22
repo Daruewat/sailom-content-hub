@@ -60,4 +60,4 @@ def compare():
         print(f"\n===== แบบที่ {m} ===== ความใกล้ต้นแบบ {np.mean([x[1] for x in ps]):.2f} อ่านครบ {np.mean([x[2] for x in ps]):.0%}")
         for p, _, _ in ps: display(Audio(p))
     print("\nTUNE_DONE")
-compare()
+if globals().get("COMPARE", True): compare()
