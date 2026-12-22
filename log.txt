@@ -1,0 +1,2 @@
+== render ghost-ep1
+done /home/runner/work/sailom-content-hub/sailom-content-hub/out/ghost-ep1_vertical.mp4 24.0 s /home/runner/work/sailom-content-hub/sailom-content-hub/out/ghost-ep1_horizontal.mp4 24.0 s
