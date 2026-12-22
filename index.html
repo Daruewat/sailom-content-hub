@@ -534,7 +534,12 @@ function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg'
 $('clipCancel').onclick=function(){var it=items[editing];if(!it||!it.clip||it.clip.state!=='queued')return;var n=Object.assign({},it);delete n.clip;save(editing,n);renderClip()};
 /* เชื่อมคอม: โปรแกรมบนคอมเปิดหน้านี้พร้อม ?pair=พอร์ต.รหัส แล้วเจ้าของกดยืนยัน ส่งกลับเข้าเครื่องตัวเองเท่านั้น */
 function pairPc(){var q=/[?&]pair=(\d{4,5})\.([\w-]{20,80})(?:&|$)/.exec(location.search);if(!q)return;history.replaceState(null,'',location.pathname);
-  if(!confirm('ให้โปรแกรมทำคลิปบนคอมเครื่องนี้เชื่อมกับเว็บไหม\nมันจะอ่านและอัปเดตงานในเว็บแทนคุณได้ กดตกลงเฉพาะตอนที่คุณเพิ่งเปิด 3-start.bat เอง'))return;
+  var ov=el('div','ov on'),md=el('div','modal'),ac=el('div','acts'),no=el('button','btn','ไม่ใช่'),yes=el('button','btn pri','เชื่อมคอมเครื่องนี้');
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.style.alignItems='center';md.style.maxWidth='420px';no.type=yes.type='button';yes.id='pairYes';
+  md.appendChild(el('h2',null,'เชื่อมคอมเครื่องนี้กับเว็บ'));md.appendChild(el('p','hint','โปรแกรมทำคลิปบนคอมจะอ่านและอัปเดตงานในเว็บแทนคุณได้ กดเชื่อมเฉพาะตอนที่คุณเพิ่งเปิด 3-start.bat เอง'));
+  ac.appendChild(no);ac.appendChild(yes);md.appendChild(ac);ov.appendChild(md);document.body.appendChild(ov);yes.focus();
+  no.onclick=function(){ov.remove()};yes.onclick=function(){ov.remove();sendPair(q)}}
+function sendPair(q){
   var t=FB.link&&FB.link();if(!t){toast('เชื่อมไม่ได้ ออกจากระบบแล้วเข้าใหม่');return}
   var f=el('form');f.method='POST';f.action='http://127.0.0.1:'+q[1]+'/pair';[['nonce',q[2]],['token',t]].forEach(function(x){var i=el('input');i.type='hidden';i.name=x[0];i.value=x[1];f.appendChild(i)});document.body.appendChild(f);f.submit()}
 $('impBtn').onclick=function(){if(!editing){$('clipMsg').textContent='กดบันทึกงานนี้ก่อน แล้วเปิดกลับมานำเข้า';return}$('impFile').value='';$('impFile').click()};
