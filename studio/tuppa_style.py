@@ -18,10 +18,13 @@ def lady(x,y,s,face='ghost',alpha=1):
     b+=f'<path d="M-52 -222 Q-92 -170 -84 -120" fill="none" stroke="{OL}" stroke-width="12" stroke-linecap="round"/><path d="M52 -222 Q92 -170 84 -120" fill="none" stroke="{OL}" stroke-width="12" stroke-linecap="round"/>'
     b+=f'<circle cx="-84" cy="-114" r="13" fill="#e8e8ea" stroke="{OL}" stroke-width="4"/><circle cx="84" cy="-114" r="13" fill="#e8e8ea" stroke="{OL}" stroke-width="4"/>'
     b+=f'<path d="M-104 {hy-6} Q-120 -150 -100 -60 Q-70 -110 -70 {hy+30}Z M104 {hy-6} Q120 -150 100 -60 Q70 -110 70 {hy+30}Z" fill="{H_}" stroke="{OL}" stroke-width="4"/>'
+    # สไบพาดไหล่ แบบนางไม้/ผีไทย
+    b+=f'<path d="M-60 -246 Q-10 -190 66 -150 L70 -118 Q-20 -160 -66 -214Z" fill="#d9cfb4" stroke="{OL}" stroke-width="4" stroke-linejoin="round"/>'
     b+=f'<circle cx="0" cy="{hy}" r="102" fill="#dfe2e8" stroke="{OL}" stroke-width="{SW+1}"/>'
-    b+=f'<path d="M-104 {hy-4} Q-108 {hy-112} 0 {hy-108} Q108 {hy-112} 104 {hy-4} Q70 {hy-30} 34 {hy-62} L0 {hy-40} L-34 {hy-62} Q-70 {hy-30} -104 {hy-4}Z" fill="{H_}" stroke="{OL}" stroke-width="5"/>'
-    b+=f'<path d="M-6 {hy-44} Q-14 {hy+30} -10 {hy+70} M8 {hy-44} Q16 {hy+20} 14 {hy+60}" fill="none" stroke="{H_}" stroke-width="10" stroke-linecap="round"/>'
-    return b+eyes(face,hy)+'</g>'
+    e=eyes(face,hy)
+    # ผมแสกกลาง ปอยผมปรกข้างหน้า ไม่พาดกลางหน้า
+    b+=e+f'<path d="M16 {hy-108} Q-116 {hy-118} -112 {hy+30} Q-108 {hy+120} -92 {hy+170} Q-70 {hy+110} -80 {hy+30} Q-84 {hy-50} 16 {hy-66}Z M-16 {hy-108} Q116 {hy-118} 112 {hy+30} Q108 {hy+120} 92 {hy+170} Q70 {hy+110} 80 {hy+30} Q84 {hy-50} -16 {hy-66}Z" fill="{H_}" stroke="{OL}" stroke-width="4" stroke-linejoin="round"/><path d="M0 {hy-106} L0 {hy-68}" stroke="#2e2838" stroke-width="3"/>'
+    return b+'</g>'
 
 def pine(x,base,h,col):
     o=f'<rect x="{x-8}" y="{base-h*.2}" width="16" height="{h*.2}" fill="{col}"/>'

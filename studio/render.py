@@ -4,7 +4,8 @@
 FAKE_TTS=1 ใช้เสียงเงียบแทน (ไว้ทดสอบโดยไม่ต่อเน็ต)"""
 import json,os,re,subprocess,sys,asyncio,shutil
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
-import rider,wide,tuppa_style as ts
+import numpy as np
+import rider,wide,thai,sfx,tuppa_style as ts
 from html import escape
 
 FPS=24;PAD=0.4;LINE=28
@@ -34,20 +35,46 @@ def chunks(text,maxc=None):
     if len(g)>1 and len(g[-1])==1 and vw(g[-1][0])<=14: last=g.pop();g[-1]+=last  # ไม่ให้เหลือบรรทัดท้ายสั้นๆ ตัวเดียว
     return g
 
-def join(c,text):
-    """รวมบรรทัดซับกลับเป็นบรรทัดเดียว โดยเว้นวรรคเฉพาะที่ต้นฉบับเว้น"""
-    o=c[0];t=' '.join(text.split())
-    for l in c[1:]: o=o+l if o+l in t else o+' '+l
-    return o
-
-def wrap_wide(t):
-    """ซับแนวนอน: บรรทัดเดียวถ้าพอ ไม่พอแบ่งสองบรรทัดยาวใกล้กัน"""
-    if vw(t)<=42: return [t]
+def groups(text,lang):
+    """แบ่งซับตามวรรคที่คนพูดเว้นจริง ไม่ตัดกลางวลี; วลียาวเกินค่อยตัดตามคำ"""
+    ph=re.split(r'(?<=[,.!?;:])\s+',' '.join(text.split())) if lang=='en' else text.split()
+    out=[];cur='';cap=LINE*2-8
+    for q in ph:
+        t=(cur+' '+q).strip()
+        if vw(t)<=cap: cur=t;continue
+        if cur: out.append(cur)
+        cur=q
+        if vw(q)>cap:
+            g=[join(c,q) for c in chunks(q)];out+=g[:-1];cur=g[-1]
+    if cur: out.append(cur)
+    if len(out)>1 and vw(out[-1])<=8: q=out.pop();out[-1]+=' '+q
+    return out or ['']
+def wrap(t,cap):
+    """หนึ่งบรรทัดถ้าพอ ไม่พอแบ่งสองบรรทัดโดยเลือกตัดที่วรรคก่อน"""
+    if vw(t)<=cap: return [t]
+    b=[i for i,c in enumerate(t) if c==' ' and max(vw(t[:i]),vw(t[i+1:]))<=cap+4]
+    if b: i=min(b,key=lambda i:abs(vw(t[:i])-vw(t[i+1:])));return [t[:i],t[i+1:]]
     m=vw(t)//2+3
     while True:
         l=[x for g in chunks(t,m) for x in g]
         if len(l)<=2: return l
         m+=2
+def pcm(path):
+    return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',path,'-f','f32le','-ac','1','-ar',str(sfx.SR),'-']),np.float32).copy()
+def cuts(v,parts):
+    """จุดเปลี่ยนซับ: กะตามความยาวข้อความ แล้วเลื่อนไปช่วงที่เสียงเงียบใกล้ที่สุด"""
+    d=len(v)/sfx.SR;h=480;e=np.sqrt((v[:len(v)//h*h].reshape(-1,h)**2).mean(1)+1e-12);q=np.convolve(e,np.ones(9)/9,'same')
+    tot=sum(map(vw,parts)) or 1;acc=0;res=[]
+    for p in parts[:-1]:
+        acc+=vw(p);t=acc/tot*d;lo,hi=int(max((res[-1] if res else 0)+.5,t-.8)*100),int(min(d-.3,t+.8)*100)
+        res.append((lo+int(np.argmin(q[lo:hi]+.002*np.abs(np.arange(lo,hi)/100-t))))/100 if hi>lo+2 else t)
+    return res
+
+def join(c,text):
+    """รวมบรรทัดซับกลับเป็นบรรทัดเดียว โดยเว้นวรรคเฉพาะที่ต้นฉบับเว้น"""
+    o=c[0];t=' '.join(text.split())
+    for l in c[1:]: o=o+l if o+l in t else o+' '+l
+    return o
 
 def tts(text,voice,rate,out):
     if os.environ.get('FAKE_TTS')=='1':
@@ -84,7 +111,7 @@ def chars_svg(sc,w=False):
 
 def frame_png(sc,sub,path,seed,w=False):
     if w and sc.get('title') and sc.get('bg')=='shop': sc={**sc,'sign':''}  # ชื่อเรื่องอยู่บนป้ายแทน ไม่ทับกัน
-    inner=bg_svg(sc,w)+chars_svg(sc,w);ttl=escape(sc.get('title') or '')
+    inner=thai.SHOTS[sc['shot']](w,sc) if sc.get('shot') in thai.SHOTS else bg_svg(sc,w)+chars_svg(sc,w);ttl=escape(sc.get('title') or '')
     svg=wide.frame(inner,[escape(l) for l in sub],ttl) if w else rider.frame(inner,[escape(l) for l in sub],ttl)
     base=path[:-4]
     open(base+'.svg','w',encoding='utf-8').write(svg)
@@ -93,7 +120,7 @@ def frame_png(sc,sub,path,seed,w=False):
     for e in('.svg','_raw.png'): os.remove(base+e)
 
 def srt_t(t):
-    h=int(t//3600);m=int(t%3600//60);s=t%60;return f'{h:02d}:{m:02d}:{int(s):02d},{int(round((s-int(s))*1000)):03d}'
+    m=int(round(t*1000));return f'{m//3600000:02d}:{m//60000%60:02d}:{m//1000%60:02d},{m%1000:03d}'
 
 def main(proj,out):
     out=os.path.abspath(out);os.makedirs(out,exist_ok=True)
@@ -102,36 +129,39 @@ def main(proj,out):
     lang=P.get('lang','th');LINE=22 if lang=='en' else 28
     voice=P.get('voice',VOICES.get(lang,VOICES['th']));rate=P.get('rate','+0%')
     tmp=os.path.join(out,'_tmp');shutil.rmtree(tmp,ignore_errors=True);os.makedirs(tmp)
-    segs={'v':[],'h':[]};srt=[];t0=0.0;thumb={}
-    zoom=P.get('zoom',True)
+    segs={'v':[],'h':[]};srt=[];t0=0.0;thumb={};voices=[];times=[]
+    zoom=P.get('zoom',True);n_sc=len(P['scenes']);ti=P.get('thumb',0)
     for i,sc in enumerate(P['scenes']):
-        d=os.path.join(tmp,f's{i}');os.makedirs(d)
-        text=sc['narration'];mp3=os.path.join(os.environ.get('AUDIO_DIR',''),f's{i}.wav')  # เสียงที่เตรียมไว้เอง (โคลน/อัดเอง) มาก่อนเสียงสำเร็จรูป
+        d=os.path.join(tmp,f's{i}');os.makedirs(d);text=sc['narration']
+        mp3=os.path.join(os.environ.get('AUDIO_DIR',''),f's{i}.wav')  # เสียงที่เตรียมไว้เอง (โคลน/อัดเอง) มาก่อนเสียงสำเร็จรูป
         if not(os.environ.get('AUDIO_DIR') and os.path.exists(mp3)): mp3=os.path.join(d,'a.mp3');tts(text,voice,rate,mp3)
-        ad=dur(mp3)
-        ch=chunks(text);one=[join(c,text) for c in ch];tot=sum(map(vw,one)) or 1;total=ad+PAD
-        ws=[];acc=0.0
-        for j,c in enumerate(one):
-            w=max(vw(c)/tot*ad,0.6)
-            if j==len(ch)-1: w=max(total-acc,0.3)
-            ws.append(w);srt.append((t0+acc,min(t0+acc+w,t0+total),c));acc+=w
+        v=pcm(mp3);lead=float(sc.get('lead',0));hold=float(sc.get('hold',PAD))
+        nf=round((lead+len(v)/sfx.SR+hold)*FPS);total=nf/FPS;ns=round(total*sfx.SR)  # ลงเฟรมพอดี เสียงกับภาพไม่เหลื่อมสะสม
+        buf=np.zeros(ns,np.float32);a0=int(lead*sfx.SR);v=v[:ns-a0];buf[a0:a0+len(v)]=v;voices.append(buf);times.append((t0,total,sc))
+        one=groups(text,lang);ed=[0]+[lead+c for c in cuts(v,one)]+[total]
+        ws=[ed[j+1]-ed[j] for j in range(len(one))]
+        for j,c in enumerate(one): srt.append((t0+ed[j],t0+ed[j+1],c))
         for o,(X,Y) in (('v',(1080,1920)),('h',(1920,1080))):
             lst=[]
-            for j,c in enumerate(ch):
-                png=os.path.join(d,f'{o}{j}.png');frame_png(sc,c if o=='v' else wrap_wide(one[j]),png,i*37+j+1,o=='h')
-                thumb.setdefault(o,png);lst+=[f"file '{png}'",f'duration {ws[j]:.3f}']
+            for j,c in enumerate(one):
+                png=os.path.join(d,f'{o}{j}.png');frame_png(sc,wrap(c,LINE if o=='v' else 42),png,i*37+j+1,o=='h')
+                if o not in thumb or (i==ti and j==0): thumb[o]=png
+                lst+=[f"file '{png}'",f'duration {ws[j]:.3f}']
             lst.append(f"file '{png}'");lf=os.path.join(d,o+'.txt');open(lf,'w').write('\n'.join(lst))
             z=f"scale={X*11//10}:{Y*11//10},zoompan=z='min(1+0.00035*on,1.1)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={X}x{Y}:fps={FPS}," if zoom else ''
             seg=os.path.join(d,o+'.mp4')
-            sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lf,'-i',mp3,'-filter_complex',
-               f"[0:v]fps={FPS},{z}format=yuv420p[v];[1:a]aresample=44100,apad=pad_dur={PAD}[a]",
-               '-map','[v]','-map','[a]','-t',f'{total:.3f}','-c:v','libx264','-preset','veryfast','-crf','25','-c:a','aac','-ar','44100','-ac','1',seg)
+            sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lf,'-vf',f"fps={FPS},{z}tpad=stop_mode=clone:stop_duration=2,format=yuv420p",
+               '-frames:v',nf,'-c:v','libx264','-preset','veryfast','-crf','25',seg)
             segs[o].append(seg)
-        t0+=total
+        t0+=total;print(f'scene {i+1}/{n_sc}',flush=True)
+    voice_all=np.concatenate(voices);mixed=sfx.mix(voice_all,times) if P.get('sfx',True) else voice_all
+    wav=os.path.join(tmp,'mix.wav')
+    import wave
+    with wave.open(wav,'wb') as f: f.setnchannels(1);f.setsampwidth(2);f.setframerate(sfx.SR);f.writeframes((np.clip(mixed,-1,1)*32000).astype('<i2').tobytes())
     res={}
     for o,suf in (('v','_vertical'),('h','_horizontal')):
         lt=os.path.join(tmp,o+'.txt');open(lt,'w').write('\n'.join(f"file '{x}'" for x in segs[o]))
-        res[o]=os.path.join(out,name+suf+'.mp4');sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lt,'-c','copy',res[o])
+        res[o]=os.path.join(out,name+suf+'.mp4');sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lt,'-i',wav,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',res[o])
     with open(os.path.join(out,name+'.srt'),'w',encoding='utf-8') as f:
         for k,(a,b,tx) in enumerate(srt,1): f.write(f'{k}\n{srt_t(a)} --> {srt_t(b)}\n{tx}\n\n')
     for o,suf in (('v','_thumb.jpg'),('h','_thumb_wide.jpg')): sh('ffmpeg','-v','error','-y','-i',thumb[o],'-q:v','3',os.path.join(out,name+suf))
