@@ -7,7 +7,7 @@ WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');K
 AUTH=os.environ.get('HUB_AUTH','https://securetoken.googleapis.com')+'/v1/token?key='+KEY
 DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sailom-content-hub/databases/(default)/documents'
 TOK=J('cache','link.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
-FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb'}
+FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb','thumbV'}
 CHN={'tuppa':'เรื่องผีไทย','hl':'ห้องเล็กเป๊ะ','en':'English cartoon','fish':'ตกปลา'}   # หนึ่งช่องหนึ่งโฟลเดอร์ใต้ clips
 def say(*a):
     t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);print(t,flush=True)
@@ -84,7 +84,7 @@ def snapshot(force=False):
     """สำเนาสิ่งที่อยู่ในเว็บ ไว้ให้ Claude อ่านจากในแชท"""
     global _snap
     if not force and time.time()-_snap<900: return
-    s={k:{a:b for a,b in v.items() if a not in('thumb',)} for k,v in every().items()};p=J('cache','web-state.json')
+    s={k:{a:b for a,b in v.items() if a not in('thumb','thumbV')} for k,v in every().items()};p=J('cache','web-state.json')
     json.dump({'at':time.strftime('%F %T'),'items':s},open(p+'.tmp','w',encoding='utf-8'),ensure_ascii=False,indent=1);os.replace(p+'.tmp',p);_snap=time.time()
 st={'state':'idle','msg':'พร้อมทำงาน','last':0}
 @locked
@@ -180,7 +180,7 @@ def recover():
         if it and ((it.get('clip') or {}).get('state')!='done' or not o or not it.get('proj')): continue
         if it:
             P={**it['proj'],'cover':c};say('ทำภาพปก',it.get('title'))
-            try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o)})
+            try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o),'thumbV':thumb(o,'ตั้ง')})
             except urllib.error.URLError: raise
             except Exception as e: say('ทำภาพปกไม่สำเร็จ',e)
         q=pend();q.pop(i,None) if q.get(i)==c else None;pend(q)
@@ -188,10 +188,10 @@ def folder(M,i,title,ch=None):
     o=J('clips',CHN.get(ch,'อื่นๆ'),M.safe(title));t=os.path.join(o,'.item')
     if os.path.isdir(o) and (not os.path.exists(t) or open(t).read()!=i) and os.listdir(o): o+=f' ({i[-5:]})'
     return o
-def thumb(o):
+def thumb(o,k='นอน'):
     try:
         from PIL import Image
-        im=Image.open(glob.glob(glob.escape(o)+'/*ปกแนวนอน.jpg')[0]).convert('RGB');im.thumbnail((640,640));b=io.BytesIO();im.save(b,'JPEG',quality=70);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
+        im=Image.open(glob.glob(glob.escape(o)+'/*ปกแนว'+k+'.jpg')[0]).convert('RGB');im.thumbnail((640,640));b=io.BytesIO();im.save(b,'JPEG',quality=70);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
     except Exception: return None
 def work(i,it):
     import importlib;M=importlib.import_module('make');P=it.get('proj');c=dict(it.get('clip') or {});t=time.time();title=it.get('title') or (P or {}).get('title') or i
@@ -220,6 +220,8 @@ def work(i,it):
     except OSError: pass
     f={'ready':True};th=thumb(o)
     if th: f['thumb']=th
+    tv=thumb(o,'ตั้ง')
+    if tv: f['thumbV']=tv
     def fin():
         cur=doc(api('GET','/items/'+urllib.parse.quote(i,safe='')))[1]
         if cur.get('stage','draft')=='draft': f['stage']='review'
