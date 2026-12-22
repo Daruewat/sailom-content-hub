@@ -583,7 +583,9 @@ var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
 function sceneSfx(sp,o){var f=(Array.isArray(sp.sfx)?sp.sfx:[]).filter(function(x){return typeof x==='string'&&SFX[x]}).slice(0,2);if(f.length)o.sfx=f;return o}
-function sceneSpec(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narration:sc.narration};if(FACES[sp.hero])o.hero=sp.hero;if(sp.lady===true||(sp.lady&&typeof sp.lady==='object')){var l=sp.lady===true?{}:sp.lady;o.lady={face:l.face==='ghostsoft'?'ghostsoft':'ghost'};if(l.near===true)o.lady.near=true}if(sp.lights===false)o.lights=false;return sceneSfx(sp,o)}
+function sceneSpec(sp,sc){var o=sceneBase(sp,sc);sp=sp||{};var q=sp.say;if(q&&typeof q.text==='string'&&q.text.trim()&&/^(hero|lady|jae|boy)$/.test(q.who)&&sc.narration.indexOf(q.text.trim())>-1)o.say={who:q.who,text:q.text.trim()};
+  if(sp.dies===true&&o.shot==='cabin'){o.dies=true;delete o.lights}if(sp.starts===true&&o.shot==='pov'){o.starts=true;delete o.lights}if(sp.appear===true&&o.shot==='talk'&&o.lady)o.appear=true;return o}
+function sceneBase(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narration:sc.narration};if(FACES[sp.hero])o.hero=sp.hero;if(sp.lady===true||(sp.lady&&typeof sp.lady==='object')){var l=sp.lady===true?{}:sp.lady;o.lady={face:l.face==='ghostsoft'?'ghostsoft':'ghost'};if(l.near===true)o.lady.near=true}if(sp.lights===false)o.lights=false;return sceneSfx(sp,o)}
   var bg=BGS[sp.bg]?sp.bg:'forest_road',lay=sp.layout,L=pick(sp.left,'sleepy'),R=pick(sp.right,'ghost'),ch=[];
   var out={bg:bg==='dark'?'color':bg,narration:sc.narration};if(bg==='dark')out.color='#0b0912';
   if(lay==='car'){ch.push({kind:'car',x:300,y:1400,s:1.0});var q=R||L;if(q)ch.push(Object.assign({},q,{x:800,y:1330,s:1.4}))}
@@ -605,6 +607,8 @@ function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narr
   'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
   'drive=มองท้ายรถบนถนนป่า, pass=รถวิ่งมองจากด้านข้าง, pov=มองผ่านกระจกหน้ารถ, cabin=ผู้ชายคนเล่านั่งขับในรถ, mirror=กระจกมองหลัง, shrine=ศาลใต้ต้นไม้ใหญ่ริมทาง, talk=ผู้ชายลงมายืนริมทางข้างรถ, close=โคลสอัพหน้า\n'+
   'ใส่เพิ่มได้: "hero":"sleepy|smile|shock" สีหน้าผู้ชาย, "lady":{"face":"ghostsoft|ghost","near":true|false} เฉพาะฉากที่บทบอกว่าเห็นผีอยู่ตรงนั้น, "lights":false เฉพาะตอนไฟรถดับ\n'+
+  'ถ้าตัวละครในฉากพูดประโยคนั้นออกมาเอง (ไม่ใช่เสียงเล่าเรื่อง) ใส่ "say":{"who":"hero|lady|jae|boy","text":"คัดลอกเฉพาะคำพูดจากบทให้ตรงทุกตัวอักษร"} ปากจะขยับตรงช่วงนั้น jae=เจ้าของร้าน(shop) boy=เพื่อน(rider)\n'+
+  'เหตุการณ์กลางฉาก ใส่เฉพาะที่บทบอก: "dies":true รถดับไฟดับในฉาก cabin, "starts":true รถติดขึ้นมาเองในฉาก pov, "appear":true ผีค่อยๆ ปรากฏในฉาก talk\n'+
   'ฉากในเมืองหรือร้านอาหารใช้แบบนี้แทน: {"bg":"road|shop|dark","layout":"two|one|close","left":{"kind":"hero|lady|rider|shop|ghost","face":"sleepy|smile|shock|ghost|ghostsoft"},"right":เหมือน left หรือ null}\n'+
   'เสียง sfx ใส่เท่าที่จำเป็น ส่วนใหญ่ไม่ต้องใส่ ไม่เกิน 1 เสียงต่อฉาก และต้องตรงกับบท: dog=หมาหอน, tokay=ตุ๊กแก, drone=เสียงหลอนคลอ, stinger=จังหวะผีโผล่ (ใช้ครั้งเดียวทั้งเรื่อง), heartbeat=หัวใจเต้น, enginedie=เครื่องดับ, starter=สตาร์ทไม่ติด, brake=เบรก, accel=เร่งเครื่อง, knock=เคาะ, creak=ประตูเก่า, steps=ฝีเท้า, phone=มือถือสั่น\n'+
   'ภาพต้องตรงกับบททุกฉาก เช่น คนอยู่ในรถต้องใช้ cabin ไม่ใช่ talk และเปลี่ยนมุมภาพไม่ให้ซ้ำติดกัน\n'+
