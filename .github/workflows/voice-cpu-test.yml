@@ -32,4 +32,8 @@ jobs:
                   print(f"RESULT steps={st} audio={len(w)/m.tts_model.sample_rate:.1f}s took={time.time()-t:.0f}s rss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6:.1f}GB",flush=True)
           PY
           timeout 1800 python t.py 2>&1 | tee log.txt
+          python - <<'PY'
+          t=open('log.txt',errors='replace').read()
+          if 'RESULT' not in t: print('::error::'+t[-1500:].replace('%','%25').replace('\r','').replace('\n','%0A'))
+          PY
           grep -E "LOAD|RESULT" log.txt | while read l; do echo "::notice::$l"; done
