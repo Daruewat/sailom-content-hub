@@ -46,6 +46,9 @@ def T(px,py,dx=0,dy=0,rot=0,sx=1,sy=None,sh=0):
     sy=sx if sy is None else sy;a=math.radians(rot);c,s=math.cos(a),math.sin(a);A=np.array([[c*sx,-s*sy+sh],[s*sx,c*sy]]);return np.column_stack([A,np.array([px+dx,py+dy])-A@(px,py)])
 def mul(A,B): return np.column_stack([A[:,:2]@B[:,:2],A[:,:2]@B[:,2]+A[:,2]])
 def ease(u): u=min(1,max(0,u));return u*u*(3-2*u)
+def flick(t,d):
+    """ไฟค่อยๆ อ่อนแล้ววูบ ไม่เกิน 3 ครั้งต่อวินาที และเปลี่ยนนุ่มๆ (ปลอดภัยกับคนไวต่อแสงกระพริบ)"""
+    u=min(1,max(0,t/d));return max(0,min(1,(1-u)+.28*math.sin(t*TAU*2.2)*(1-u)))
 def wob(t,seed,f=1.): return (math.sin(t*TAU*.23*f+seed)+.6*math.sin(t*TAU*.41*f+seed*2.3)+.35*math.sin(t*TAU*.71*f+seed*4.1))/1.6
 
 class Who:
@@ -195,9 +198,9 @@ def s_drive(w,sc,dur):
         if not st: return V*t
         a,b=dur*.42,dur*.8;u=min(max((t-a)/(b-a),0),1);return V*(min(t,a)+(b-a)*(u-u*u/2))
     def draw(F_,t,talk):
-        d=dist(t);v=1 if not st else 1-ease((t-dur*.42)/(dur*.38));on=1 if not st or t<dur*.5 else (0 if t>dur*.82 else (1 if math.sin(t*37)>-.1 else .15))
+        d=dist(t);v=1 if not st else 1-ease((t-dur*.42)/(dur*.38));on=1 if not st or t<dur*.5 else (0 if t>dur*.82 else flick(t-dur*.5,dur*.32))
         f.draw(F_,t,grow=.012*min(d,9));rd.draw(F_,d,.15+.85*on);by=(math.sin(t*TAU*2.4)*1.6+math.sin(t*TAU*3.9))*v;m=T(x,y,math.sin(t*TAU*.31)*5*v,by,math.sin(t*TAU*.31+1)*.25*v)
-        put(F_,gl,m,on*(.92+.08*math.sin(t*23)));put(F_,car if on>.5 or not off else off,m);tint(F_,.34*(1-on))
+        put(F_,gl,m,on*(.92+.08*math.sin(t*23)));put(F_,off if off else car,m);put(F_,car,m,on) if off else None;tint(F_,.34*(1-on))
     return draw
 def s_pass(w,sc,dur):
     V=560 if w else 470;sd=Side(w,8,.8,V,dur);W,H=sd.W,sd.H;on=sc.get('lights',True);y=sd.rt+(sd.rb-sd.rt)*.46;c=Car(W*.42,y,1.75 if w else 1.42,on,True,sc.get('driver','hero'),HM.get(sc.get('hero'),'tired'),sc.get('passenger'))
@@ -239,7 +242,7 @@ def s_pov(w,sc,dur):
     mi=Sp(f'<rect x="{mx-9}" y="-40" width="18" height="{my+40}" fill="#0b0e14"/><rect x="{mx-190}" y="{my-52}" width="380" height="104" rx="40" fill="#0d2632" stroke="#0b0e14" stroke-width="16"/><rect x="{mx-190}" y="{my-52}" width="380" height="104" rx="40" fill="none" stroke="#5a6780" stroke-width="3"/><path d="M{mx-140} {my+26} L{mx-70} {my-34}" stroke="#4d8da0" stroke-width="12" stroke-linecap="round" opacity=".5"/>',W,H);gar=Sp(C.garland(mx,my+30,.8),W,H)
     def draw(F_,t,talk):
         on=1. if lit else 0.
-        if starts: a=dur*.3;on=0 if t<a else (1 if t>a+.55 or math.sin(t*41)>.1 else .2)
+        if starts: a=dur*.3;on=0 if t<a else flick(.9-(t-a),.9) if t<a+.9 else 1
         d=V*t if moving else 0;f.draw(F_,t,grow=.013*min(d,9));rd.draw(F_,d,on)
         if p: z=z0-V*t;t_=B/z;q=t_/t1;M=np.array([[q,0,cx-cx*q],[0,q,hy-hy*q]]);put(F_,gl,M);p.draw(F_,t,talk,M)
         tint(F_,.52*(1-on));vb=(math.sin(t*TAU*2.6)*1.6+math.sin(t*TAU*4.1)) if moving else 0
@@ -269,7 +272,7 @@ def s_cabin(w,sc,dur):
     say=sc.get('say',{}).get('who')
     def draw(F_,t,talk):
         on=1. if lit else 0.
-        if dies: a=dur*.34;on=1 if t<a else (0 if t>a+.7 else (1 if math.sin(t*43)>.2 else .1))
+        if dies: a=dur*.34;on=1 if t<a else (0 if t>a+.9 else flick(t-a,.9))
         mv=(1 if t<dur*.34 else max(0,1-(t-dur*.34)/1.2)) if dies else (1 if move else 0)
         put(F_,b0);tt=t if not dies else min(t,dur*.34)+(1.2 if t>dur*.34+1.2 else max(0,t-dur*.34))*.5
         fo.draw(buf,t,grow=(.10-.02*tt) if move else 0);r=F_[rw[1]:rw[1]+rw[3],rw[0]:rw[0]+rw[2]];r[:]=(buf[:rw[3]]*msk+r*(1-msk)).astype(np.uint8);put(F_,b1)
