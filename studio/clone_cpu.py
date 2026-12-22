@@ -7,10 +7,13 @@ TEMPO=0.92;STEPS=10;SEED=7
 def cj(p,d=None):
     try: return json.load(open(p,encoding='utf-8'))
     except FileNotFoundError: return d
+def pcm16(p):
+    import numpy as np
+    return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','1','-ar','16000','-']),np.float32).copy()
 def asr():
     from faster_whisper import WhisperModel
     m=WhisperModel('large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=os.cpu_count())
-    return lambda p:''.join(s.text for s in m.transcribe(p,language='th',beam_size=1,condition_on_previous_text=False)[0]).strip()
+    return lambda p:''.join(s.text for s in m.transcribe(pcm16(p),language='th',beam_size=1,condition_on_previous_text=False)[0]).strip()
 def norm(t): return re.sub(r'[^\u0e01-\u0e4e]','',t)
 def main(a):
     if a[0]=='hear': open(a[2]+'/ref.txt','w',encoding='utf-8').write(asr()(a[1]))
