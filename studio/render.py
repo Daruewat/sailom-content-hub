@@ -106,7 +106,9 @@ def main(proj,out):
     zoom=P.get('zoom',True)
     for i,sc in enumerate(P['scenes']):
         d=os.path.join(tmp,f's{i}');os.makedirs(d)
-        text=sc['narration'];mp3=os.path.join(d,'a.mp3');tts(text,voice,rate,mp3);ad=dur(mp3)
+        text=sc['narration'];mp3=os.path.join(os.environ.get('AUDIO_DIR',''),f's{i}.wav')  # เสียงที่เตรียมไว้เอง (โคลน/อัดเอง) มาก่อนเสียงสำเร็จรูป
+        if not(os.environ.get('AUDIO_DIR') and os.path.exists(mp3)): mp3=os.path.join(d,'a.mp3');tts(text,voice,rate,mp3)
+        ad=dur(mp3)
         ch=chunks(text);one=[join(c,text) for c in ch];tot=sum(map(vw,one)) or 1;total=ad+PAD
         ws=[];acc=0.0
         for j,c in enumerate(one):
