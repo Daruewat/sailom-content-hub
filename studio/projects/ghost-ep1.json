@@ -97,12 +97,13 @@
   {
    "shot": "cabin",
    "hero": "shock",
-   "lights": false,
+   "lights": true,
    "narration": "แล้วอยู่ดีๆ เครื่องก็ดับ ไฟหน้าก็ดับ ดับหมดเลย",
    "lead": 0.9,
    "sfx": [
     "enginedie"
-   ]
+   ],
+   "dies": true
   },
   {
    "shot": "cabin",
@@ -156,7 +157,11 @@
    "hold": 1.0,
    "sfx": [
     "drone"
-   ]
+   ],
+   "say": {
+    "who": "lady",
+    "text": "สามปีแล้วนะ ทำไมเพิ่งกลับมา"
+   }
   },
   {
    "shot": "cabin",

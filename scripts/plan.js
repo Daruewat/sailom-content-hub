@@ -6,7 +6,7 @@ function ict(ms){return new Date(ms+7*3600000)}
 function dayKey(ms){const d=ict(ms);return d.toISOString().slice(0,10)}
 function hhmm(ms){return ict(ms).toISOString().slice(11,16)}
 function isReady(it){return it.ready===true||(it.ready===undefined&&it.stage!=='draft')}
-function label(it){return `${CHN[it.ch]||it.ch} · ${it.plat||''}\n${it.title||''}`}
+function label(it){return `${CHN[it.ch]||it.ch} · ${(Array.isArray(it.plats)&&it.plats.length?it.plats.filter(p=>!(it.posted&&it.posted[p])):[it.plat||'']).join(' + ')}\n${it.title||''}`}
 function plan(items,now,state,url){
   const msgs=[],updates=[];state=state||{};
   Object.keys(items).forEach(id=>{const it=items[id];

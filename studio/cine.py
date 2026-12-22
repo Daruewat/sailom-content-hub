@@ -158,7 +158,7 @@ def photo(w,sc):
     o,W,H=desk(w);cx,cy,s=(960,440,1.02) if w else (540,820,1.12);r=random.Random(3)
     o+=f'<g transform="translate({cx},{cy}) rotate(-4) scale({s})"><rect x="-440" y="-380" width="880" height="790" fill="#000" opacity=".55" transform="translate(18,24)" filter="url(#b6)"/><rect x="-440" y="-380" width="880" height="790" fill="#efe5cb" stroke="{OL}" stroke-width="5"/><clipPath id="ph"><rect x="-400" y="-340" width="800" height="620"/></clipPath><g clip-path="url(#ph)"><rect x="-400" y="-340" width="800" height="620" fill="#f0d9a4"/><circle cx="-230" cy="-240" r="200" fill="url(#warm)"/>'
     o+=''.join(yang(x,110,430,'#8a8f52',r) for x in(-360,-240,-60,60))+banana(-150,120,230,'#7c8048','#5f6338')+'<rect x="-400" y="100" width="800" height="200" fill="#a8977a"/>'+shade(thai.car_side(-130,235,1.0,False,False))
-    g=ghost(205,-60,.74,'kind').replace('url(#skin)','#f0c49c').replace('#8396aa','#d9a57c').replace('#3a4a60','#a06a48').replace('#4d6078','#a8704c').replace('#51607c','#f0c49c').replace('url(#cloth)','#fbf6ea')
+    g=ghost(205,-60,.74,'alive')
     return o+g+'<rect x="-400" y="-340" width="800" height="620" fill="#8a4f12" opacity=".17"/></g><path d="M-440 -260 L-310 -380 M330 410 L440 300" stroke="#b9ab86" stroke-width="5"/></g>'
 def book(w,sc):
     o,W,H=desk(w);b=thai.book(w,sc);i=b.index('<g transform="translate(');b=b[i:].replace('font-family="Sarabun,Loma" font-weight="700"',F)
