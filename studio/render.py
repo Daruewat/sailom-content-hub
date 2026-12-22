@@ -5,7 +5,7 @@ FAKE_TTS=1 ใช้เสียงเงียบแทน (ไว้ทดส�
 import json,os,re,subprocess,sys,asyncio,shutil
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 import numpy as np
-import rider,wide,thai,sfx,tuppa_style as ts
+import rider,wide,thai,cine,sfx,tuppa_style as ts
 from html import escape
 
 FPS=24;PAD=0.4;LINE=28
@@ -111,22 +111,29 @@ def chars_svg(sc,w=False):
         elif k=='bike': o+=rider.bike(x,y,s)
     return o
 
-RSVG=shutil.which('rsvg-convert') if os.environ.get('SVG')!='resvg' else None
-def svg2png(svg,base):
-    if RSVG: sh(RSVG,base+'.svg','-o',base+'_raw.png');return
-    import resvg_py  # เครื่อง Windows ไม่มี rsvg-convert
-    open(base+'_raw.png','wb').write(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Sarabun')))
+def raster(svg):
+    """SVG -> ภาพ RGBA ด้วย resvg ตัวเดียวกันทุกเครื่อง ฟอนต์มากับโฟลเดอร์"""
+    import io,resvg_py
+    from PIL import Image
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Kanit')))).convert('RGBA')
+_pic={}
+def picture(sc,w):
+    """ภาพฉากไม่มีตัวหนังสือ วาดครั้งเดียวต่อฉาก แล้วแปะซับทับ"""
+    k=(json.dumps(sc,sort_keys=True,ensure_ascii=False),w)
+    if k not in _pic:
+        if len(_pic)>3: _pic.clear()
+        e={**sc,**{q:escape(str(sc[q])) for q in('name','status','sign','line1','line2','button','color') if q in sc}}
+        _pic[k]=raster(cine.frame(cine.SHOTS[e['shot']](w,e) if e.get('shot') in cine.SHOTS else cine.scene(e,w),w))
+    return _pic[k]
 def frame_png(sc,sub,path,seed,w=False):
-    if w and sc.get('title') and sc.get('bg')=='shop': sc={**sc,'sign':''}  # ชื่อเรื่องอยู่บนป้ายแทน ไม่ทับกัน
-    if sc.get('shot'): sc={**sc,**{k:escape(str(sc[k])) for k in('name','status') if k in sc}}
-    inner=thai.SHOTS[sc['shot']](w,sc) if sc.get('shot') in thai.SHOTS else bg_svg(sc,w)+chars_svg(sc,w);ttl=escape(sc.get('title') or '')
-    svg=wide.frame(inner,[escape(l) for l in sub],ttl) if w else rider.frame(inner,[escape(l) for l in sub],ttl)
-    base=path[:-4]
-    open(base+'.svg','w',encoding='utf-8').write(svg)
-    svg2png(svg,base)
-    rider.post(base+'_raw.png',path,seed=seed)
-    for e in('.svg','_raw.png'): os.remove(base+e)
+    im=picture(sc,w).copy();im.alpha_composite(raster(cine.text([escape(l) for l in sub],escape(sc.get('title') or ''),w)))
+    im=im.convert('RGB');im.save(path,compress_level=1)
 
+def zoom_f(i,X,Y):
+    """กล้องเข้า-ออกช้าๆ สลับกันทีละฉาก"""
+    z='min(1+0.0004*on,1.1)' if i%2==0 else 'max(1.07-0.0004*on,1)'
+    return f"scale={X*11//10}:{Y*11//10},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={X}x{Y}:fps={FPS},"
+zoom=zoom_f
 def srt_t(t):
     m=int(round(t*1000));return f'{m//3600000:02d}:{m//60000%60:02d}:{m//1000%60:02d},{m%1000:03d}'
 
@@ -156,7 +163,7 @@ def main(proj,out):
                 if o not in thumb or (i==ti and j==0): thumb[o]=png
                 lst+=[f"file '{png}'",f'duration {ws[j]:.3f}']
             lst.append(f"file '{png}'");lf=os.path.join(d,o+'.txt');open(lf,'w',encoding='utf-8').write('\n'.join(lst))
-            z=f"scale={X*11//10}:{Y*11//10},zoompan=z='min(1+0.00035*on,1.1)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={X}x{Y}:fps={FPS}," if zoom else ''
+            z=zoom_f(i,X,Y) if zoom else ''
             seg=os.path.join(d,o+'.mp4')
             sh('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lf,'-vf',f"fps={FPS},{z}tpad=stop_mode=clone:stop_duration=2,format=yuv420p",
                '-frames:v',nf,'-c:v','libx264','-preset','veryfast','-crf','25',seg)
