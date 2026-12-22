@@ -45,6 +45,7 @@ def speak(text, out, seed=7, mode=None, takes=3):
     for k in range(takes):
         p = f"{out}.t{k}.wav"; sim, ok = take(text, p, mode or MODE, seed + k)
         if best is None or sim + ok > best[0]: best = (sim + ok, p, sim, ok)
+        if sim >= .93 and ok >= .93: break   # ผ่านเกณฑ์แล้วไม่ต้องอ่านซ้ำ
     subprocess.run(["cp", best[1], out], check=True)
     return best[2], best[3]
 

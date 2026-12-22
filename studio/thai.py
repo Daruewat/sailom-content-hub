@@ -205,7 +205,7 @@ def cabin(w,sc):
     for sg in(-1,1): o+=f'<circle cx="{hx+sg*128*hs:.0f}" cy="{dy-20*hs:.0f}" r="{17*hs:.0f}" fill="#e9b88c" stroke="{OL}" stroke-width="6"/>'
     o+=f'<path d="M0 {dy+64} Q{W/2} {dy+6} {W} {dy+64} L{W} {H} L0 {H}Z" fill="#101018" stroke="{OL}" stroke-width="8"/>'
     o+=garland(W/2,top+34,.95)
-    return o+('' if lit else f'<rect width="{W}" height="{H}" fill="#02030a" opacity=".42"/>')
+    return o+('' if lit else f'<rect width="{W}" height="{H}" fill="#02030a" opacity=".26"/>')
 def mirror(w,sc):
     W,H=_dim(w);mw,mh=(1240,480) if w else (960,430);cx,cy=W/2,(420 if w else 860);x,y=cx-mw/2,cy-mh/2;L=_l(sc)
     o=f'<rect width="{W}" height="{H}" fill="#07070d"/><rect x="{cx-14}" y="0" width="28" height="{y+20:.0f}" fill="#1a1a24" stroke="{OL}" stroke-width="5"/>'+garland(cx-mw*.34,cy+mh/2+6,1.5)

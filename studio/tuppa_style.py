@@ -23,7 +23,7 @@ def lady(x,y,s,face='ghost',alpha=1):
     b+=f'<circle cx="0" cy="{hy}" r="102" fill="#dfe2e8" stroke="{OL}" stroke-width="{SW+1}"/>'
     e=eyes(face,hy)
     # ผมแสกกลาง ปอยผมปรกข้างหน้า ไม่พาดกลางหน้า
-    b+=e+f'<path d="M16 {hy-108} Q-116 {hy-118} -112 {hy+30} Q-108 {hy+120} -92 {hy+170} Q-70 {hy+110} -80 {hy+30} Q-84 {hy-50} 16 {hy-66}Z M-16 {hy-108} Q116 {hy-118} 112 {hy+30} Q108 {hy+120} 92 {hy+170} Q70 {hy+110} 80 {hy+30} Q84 {hy-50} -16 {hy-66}Z" fill="{H_}" stroke="{OL}" stroke-width="4" stroke-linejoin="round"/><path d="M0 {hy-106} L0 {hy-68}" stroke="#2e2838" stroke-width="3"/>'
+    b+=e+f'<path d="M16 {hy-108} Q-116 {hy-118} -112 {hy+30} Q-108 {hy+120} -92 {hy+170} Q-70 {hy+110} -80 {hy+30} Q-84 {hy-50} 16 {hy-66}Z" fill="{H_}" stroke="{OL}" stroke-width="4" stroke-linejoin="round"/><path d="M-16 {hy-108} Q116 {hy-118} 112 {hy+30} Q108 {hy+120} 92 {hy+170} Q70 {hy+110} 80 {hy+30} Q84 {hy-50} -16 {hy-66}Z" fill="{H_}" stroke="{OL}" stroke-width="4" stroke-linejoin="round"/><path d="M0 {hy-106} L0 {hy-68}" stroke="#2e2838" stroke-width="3"/>'
     return b+'</g>'
 
 def pine(x,base,h,col):
