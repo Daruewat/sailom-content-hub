@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* พื้นกลางคืน ภาพปกเป็นพระเอก สีเน้นสีเดียวคือเหลืองดาวเรืองแบบเดียวกับตัวหนังสือบนปก */
-:root{--bg:#0C0E11;--surface:#14171B;--soft:#1D2126;--ink:#F7F7F5;--muted:#A2A8AD;--line:#282D33;--ac:#FFC21A;--onac:#1A1200;--ch1:#A08FFF;--ch2:#FF8A55;--ch3:#4FD1C5;--ch4:#F58AB8;--ok:#4CC27D;--warn:#FFB454;--bad:#FF6B5E;--f:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,sans-serif;--d:'Kanit','IBM Plex Sans Thai',sans-serif;color-scheme:dark}
+:root{--bg:#0C0E11;--surface:#14171B;--soft:#1D2126;--ink:#F7F7F5;--muted:#A2A8AD;--line:#282D33;--ac:#FFC21A;--onac:#1A1200;--ch1:#A08FFF;--ch2:#FF8A55;--ch3:#4FD1C5;--ch4:#F58AB8;--ch5:#5FB0FF;--ok:#4CC27D;--warn:#FFB454;--bad:#FF6B5E;--f:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,sans-serif;--d:'Kanit','IBM Plex Sans Thai',sans-serif;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f);-webkit-text-size-adjust:100%}
 h1,h2,h3,h4{font-family:var(--d);font-weight:600;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -321,12 +321,15 @@ var CH={
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
   fish:{name:'ตกปลา',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
     steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
-    note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'}
+    note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'},
+  mc:{name:'JSL TV',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
+    steps:[['เลือกหัวข้อและเช็กกับเวอร์ชันล่าสุด','auto'],['เขียนบทและลิสต์อัดหน้าจอ','auto'],['อัดหน้าจอเกมตามลิสต์ ไม่ต้องพูด','me'],['ใส่เสียงโคลน ตัดต่อ ใส่ซับ ทำปก ตัด Shorts','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ตามเวลาที่ตั้ง','me']],
+    note:'ต้องใช้ภาพเกมจริง คอมทำคลิปให้เองทั้งหมดไม่ได้ อัดหน้าจอเสร็จแล้วบอก Claude ในแชทให้ตัดต่อ ลองคำสั่งในเกมจริงก่อนทุกครั้ง และสอนด้วยตัวเกมแท้'}
 };
 var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
 var NEXT={draft:['review','ทำคลิปเสร็จแล้ว ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
 /* คลิปเดียวลงได้หลายที่: plats = ที่จะลง, posted = {ที่: เวลาที่ลงแล้ว} (งานเก่ามี plat ที่เดียว) */
-var DEFP={tuppa:['YouTube Shorts','Facebook Reels','TikTok'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video','TikTok'],fish:['YouTube Shorts','Facebook Reels','TikTok']};
+var DEFP={tuppa:['YouTube Shorts','Facebook Reels','TikTok'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video','TikTok'],fish:['YouTube Shorts','Facebook Reels','TikTok'],mc:['YouTube คลิปยาว']};
 var PLF={'YouTube คลิปยาว':'ใช้ไฟล์แนวนอน','YouTube Shorts':'ใช้ไฟล์แนวตั้ง','Facebook Reels':'ใช้ไฟล์แนวตั้ง','Instagram Reels':'ใช้ไฟล์แนวตั้ง','TikTok':'ใช้ไฟล์แนวตั้ง','Shopee Video':'ใช้ไฟล์แนวตั้ง ปักตะกร้าในแอป Shopee'};
 function plOf(it){return Array.isArray(it.plats)&&it.plats.length?it.plats:it.plat?[it.plat]:[]}
 function isPosted(it,p){return !!(it.posted&&it.posted[p])||(it.stage==='posted'&&!it.posted)}
@@ -527,7 +530,7 @@ function gcalUrl(v){return 'https://calendar.google.com/calendar/render?action=T
 $('calBtn').onclick=function(){var at=$('fAt').value;if(!at){toast('ตั้งเวลาโพสต์ก่อน แล้วค่อยกดเตือนในปฏิทิน');return}
   var v=evOf(editing||'new',{at:at,ch:$('fCh').value,plats:selPl.slice(),title:$('fTitle').value,note:$('fCap').value||$('fNote').value});if(v)window.open(gcalUrl(v),'_blank','noopener')};
 /* เวลาเริ่มต้น (เดาไว้ก่อน ปรับได้ ควรดูสถิติจริงแล้วค่อยแก้) */
-var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30']};
+var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30'],mc:['17:00']};
 function localIso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 function autoSlots(){
   var taken={};Object.keys(items).forEach(function(k){var it=items[k];if(!it.kind&&it.at)taken[it.ch+'|'+it.at]=1});
@@ -806,6 +809,9 @@ function ideaPrompt(ch,topic){
   if(ch==='fish')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่องการ์ตูนแอนิเมชันสอนตกปลาภาษาไทยที่ให้ความรู้จริง เช่น วิธีตีเหยื่อปลอม วิธีเลือกเหยื่อ วิธีทำให้ปลากินเบ็ด ผู้ชมเป็นมือใหม่ถึงกลาง\n'+t+
     'คิดไอเดียคลิปสอน 3 เรื่อง ห้ามแต่งตัวเลขหรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าต้องระบุขนาดเหยื่อ สาย หรือน้ำหนัก ให้ใส่เป็น [ต้องตรวจ] ห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ประเด็นที่สอน 3-5 ข้อ, รายการข้อเท็จจริงที่ต้องให้คนตรวจก่อนทำ, ประโยคเปิดคลิป 1 ประโยค, ไอเดีย Shorts 2 คลิป, แคปชั่นพร้อมแฮชแท็ก 4 อัน, จุดที่ใส่ลิงก์พรานปลาได้)';
+  if(ch==='mc')return 'คุณเป็นผู้ช่วยวางคอนเทนต์ให้ช่อง JSL TV ที่สอนมายคราฟภาษาไทยแบบสั้น ทำตามได้ทันที ผู้ชมเป็นมือใหม่ทั้งมือถือและคอม ทุกเพศทุกวัย\n'+t+
+    'คิดไอเดียคลิปสอน 3 เรื่องที่คนน่าจะค้นหา ห้ามแต่งคำสั่ง ชื่อเมนู ชื่อมอด หรือเลขเวอร์ชันที่ไม่แน่ใจ ให้ใส่ [ต้องตรวจ] และห้ามแนะนำตัวเกมเถื่อน\n'+
+    'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: คนดูจะทำอะไรเป็น, ขั้นตอนสอน 3-6 ข้อ, รายการสิ่งที่ต้องลองในเกมก่อน, ลิสต์อัดหน้าจอ, ไอเดีย Shorts 1 คลิป)';
   return 'คุณเป็นผู้ช่วยทำคลิปสั้นนายหน้า Shopee ของช่อง "ห้องเล็กเป๊ะ" ที่ขายไอเดียของจัดระเบียบห้องเล็ก ราคาสินค้าไม่ถึง 299 บาท คลิปก่อน-หลังยาว 15 วินาที ผู้ทำคลิปถ่ายกับสินค้าจริงเอง\n'+t+
     'คิดไอเดียคลิป 3 เรื่อง ห้ามแต่งสเปก ราคา วัสดุ หรือคุณสมบัติของสินค้า ให้ใช้ [ชื่อสินค้า] เป็นช่องว่างให้ผู้ใช้เติมเอง และห้ามอ้างผลลัพธ์เกินจริง\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี title (ชื่อคลิป ไม่เกิน 60 ตัวอักษร) และ note (ข้อความหลายบรรทัด ประกอบด้วย: ฉากที่ต้องถ่ายก่อน 1 ฉากและหลัง 1 ฉาก, บทพูดสั้น 2-3 ประโยค, แคปชั่น 1-2 บรรทัดพร้อมแฮชแท็ก 4 อัน)';
@@ -831,7 +837,7 @@ $('gBtn').onclick=function(){
     ideas=out.concat(ideas);renderIdeas();$('gMsg').textContent=out.length?'':'ไม่ได้ไอเดียกลับมา ลองกดอีกครั้ง';
   }).catch(function(e){$('gMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
-function toggleAi(){var cc=CH[$('fCh').value],tp=!!(cc&&cc.story),hl=$('fCh').value==='hl';$('aiRow').hidden=!(sample&&(tp||hl));$('aiBtn').textContent=hl?'เขียนบทพูดและแคปชั่นด้วย AI':'เขียนสคริปต์เต็มด้วย AI';$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
+function toggleAi(){var cc=CH[$('fCh').value],tp=!!(cc&&cc.story),hl=$('fCh').value==='hl';$('aiRow').hidden=!(sample&&(tp||hl||$('fCh').value==='mc'));$('aiBtn').textContent=hl?'เขียนบทพูดและแคปชั่นด้วย AI':'เขียนสคริปต์เต็มด้วย AI';$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
 var DEFSTYLE='2D cartoon, soft dark moody palette, thick outlines, spooky but not gory, consistent character design';
 var scenes=[];
 function renderScenes(){
@@ -867,6 +873,7 @@ $('aiBtn').onclick=function(){
   var TALK='\nภาษา: เขียนเป็นภาษาพูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ห้ามใช้ภาษาเขียนหรือสำนวนแปล ประโยคสั้น อ่านออกเสียงแล้วไม่สะดุด ใช้คำเชื่อมแบบพูด เช่น ก็เลย พอดี อยู่ดีๆ ตอนนั้นคือ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค ใช้คำแทนตัวคำเดียวตลอดเรื่อง'+
     '\nตัวอย่าง: แบบแข็ง "ทั้งที่บ้านหลังนี้ ไม่มีใครอยู่มาสิบปีแล้ว" ให้เป็น "ทั้งที่บ้านหลังนี้ ไม่มีใครอยู่มาแล้วเกือบสิบปี" / แบบแข็ง "ผมหยุดมอง แล้วม่านก็ค่อยๆ ขยับ" ให้เป็น "ผมก็เลยหยุดมอง แล้วอยู่ดีๆ ม่านมันก็ขยับ" ห้ามลอกประโยคตัวอย่างไปใช้';
   var prompt=en?('Write a full narration script in English for an animated "What If" YouTube video of about 15-18 minutes (roughly 2,400-3,000 words), narrated in the second person. Open with a 20-second hook, then follow the consequences in escalating beats with a twist near the end. Original content, no copyrighted characters or brands, no real people, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
+  :chk==='mc'?('เขียนบทพูดเต็มสำหรับคลิปสอนมายคราฟภาษาไทยของช่อง JSL TV ความยาว 5-8 นาที เป็นภาพอัดหน้าจอเกมจริง ห้ามแต่งคำสั่ง ชื่อเมนู หรือเลขเวอร์ชันที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามแนะนำตัวเกมเถื่อน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยผลลัพธ์ที่คนดูจะได้ภายใน 10 วินาที แล้วแบ่งเป็นช่วง แต่ละช่วงขึ้นต้นด้วยบรรทัด [อัดหน้าจอ: ต้องอัดอะไร] ตามด้วยคำพูด'+TALK+'\nตอบเฉพาะบท')
   :chk==='fish'?('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนแอนิเมชันสอนตกปลาภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) ให้ความรู้ ภาษาเข้าใจง่าย ห้ามแต่งตัวเลข ขนาด ชื่อรุ่น หรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยฮุก 15 วินาที แบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนหรือแผนภาพสั้นๆ] ตามด้วยคำบรรยาย ปิดด้วยสรุปสิ่งที่ต้องจำ และท้ายสคริปต์ให้มีหัวข้อข้อเท็จจริงที่ต้องตรวจ'+TALK+'\nตอบเฉพาะสคริปต์')
   :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
