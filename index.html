@@ -257,7 +257,7 @@ body.locked .app,body.locked .fab{display:none}
     <h2 id="mTitle">เพิ่มงาน</h2>
     <img id="mCover" alt="ภาพปก" hidden>
     <div class="lock" id="lockBox" hidden><b id="lockT"></b><p id="lockP"></p><button class="btn sm" type="button" id="unlockBtn">ปลดล็อกเพื่อทำคลิปใหม่</button></div>
-    <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
+    <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><button class="btn" type="button" id="joinBtn" hidden></button><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
     <p class="hint" id="prevMsg" hidden></p>
     <label class="fld lkd" for="fCh">ช่อง<select id="fCh"></select></label>
     <label class="fld lkd" for="fTitle">ชื่อคลิป / เรื่อง<input id="fTitle" type="text" required maxlength="140"></label>
@@ -980,17 +980,30 @@ function contPrompt(it){var c=chain(it),x=CAST[it.ch]?'\n'+CAST[it.ch]:'';if(!c.
   return x+(en?'\n\nThis is a direct sequel. Scripts of the previous episodes:\n':'\n\nคลิปนี้เป็นตอนต่อ บทของตอนก่อนๆ คือ\n')+c.map(function(q){return '=== '+q.title+' ===\n'+script(q).slice(0,6000)}).join('\n')+
   (en?'\n=== end ===\nRules: open with one short line recalling the last episode, answer exactly what its ending promised, keep every name, fact and event consistent, do not repeat its lessons or scenes, match its tone. Length: about '+s.length+' characters of narration (this overrides any length above).':
   '\n=== จบบทเดิม ===\nกฎของตอนต่อ: เปิดด้วยประโยคสั้นๆ ทวนตอนก่อน 1 ประโยค แล้วตอบสิ่งที่ท้ายตอนก่อนทิ้งไว้ให้ตรง ชื่อ เหตุการณ์ และข้อมูลต้องไม่ขัดกับบทเดิม ห้ามเล่าหรือสอนเรื่องเดิมซ้ำ น้ำเสียงเหมือนเดิม ความยาวบทพูดราว '+s.length+' ตัวอักษร (ใช้ความยาวนี้แทนที่บอกไว้ข้างบน)')}
-function nextUi(){var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&nextOf(editing);
-  $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done');$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;
+/* รวมทุกตอนของเรื่องเดียวกันเป็นคลิปยาวแนวนอน: ตัดประโยคทวนตอนก่อนกับชวนดูตอนหน้า ใช้เสียงเดิมที่พากย์แล้ว */
+function serie(id){var it=items[id];if(!it||!it.proj||it.proj.join)return [];var ok=function(k){var x=items[k];return x&&!x.kind&&x.ch===it.ch&&x.proj&&!x.proj.join&&!x.proj.foot&&(x.clip||{}).state==='done'},m=/^(.*?)\s*(?:EP\.?|ตอนที่|ตอน)\s*\d+/i.exec(it.title||''),L=[];
+  var a=id,n=0;while(items[a].prev&&ok(items[a].prev)&&n++<20)a=items[a].prev;while(a&&ok(a)&&L.length<20){L.push(a);a=Object.keys(items).filter(function(k){return items[k].prev===a&&ok(k)})[0]}
+  if(L.length<2&&m){var p=m[1];L=Object.keys(items).filter(function(k){var q=/^(.*?)\s*(?:EP\.?|ตอนที่|ตอน)\s*(\d+)/i.exec(items[k].title||'');return ok(k)&&q&&q[1]===p}).sort(function(x,y){return +/(?:EP\.?|ตอนที่|ตอน)\s*(\d+)/i.exec(items[x].title)[1]-+/(?:EP\.?|ตอนที่|ตอน)\s*(\d+)/i.exec(items[y].title)[1]})}
+  return L.length>1?L:[]}
+function joinName(L){var t=items[L[0]].title;return t.replace(/\s*(?:EP\.?|ตอนที่|ตอน)\s*\d+.*$/i,'').trim()+' เต็มเรื่อง'}
+function joined(L){return Object.keys(items).filter(function(k){var p=items[k].proj;return p&&p.join&&p.join.join()===L.join()})[0]}
+function joinAll(id){var L=serie(id);if(!L.length)return;var ex=joined(L);if(ex){openModal(ex);return}var sc=[],T=joinName(L);
+  L.forEach(function(k,i){var S=items[k].proj.scenes.slice();if(i&&S.length>1&&/^(ตอน|คลิป)(ที่แล้ว|ก่อน)/.test(S[0].narration))S.shift();if(i<L.length-1&&S.length>1&&/(ตอน|คลิป)(หน้า|ต่อไป)/.test(S[S.length-1].narration))S.pop();
+    S.forEach(function(x,j){var o=Object.assign({},x);if(j===0||j===S.length-1&&i<L.length-1)delete o.title;sc.push(o)})});
+  sc[0].title=T.replace(/ เต็มเรื่อง$/,'').slice(0,30);var P=Object.assign({},items[L[0]].proj,{title:T,scenes:sc,join:L,thumb:0,cover:Object.assign({},items[L[0]].proj.cover,{tag:'เต็มเรื่อง'})});delete P.pv;
+  var cap='รวมทุกตอนของ '+T.replace(/ เต็มเรื่อง$/,'')+' ดูรวดเดียวจบ\n\nภาพและเสียงสร้างด้วย AI\n'+((items[L[0]].cap||'').match(/#[^\s#]+/g)||[]).join(' '),ni=newId('i');
+  save(ni,{ch:items[id].ch,plat:'YouTube คลิปยาว',plats:['YouTube คลิปยาว'],title:T,cap:cap,note:'รวมจาก:\n'+L.map(function(k){return items[k].title}).join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc.map(function(x){return {narration:x.narration,image:'',sec:0}}),style:items[id].style||'',proj:P,clip:{state:'queued',t:Date.now()},created:Date.now()});openModal(ni);toast('สั่งรวม '+L.length+' ตอนแล้ว คอมจะทำให้')}
+function nextUi(){var js=editing?serie(editing):[];$('joinBtn').hidden=!js.length;$('joinBtn').textContent=js.length&&joined(js)?'เปิดคลิปยาว':'รวม '+js.length+' ตอนเป็นคลิปยาว';var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&nextOf(editing);
+  $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&!(it.proj&&it.proj.join));$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;
   $('prevMsg').hidden=!p;$('prevMsg').textContent=p?'ต่อจาก: '+p.title+' กด "เขียนสคริปต์เต็มด้วย AI" แล้ว AI จะอ่านบทตอนก่อนให้เอง':''}
-$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=nextOf(editing);if(nx){openModal(nx);return}
+$('joinBtn').onclick=function(){joinAll(editing)};$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=nextOf(editing);if(nx){openModal(nx);return}
   var L=script(it).split('\n').filter(Boolean),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),en=CH[it.ch].lang==='en',o={ch:it.ch,plat:plOf(it)[0],plats:plOf(it).slice(),title:nextTitle(it.title),note:(en?'Sequel to: ':'ต่อจาก: ')+it.title+'\n'+(en?'The last episode ended with: ':'ท้ายตอนก่อนทิ้งไว้ว่า: ')+L.slice(-2).join(' '),link:'',stage:'draft',ready:false,at:'',prev:editing,created:Date.now()};
   if(it.style)o.style=it.style;save(id,o);openModal(id);toast('สร้างตอนต่อแล้ว ตั้งชื่อเรื่อง แล้วกดเขียนสคริปต์ด้วย AI')};
 /* ปุ่มเดียวจบ: AI อ่านตอนล่าสุด เขียนบท ตรวจบท เลือกภาพ แล้วส่งเข้าคิวให้คอมเอง */
 var MK={tuppa:'ใช้ได้เฉพาะภาพที่มี เรื่องจึงต้องเกิดในที่พวกนี้: เจ๋งขับรถเก๋งแดงคนเดียวตอนกลางคืนบนถนนป่า, มองผ่านกระจกหน้ารถ, กระจกมองหลัง (มีพวงมาลัยดอกมะลิแขวน), ศาลใต้ต้นไม้ใหญ่ริมทาง, ลงมายืนริมทางข้างรถ, โทรคุยกับไอ้บอยเพื่อนสนิท, ผีผู้หญิงชุดขาวห่มสไบ ห้ามมีสถานที่หรือสิ่งของสำคัญอื่น เช่น โรงเรียน โรงพยาบาล หรือในบ้าน\nเป็นเรื่องแต่ง ไม่ใช้คนหรือสถานที่จริง ไม่มีเลือดหรือความรุนแรง ความเชื่อไทยต้องถูกต้อง ขับรถชิดซ้าย เหตุและผลในเรื่องต้องต่อกัน และจบด้วยปริศนาที่ยังไม่เฉลย',
   fish:'ใช้ได้เฉพาะภาพที่มี เรื่องจึงต้องเป็นการตกปลาชะโดด้วยกบยาง และพูดถึงสิ่งที่มีภาพเท่านั้น: เจ๋งพูดริมน้ำ, อุ้มชะโดที่ตกได้, ใต้น้ำ (ปลากัดพลาด งับโดนแค่ขากบ กบหลุดจากปาก ปลาตามมากัดซ้ำ ปลาคาบกบดำลง ลากกบผ่านกอหญ้า กัดติดเต็มๆ ฝูงลูกชะโดกับพ่อแม่ พ่อแม่ไล่ปลาอื่น), กบยางใกล้ๆ (กดให้ยุบ ตัดขา ง้างตะขอ)\nให้ความรู้จริง ใส่เฉพาะสิ่งที่นักตกปลารู้กันทั่วไปและมั่นใจ ไม่มั่นใจให้ตัดทิ้ง ห้ามแต่งตัวเลข ห้ามบอกว่าได้ปลาแน่นอน เปิดด้วยปัญหาที่คนตกปลาเจอ และท้ายคลิปทิ้งคำถามไปคลิปหน้า'};
 var mkBusy='',mkMsg={};
-function epsOf(k){return Object.keys(items).filter(function(i){var x=items[i],s=(x.clip||{}).state;return x.ch===k&&!x.kind&&x.proj&&x.proj.scenes&&x.proj.scenes.length&&(s==='done'||s==='working'||s==='queued')}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)||(items[a].at||'9').localeCompare(items[b].at||'9')||a.localeCompare(b)})}
+function epsOf(k){return Object.keys(items).filter(function(i){var x=items[i],s=(x.clip||{}).state;return x.ch===k&&!x.kind&&x.proj&&!x.proj.join&&x.proj.scenes&&x.proj.scenes.length&&(s==='done'||s==='working'||s==='queued')}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)||(items[a].at||'9').localeCompare(items[b].at||'9')||a.localeCompare(b)})}
 function epPrompt(k,topic,E){
   return 'คุณเขียนบทคลิปการ์ตูนแนวตั้งของช่อง "'+CH[k].name+'"\n'+CAST[k]+'\n'+MK[k]+'\n'+
   (E.length?'\nบทตอนก่อนๆ เรียงจากเก่าไปใหม่:\n'+E.slice(-3).map(function(i){return '=== '+items[i].title+' ===\n'+script(items[i]).slice(0,3000)}).join('\n')+'\n=== จบบทเดิม ===\nห้ามเล่าหรือสอนซ้ำของเดิม\n':'')+

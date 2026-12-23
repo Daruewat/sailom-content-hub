@@ -4,7 +4,7 @@ import base64,glob,hashlib,html,json,os,re,secrets,threading,time,urllib.error,u
 G=os.environ.get('YT_AUTH','https://accounts.google.com/o/oauth2/v2/auth');TK=os.environ.get('YT_TOKEN','https://oauth2.googleapis.com/token');API=os.environ.get('YT_API','https://www.googleapis.com')
 SCOPE='https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly'
 OWN={'tuppa':'UCNwt0Iz8T5Djkh2k2UHpf_w'}                      # ช่องที่รู้ตัวแล้ว ต้องตรง ID เท่านั้น
-CAN=('tuppa','fish');PL='YouTube Shorts';AHEAD=48*3600;STEP=float(os.environ.get('YT_STEP',120))
+CAN=('tuppa','fish');PL='YouTube Shorts';LONG='YouTube คลิปยาว';AHEAD=48*3600;STEP=float(os.environ.get('YT_STEP',120))
 C={};A={};ST={};STOP=threading.Event();LK=threading.RLock();H=None
 class Lost(Exception): pass
 F_=lambda:H.J('cache','yt.bin')
@@ -84,6 +84,9 @@ def arrive(q):
         if used or c['id']!=OWN.get(k,c['id']) or (k not in OWN and (c['id'] in OWN.values() or H.CHN[k] not in t)): return f'เลือกผิดช่อง ได้ "{t}" แต่ต้องเป็น "{H.CHN[k]}" กดเชื่อมใหม่แล้วเลือกช่องให้ตรง'
         C.setdefault('ch',{})[k]={'rt':j['refresh_token'],'cid':c['id'],'title':t,'up':c['contentDetails']['relatedPlaylists']['uploads']};store();A.pop(k,None);H.say('เชื่อม YouTube แล้ว',t);return 'เชื่อมแล้ว: '+t
 # ---------- ส่งคลิป ----------
+def spot(it):
+    """งานนี้ลงแบบไหน: Shorts ใช้ไฟล์แนวตั้ง คลิปยาวใช้แนวนอน"""
+    p=it.get('plats') or [];return PL if PL in p else LONG if LONG in p else None
 def ts(at): return time.mktime(time.strptime(at[:16],'%Y-%m-%dT%H:%M'))
 def clean(t,n): return re.sub(r'[<>]','',str(t or '')).strip()[:n]
 def body(it):
@@ -110,7 +113,7 @@ def setyt(i,**k):
     """อ่านสดก่อนเขียน เจ้าของอาจแก้งานในเว็บระหว่างส่ง"""
     with H.LK: it=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];y={**(it.get('yt') or {}),**k};H.patch(i,{'yt':y});return it
 def send(i,it):
-    k=it['ch'];o=H.home(i);v=glob.glob(glob.escape(o)+'/* แนวตั้ง.mp4') if o else []
+    k=it['ch'];o=H.home(i);v=glob.glob(glob.escape(o)+f'/* แนว{"นอน" if spot(it)==LONG else "ตั้ง"}.mp4') if o else []
     if not v: setyt(i,state='error',msg='ไม่พบไฟล์คลิปในคอม',at=it['at'],t=int(time.time()));return
     tok=token(k);x=already(k,tok,it['title'])
     if not x:
@@ -126,16 +129,16 @@ def follow(i,it):
     if not L: setyt(i,state='error',msg='คลิปถูกลบจาก YouTube');return
     s=L[0]['status']
     if y.get('thumb') is False and L[0].get('processingDetails',{}).get('processingStatus')=='succeeded':
-        o=H.home(i);p=glob.glob(glob.escape(o)+'/*ปกแนวตั้ง.jpg') if o else []
+        o=H.home(i);p=glob.glob(glob.escape(o)+f'/*ปกแนว{"นอน" if spot(it)==LONG else "ตั้ง"}.jpg') if o else []
         try: p and urllib.request.urlopen(urllib.request.Request(f'{API}/upload/youtube/v3/thumbnails/set?videoId='+y['id'],open(p[0],'rb').read(),{'Authorization':'Bearer '+tok,'Content-Type':'image/jpeg'}),timeout=60).read();r=True
         except urllib.error.HTTPError as e: r='ไม่ได้';H.say('ใส่ปกใน YouTube ไม่ได้ ใช้ภาพจากคลิปแทน',e.code,why(e))
         setyt(i,thumb=r)
     if s.get('privacyStatus')=='public':
         with H.LK:                                                # Facebook อาจติ๊กพร้อมกัน
-            c=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];ps={**(c.get('posted') or {})};ps.setdefault(PL,int(time.time()*1000));f={'posted':ps,'yt':{**c['yt'],'state':'public','msg':''}}
-            if all(p in ps for p in c.get('plats') or [PL]): f.update(stage='posted',postedAt=int(time.time()*1000))
+            c=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];ps={**(c.get('posted') or {})};ps.setdefault(spot(c) or PL,int(time.time()*1000));f={'posted':ps,'yt':{**c['yt'],'state':'public','msg':''}}
+            if all(p in ps for p in c.get('plats') or []): f.update(stage='posted',postedAt=int(time.time()*1000))
             H.patch(i,f)
-        H.say('เผยแพร่ใน YouTube แล้ว',it['title']);H.watch.tell(f'ลง YouTube แล้ว: {it["title"]}\nhttps://youtube.com/shorts/{y["id"]}')
+        H.say('เผยแพร่ใน YouTube แล้ว',it['title']);H.watch.tell(f'ลง YouTube แล้ว: {it["title"]}\nhttps://youtu.be/{y["id"]}')
     elif s.get('publishAt'):                                     # เจ้าของอาจเลื่อนเวลาใน YouTube Studio เอง
         a=time.strftime('%Y-%m-%dT%H:%M',time.localtime(__import__('calendar').timegm(time.strptime(s['publishAt'][:19],'%Y-%m-%dT%H:%M:%S'))))
         if a!=y.get('at'): setyt(i,at=a)
@@ -145,11 +148,11 @@ def tick(now=None):
     r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'stage'},'op':'EQUAL','value':H.enc('sched')}},'limit':60}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
         k=it.get('ch');y=it.get('yt') or {}
-        if k not in on() or PL not in(it.get('plats') or []) or it.get('kind'): continue
+        if k not in on() or not spot(it) or it.get('kind'): continue
         try:
             if y.get('id'):
                 if y.get('state')!='public' and (y.get('thumb') is False or now>ts(y['at'])-60 or int(now)%1800<STEP): follow(i,it)
-            elif it.get('at') and (it.get('clip') or {}).get('state')=='done' and not (it.get('posted') or {}).get(PL) and 900<ts(it['at'])-now<AHEAD and (y.get('state') not in('error','up') or now-y.get('t',0)>3600): send(i,it)
+            elif it.get('at') and (it.get('clip') or {}).get('state')=='done' and not (it.get('posted') or {}).get(spot(it)) and 900<ts(it['at'])-now<AHEAD and (y.get('state') not in('error','up') or now-y.get('t',0)>3600): send(i,it)
         except Lost: H.say('สิทธิ์ YouTube หมดอายุ เชื่อมใหม่ที่',f'http://127.0.0.1:{H.PORT}/youtube');H.watch.tell('สิทธิ์ YouTube หมดอายุ เปิดหน้าเชื่อมบนคอมแล้วกดเชื่อมใหม่');H.beat(force=True)
 LK_='yt-link'
 def relay():
