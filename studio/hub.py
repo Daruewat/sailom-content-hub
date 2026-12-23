@@ -187,8 +187,8 @@ def busy_elsewhere():
     except Exception: return False
 def tags(): return glob.glob(J('clips','*','.item'))+glob.glob(J('clips','*','*','.item'))
 def home(i):
-    for t in tags():
-        if open(t).read()==i: return os.path.dirname(t)
+    t=[t for t in tags() if open(t).read()==i]        # เปลี่ยนชื่อแล้วทำใหม่จะมีสองโฟลเดอร์ ใช้อันล่าสุด
+    if t: return os.path.dirname(max(t,key=os.path.getmtime))
 def rel(o): return os.path.relpath(o,J('clips')).replace(os.sep,'/')
 def migrate():
     """ย้ายคลิปที่ยังไม่แยกช่องเข้าโฟลเดอร์ของช่อง"""

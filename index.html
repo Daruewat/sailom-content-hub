@@ -742,8 +742,8 @@ function specPrompt(ch,S){S=S||scenes;ch=ch||$('fCh').value;var list=S.map(funct
   'f_under=ใต้น้ำ ใส่ "fish" "act" และ "bait": roam=ปลาว่ายหากินเป็นฝูง, hide=ปลาหลบข้างขอนไม้กอหญ้า, gulp=ปลาขึ้นมาฮุบอากาศ (เฉพาะ chon chado krai duk), look=ปลาเข้ามาดูเหยื่อแล้วถอย, nibble=ปลาตอดเหยื่อเบาๆ ทุ่นกระตุก, bite=ปลากินเหยื่อจนทุ่นจมแล้วตวัดติด, chase=ปลาไล่งับเหยื่อปลอมที่กำลังลาก\n'+
   'f_bait=เหยื่อใกล้ๆ บนโต๊ะ ใส่ "bait" หรือ "bait":"box" คือกล่องรวมเหยื่อทุกแบบ\n'+
   'f_cast=เจ๋งหันหลังตกปลา ใส่ "act": cast=เหวี่ยงเบ็ดออกไป, wait=ถือคันรอปลากิน, fight=ปลาติดแล้วกำลังสู้ คันโค้ง และใส่ "bait"\n'+
-  'ค่าที่ใช้ได้ fish: '+kv(FF)+' | bait: '+kv(FBT)+' | place: '+kv(FP)+'\nใส่ "place" ให้เหมือนกันทั้งคลิป และใช้ปลากับเหยื่อให้ตรงกับบท เหยื่อสด baitfish shrimp earthworm bread ใช้ทุ่น (look nibble bite) เหยื่อปลอมใช้การลาก (chase) frog jump takhong popper เป็นเหยื่อผิวน้ำ ปลาพุ่งขึ้นมางับน้ำแตก\n'+NEED+
-  'f_cut=ชะโดกับกบยางเท่านั้น ผ่าน้ำเห็นใต้น้ำ ต้องใส่ "act": miss=ชะโดกัดน้ำแตกแล้วกบหลุด, graze=ปลางับโดนแค่ใบพัดท้ายกบ, pop=ตวัดเร็วกบหลุดจากปาก, follow=ปลาตามกบมากัดซ้ำ, weight=ปลาคาบกบดำลงน้ำแล้วค่อยตวัด, swim=ลากกบผ่านกอหญ้า ไม่มีปลา, hook=ปลากัดเต็มๆ แล้วตวัดติด, fry=ฝูงลูกชะโดตัวแดงมีพ่อแม่เฝ้าอยู่ข้างล่าง, guard=พ่อแม่พุ่งไล่ปลาตัวอื่นที่เข้าใกล้ลูก, orphan=พ่อแม่ถูกตกขึ้นไป ปลาอื่นเข้ามากินลูก\n'+
+  'ค่าที่ใช้ได้ fish: '+kv(FF)+' | bait: '+kv(FBT)+' | place: '+kv(FP)+'\nใส่ "place" ให้เหมือนกันทั้งคลิป และใช้ปลากับเหยื่อให้ตรงกับบท เหยื่อสด baitfish shrimp earthworm bread ใช้ทุ่น (look nibble bite) เหยื่อปลอมใช้การลาก (chase) frog jump takhong popper เป็นเหยื่อผิวน้ำ ปลาพุ่งขึ้นมางับดังตู้ม ห้ามใช้คำว่า น้ำ+แตก เพราะไม่สุภาพ ให้ใช้ ดังตู้ม หรือ น้ำกระจาย แทน\n'+NEED+
+  'f_cut=ชะโดกับกบยางเท่านั้น ผ่าน้ำเห็นใต้น้ำ ต้องใส่ "act": miss=ชะโดกัดดังตู้มแล้วกบหลุด, graze=ปลางับโดนแค่ใบพัดท้ายกบ, pop=ตวัดเร็วกบหลุดจากปาก, follow=ปลาตามกบมากัดซ้ำ, weight=ปลาคาบกบดำลงน้ำแล้วค่อยตวัด, swim=ลากกบผ่านกอหญ้า ไม่มีปลา, hook=ปลากัดเต็มๆ แล้วตวัดติด, fry=ฝูงลูกชะโดตัวแดงมีพ่อแม่เฝ้าอยู่ข้างล่าง, guard=พ่อแม่พุ่งไล่ปลาตัวอื่นที่เข้าใกล้ลูก, orphan=พ่อแม่ถูกตกขึ้นไป ปลาอื่นเข้ามากินลูก\n'+
   'f_lure=กบยางใกล้ๆ บนโต๊ะ ต้องใส่ "act": squish=กดตัวกบให้ยุบเห็นตะขอ, blade=เปลี่ยนใบพัดใหญ่เป็นใบเล็ก, bend=คีมง้างตะขอ\n'+
   'ฉากที่เป็นหัวข้อสำคัญ ใส่ "card":"ข้อความสั้นไม่เกิน 24 ตัวอักษร" ได้ ไม่ต้องใส่ทุกฉาก และอย่าใช้ภาพเดิมซ้ำติดกัน\nภาพปก: ใส่ "cover":["บรรทัด 1","บรรทัด 2"] ในฉากเดียว บรรทัดละไม่เกิน 10 ตัวอักษร ชวนให้อยากรู้ ไม่เกินจริง\n'+
   'ตอบเป็น JSON array เท่านั้น ยาว '+S.length+' รายการตรงตามลำดับ เช่น {"shot":"f_cut","act":"fry"}';
@@ -877,7 +877,7 @@ var sample=null,ideas=[],busy=false;
 function aiErr(e){var c=e&&e.code;return c==='rate_limited'?'ใช้โควตาฟรีหมดชั่วคราว รอสักครู่หรือลองใหม่พรุ่งนี้':c==='bad_key'?'คีย์ใช้ไม่ได้ ตรวจในช่องตั้งค่า AI':c==='busy'?'Google ยุ่งอยู่ทุกรุ่น รอ 1-2 นาทีแล้วกดใหม่':'สร้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
 function parseJson(t){
   var x=String(t).replace(/```json|```/g,'');var i=x.search(/[\[{]/),j=Math.max(x.lastIndexOf(']'),x.lastIndexOf('}'));
-  if(i<0||j<i)throw {code:'parse'};return JSON.parse(x.slice(i,j+1));
+  if(i<0||j<i)throw {code:'parse'};return JSON.parse(polite(x.slice(i,j+1)));
 }
 var GK='hub.gkey',GM='hub.gmodel';
 /* คีย์ AI อยู่ในฐานข้อมูลของบัญชีเจ้าของ (อ่านได้เฉพาะเจ้าของ) ล็อกอินเครื่องไหนก็ใช้ได้ ไม่ปนกับรายการงาน ไม่ส่งไปที่คอม */
@@ -1036,6 +1036,8 @@ function arcLen(id){var n=0;while(id&&items[id]&&n<20){n++;if(items[id].prev&&!i
 function arcOf(E,topic){var l=E[E.length-1];return !l||isLast(l)?'new':!topic&&arcLen(l)>=ARC-1?'end':''}
 function rule(k,arc){var a=k==='fish'?' และท้ายคลิปทิ้งคำถามไปคลิปหน้า':' และจบด้วยปริศนาที่ยังไม่เฉลย';return arc==='end'?MK[k].replace(a,'')+'\nตอนนี้เป็นตอนจบของเรื่อง ต้องตอบทุกอย่างที่ค้างจากตอนก่อนและปิดเรื่องให้จบ ห้ามทิ้งเรื่องค้าง ห้ามพูดถึงตอนหน้าหรือคลิปหน้า':MK[k]}
 /* เรื่องที่เล่าไปแล้วทั้งหมดของช่อง รวมปลาและเหยื่อที่ใช้ ให้ AI เลือกของใหม่ */
+/* คำที่เจ้าของช่องไม่ใช้ เพราะฟังไม่สุภาพ */
+function polite(t){return t.replace(/น้ำแตก(กระจาย)?/g,'น้ำกระจาย')}
 function told(k){var L=epsOf(k),u={};if(!L.length)return '';var o=L.slice(-25).map(function(i){var x=items[i],S=x.proj.scenes,f={};S.forEach(function(q){if(q.shot==='f_cut'||q.shot==='f_lure'){f['ชะโด']=1;f['กบยาง']=1}if(FF[q.fish])f[FF[q.fish]]=1;if(own(FBT,q.bait))f[FBT[q.bait].split(' ')[0]]=1});Object.keys(f).forEach(function(z){u[z]=1});return '- '+x.title+(k==='fish'&&Object.keys(f).length?' ['+Object.keys(f).join(' ')+']':'')+': '+S.slice(0,3).map(function(q){return q.narration}).join(' ').slice(0,130)});
   var free=k==='fish'?Object.keys(FF).map(function(z){return FF[z]}).concat(Object.keys(FBT).map(function(z){return FBT[z]})).filter(function(z){return !u[z.split(' ')[0]]&&!u[z.replace('ปลา','')]&&!Object.keys(FRARE).some(function(q){return FF[q]===z||FBT[q]===z})}):[];
   return '\nเรื่องที่ช่องนี้เล่าไปแล้ว ห้ามสอนหรือเล่าเนื้อหาซ้ำ:\n'+o.join('\n')+'\n'+(free.length?'ถ้าขึ้นเรื่องใหม่ ให้เลือกปลาหรือเหยื่อที่ยังไม่เคยใช้ก่อน: '+free.join(', ')+'\n':'')}
