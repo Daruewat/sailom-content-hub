@@ -1,5 +1,5 @@
 """ฉากช่อง ปลากินยัง: ผิวน้ำผ่าครึ่งเห็นใต้น้ำ กบยาง ปลาชะโด และเจ๋งชุดตกปลา (who='angler')
-f_cut  act: miss graze pop follow weight swim hook fry   f_lure act: squish trim bend   f_host   f_catch
+f_cut  act: miss graze pop follow weight swim hook fry guard orphan   f_lure act: squish trim bend   f_host   f_catch
 ข้อมูลที่ภาพต้องถูก: กบยางลอยน้ำ ขาอยู่ท้าย ตะขอคู่แนบสองข้างปลายชี้ขึ้น สายผูกที่จมูก  ชะโดโตเต็มวัยมีแถบดำยาวข้างตัว ลูกปลาตัวแดง"""
 import math,random
 import numpy as np,cv2
@@ -31,10 +31,16 @@ def chado(op):
     else: o+=f'<path d="M356 6 Q300 10 246 26" fill="none" stroke="{K}" stroke-width="8" stroke-linecap="round"/>'
     o+=f'<path d="M120 -88 Q84 0 116 92" fill="none" stroke="{K}" stroke-width="7" opacity=".6"/><path d="M96 30 Q24 28 10 68 Q46 88 98 64Z" fill="#7f9068" {st} stroke-width="7"/>'
     return o+f'<circle cx="{206 if op else 226}" cy="{-60 if op else -44}" r="22" fill="#ffd23a" stroke="{K}" stroke-width="7"/><circle cx="{211 if op else 231}" cy="{-60 if op else -44}" r="10" fill="{K}"/><circle cx="{215 if op else 235}" cy="{-65 if op else -49}" r="4" fill="#fff"/>'
+def other():
+    """ปลาทั่วไปที่เข้ามากินลูกปลา หัวหันขวา ยาวราว 520 หน่วย"""
+    st=f'stroke="{K}" stroke-linejoin="round"'
+    return (f'<path d="M-200 -10 Q-290 -96 -316 -70 Q-290 0 -320 74 Q-290 92 -200 18Z" fill="#7c8f97" {st} stroke-width="9"/><path d="M-120 -96 Q-10 -178 120 -96 L110 -70 L-110 -70Z" fill="#6d8089" {st} stroke-width="9"/><path d="M-70 96 Q-20 150 50 100Z" fill="#7c8f97" {st} stroke-width="9"/>'
+      f'<path d="M244 4 Q190 -110 20 -116 Q-140 -100 -214 -22 L-214 24 Q-140 104 20 112 Q190 104 244 4Z" fill="#aebdc3" {st} stroke-width="11"/><path d="M-200 10 Q0 40 236 14 Q180 96 20 104 Q-130 98 -200 10Z" fill="#e8eef0"/><path d="M118 -92 Q86 0 118 90" fill="none" stroke="{K}" stroke-width="7" opacity=".6"/>'
+      +''.join(f'<path d="M{x} {y} q14 12 0 24" fill="none" stroke="{K}" stroke-width="4" opacity=".28"/>' for x in range(-150,90,44) for y in(-62,-24,14))+f'<path d="M240 14 Q212 30 186 26" fill="none" stroke="{K}" stroke-width="7" stroke-linecap="round"/><circle cx="170" cy="-26" r="23" fill="#fff" stroke="{K}" stroke-width="7"/><circle cx="177" cy="-24" r="11" fill="{K}"/><path d="M142 -58 L196 -44" stroke="{K}" stroke-width="9" stroke-linecap="round"/>')
 class Chado:
-    def __init__(s,k):
+    def __init__(s,k,art=None):
         s.k=k;s.w,s.h=int(1080*k),int(420*k);g=lambda q:M.raster(G+f'<g transform="translate({540*k},{210*k}) scale({k})">{q}</g>',s.w,s.h);s.im=[]
-        for op in(0,1): a=g(chado(op));al=a[...,3:4].astype(np.uint16);s.im.append(np.dstack([(a[...,:3]*al//255).astype(np.uint8),a[...,3]]))
+        for op in(0,1): a=g(art() if art else chado(op));al=a[...,3:4].astype(np.uint16);s.im.append(np.dstack([(a[...,:3]*al//255).astype(np.uint8),a[...,3]]))
         s.gx,s.gy=np.meshgrid(np.arange(s.w,dtype=np.float32),np.arange(s.h,dtype=np.float32));u=np.clip((760*k-s.gx)/(740*k),0,1);s.amp=(u**1.7*46*k).astype(np.float32);s.ph=(s.gx/(560*k)*TAU).astype(np.float32)
     def draw(s,F,x,y,rot=0.,op=0,ph=0.,wag=1.,flip=False,o=1.,sc=1.):
         """x,y = กลางตัว  ph = จังหวะหาง"""
@@ -107,13 +113,13 @@ def s_cut(w,sc,dur):
     bed=S_(bed,W,H);weeds=[(x,S_(reeds(200,700,h,r,6,('#2f7d5a','#3c9464','#22664c')),400,720)) for x,h in(((W*.06,430),(W*.93,380),(W*.7,210)) if w else ((60,560),(W-50,480),(W*.7,240)))]
     tuft=S_(reeds(300,560,250,r,10)+reeds(300,560,170,r,8),600,600);pads=S_(''.join(f'<ellipse cx="{x}" cy="{y}" rx="{q}" ry="{q*.2:.0f}" fill="#4faa4a" stroke="#235a2c" stroke-width="5"/><path d="M{x} {y} l{q*.8:.0f} {-q*.12:.0f}" stroke="#235a2c" stroke-width="4"/>' for x,y,q in((90,60,80),(230,76,64),(340,58,56))),420,110)
     fr=S_(f'<g transform="translate({300*fk},{160*fk}) scale({fk})">{frog()}</g>',int(480*fk),int(300*fk));A=(300*fk,160*fk)
-    fsh=None if act in('swim','fry') else Chado(ck);par=Chado(ck*(1.0 if w else .95)) if act=='fry' else None
+    brood=act in('fry','guard','orphan');fsh=None if act=='swim' or brood else Chado(ck);par=Chado(ck*(1.0 if w else .95)) if brood else None;bad=Chado(ck*.62,other) if act in('guard','orphan') else None
     hd=290*ck;F0=dict(x=W*(.52 if w else .56),y=wy-14*fk)
     hit={'miss':sc.get('lead',0)*.55,'graze':dur*.30,'pop':dur*.30,'follow':dur*.66,'weight':dur*.22,'hook':sc.get('lead',0)*.5}.get(act)
     yank={'miss':dur*.62,'pop':dur*.46,'weight':dur*.80,'hook':dur*.76}.get(act)
     dr=Drops(F0['x']-40*fk,wy,1.25,hit,3,120) if hit is not None and act!='graze' else None;dr2=Drops(F0['x'],wy,.9,yank,7,60) if yank else None
     rs=[]
-    if act=='fry':
+    if brood:
         q=random.Random(9);rs=[(q.gauss(0,1),q.gauss(0,1),q.uniform(.8,1.25),q.random()*6) for _ in range(46)]
         fry=S_(f'<g transform="translate(60,24)"><path d="M-26 0 L-46 -13 L-42 0 L-46 13Z" fill="#d8401f"/><ellipse rx="32" ry="10" fill="#ff5a2a" stroke="#7a1c0c" stroke-width="3"/><path d="M-26 -3 H20" stroke="#5a140a" stroke-width="3"/><circle cx="21" cy="-2" r="4" fill="{K}"/></g>',110,48)
     bub=S_('<circle cx="16" cy="16" r="11" fill="#eafff8" opacity=".5" stroke="#fff" stroke-width="3"/>',32,32);ring=S_('<ellipse cx="200" cy="30" rx="180" ry="20" fill="none" stroke="#fff" stroke-width="6"/>',400,60)
@@ -128,7 +134,7 @@ def s_cut(w,sc,dur):
         lurk=lambda t:head(x0+(-60 if w else 210)+18*math.sin(t*1.1),wy+(330 if w else 390)+10*math.sin(t*1.7),-8,0,.5)
         mix=lambda a,b,u:tuple(p+(q-p)*u for p,q in zip(a[:3],b[:3]))+(b[3] if u>.35 else a[3],max(a[4],b[4]))
         if act=='swim': u=t/dur;fx=x0-W*.26+W*.46*u;ten=.5;fr_=-5*math.sin(t*TAU*1.1);fx+=10*math.sin(t*TAU*1.1);return (fx,fy,fr_,1),None,ten
-        if act=='fry': return None,None,0
+        if brood: return None,None,0
         L=lurk(t)
         if act=='follow':
             u=t/dur;fx=x0-W*.16+W*.26*u+10*math.sin(t*TAU*1.1);sx=fx-x0
@@ -161,11 +167,25 @@ def s_cut(w,sc,dur):
         put(F,bed)
         for i in range(9): u=(t*.16+i*.137)%1;put(F,bub,T(16,16,(W*(.08+.11*i))%W+14*math.sin(u*9+i),fl-u*(fl-wy-20),0,.5+.07*i),.8*min(1,(1-u)*6))
         fg,ps,ten=pos(t);ph=t*TAU*(1.5+(ps[4] if ps else 0)*.9)
-        if act=='fry':
-            X,Y=W*.52+W*.05*math.sin(t*.5),wy+(120 if w else 170)
-            px=W*(.30 if w else .36)+W*.10*math.sin(t*.45);par.draw(F,px,wy+(400 if w else 390)+10*math.sin(t*1.3),-3,0,t*TAU*1.1,.7)
-            par.draw(F,W*(.74 if w else .70)-W*.05*math.sin(t*.4),wy+(300 if w else 800)+8*math.sin(t*1.1+1),3,0,t*TAU*1.+2,.6,True,1.,.86)
-            for a,b,q,p in rs: put(F,fry,T(60,24,X+a*(W*.13)+16*math.sin(t*2+p)-60,Y+b*46+9*math.sin(t*2.6+p*2)-24,8*math.sin(t*6+p),q))
+        if brood:
+            X,Y=W*.52+W*.05*math.sin(t*.5),wy+(120 if w else 170);scat=0.;keep=len(rs);y1,y2=wy+(400 if w else 390),wy+(300 if w else 800)
+            if act=='fry':
+                px=W*(.30 if w else .36)+W*.10*math.sin(t*.45);par.draw(F,px,y1+10*math.sin(t*1.3),-3,0,t*TAU*1.1,.7)
+                par.draw(F,W*(.74 if w else .70)-W*.05*math.sin(t*.4),y2+8*math.sin(t*1.1+1),3,0,t*TAU*1.+2,.6,True,1.,.86)
+            elif act=='guard':                                                # ตัวแปลกหน้าเข้ามา พ่อแม่พุ่งไล่
+                a,b=dur*.30,dur*.42;ap=ease(t/a);ch=ease((t-a)/(b-a));fw=max(0,t-b);bx=W*1.18-W*(.38 if w else .36)*ap+W*1.1*ease(fw/.9);by=y1-(150 if w else 60)+8*math.sin(t*3)
+                px=W*(.26 if w else .30)+W*(.24 if w else .16)*ch*(1-ease((t-b-1.1)/1.6))+10*math.sin(t*.8)
+                par.draw(F,W*(.84 if w else .66)-W*.04*math.sin(t*.4),y2+(175 if w else 0)+8*math.sin(t*1.1+1),3,0,t*TAU+2,.6,True,1.,.80)
+                bad.draw(F,bx,by,4*math.sin(t*2),0,t*TAU*(1.4 if fw==0 else 4),.7 if fw==0 else 1.6,flip=fw==0)
+                par.draw(F,px,y1+(-90 if w else -20)*ch*(1-ease((t-b-1.1)/1.6))+8*math.sin(t*1.3),-10*ch*(1-ease((t-b-1.)/1.2)),1 if a+.1<t<b+.8 else 0,t*TAU*(1.1 if ch in(0.,1.) else 3.2),.7+1.1*(0<ch<1))
+            else:                                                              # พ่อแม่ถูกตกขึ้นไป ลูกไม่มีใครเฝ้า
+                a,b=dur*.36,dur*.52;up=min(1.,t/a)**1.6;py=y1-(y1-wy+720)*up;px=W*(.34+.16*up)
+                if up<1:
+                    rot=-22-46*up;par.draw(F,px,py,rot,0,t*TAU*3,1.5);an=math.radians(rot);h_=290*ck*(1.0 if w else .95);q=np.round(np.array([(px+h_*math.cos(an),py+h_*math.sin(an)),tip])*16).astype(np.int32);cv2.polylines(F,[q],False,(40,40,30),5,cv2.LINE_AA,4);cv2.polylines(F,[q],False,(160,255,235),2,cv2.LINE_AA,4)
+                en=ease((t-b)/(dur*.26));scat=.9*en+.12*math.sin(t*5)*en;keep=int(len(rs)*(1-.55*ease((t-dur*.66)/(dur*.3))))
+                if t>b:
+                    bad.draw(F,-W*.2+W*(.42 if w else .44)*en+12*math.sin(t*2),Y+(70 if w else 150)+10*math.sin(t*2.4),-8,0,t*TAU*2,1.);bad.draw(F,W*1.2-W*(.40 if w else .42)*en-12*math.sin(t*1.8),Y+(150 if w else 330)+10*math.sin(t*2.1+1),-8,0,t*TAU*2+1,1.,True)
+            for a,b,q,p in rs[:max(keep,1)]: put(F,fry,T(60,24,X+a*(W*.13)*(1+scat)+16*math.sin(t*(2+5*scat)+p)-60,max(wy+26,Y+b*46*(1+1.3*scat)+9*math.sin(t*2.6+p*2))-24,8*math.sin(t*6+p),q))
         front=act in('weight','hook')
         def FR():
             if fg and fg[3]: put(F,fr,mul(T(0,0,fg[0]-A[0],fg[1]-A[1]),T(A[0],A[1],0,0,fg[2])))
