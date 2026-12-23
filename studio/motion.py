@@ -6,7 +6,8 @@ import math,os,random,subprocess,sys
 import numpy as np
 try: import cv2
 except ImportError:                      # เครื่องที่ติดตั้งไว้ก่อนมีระบบขยับ
-    subprocess.run([sys.executable,'-m','pip','install','-q','--no-deps','opencv-python-headless'],check=True);import cv2
+    _r=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));_u=os.path.join(_r,'tools','uv.exe')        # ชุดบนคอมสร้างด้วย uv ไม่มี pip ข้างใน
+    subprocess.run([_u,'pip','install','-q','--no-deps','--python',sys.executable,'opencv-python-headless'] if os.path.exists(_u) else [sys.executable,'-m','pip','install','-q','--no-deps','opencv-python-headless'],check=True,env={**os.environ,'UV_LINK_MODE':'copy','UV_CACHE_DIR':os.path.join(_r,'tools','cache')});import cv2
 import cine as C,thai,people
 from cine import D,L_,GM,HM,FAR,MID,NEAR,OL,F
 from thai import yang,bamboo,banana,tan,grass,guide,kmstone,pole,shrine,bigtree
