@@ -389,7 +389,8 @@ function renderChan(){mkUi();var x=$('chan');x.textContent='';x.hidden=filter===
   var nm=el('div','nums');[[L.length,'คลิป'],[n('sched'),'รอลง'],[n('posted'),'ลงแล้ว']].forEach(function(q){var s=el('span');s.appendChild(el('b',null,String(q[0])));s.appendChild(document.createTextNode(q[1]));nm.appendChild(s)});
   var ac=el('div','ca'),ad=el('button','btn'+(MK[k]?'':' pri'),'เพิ่มคลิป');ad.type='button';ad.onclick=function(){openModal()};var bk=el('button','btn','\u2039 ทุกช่อง');bk.type='button';bk.onclick=function(){setCh('all')};ac.appendChild(bk);ac.appendChild(ad);
   var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci);
-  var A={tuppa:['yt','fb'],fish:['yt','fb'],hl:['fb']}[k],pc=items['pc-status']||{};if(A){var lk=el('div','lk');A.forEach(function(q){var on=(pc[q]||[]).indexOf(k)>-1,n=q==='yt'?'YouTube':'Facebook',a=el('a',null,on?n+' ลงเองตามเวลา':'เชื่อม '+n+' ให้ลงเอง (กดบนคอมที่ทำคลิป)');a.href='http://127.0.0.1:8765/'+(q==='yt'?'youtube':'facebook');a.target='_blank';a.rel='noopener';lk.appendChild(a)});x.appendChild(lk)}}
+  if(k==='tuppa'||k==='fish')x.appendChild(ytLink(k));
+  var A={tuppa:['yt','fb'],fish:['yt','fb'],hl:['fb']}[k],pc=items['pc-status']||{};if(A){var lk=el('div','lk');A.filter(function(q){return q!=='yt'}).forEach(function(q){var on=(pc[q]||[]).indexOf(k)>-1,n=q==='yt'?'YouTube':'Facebook',a=el('a',null,on?n+' ลงเองตามเวลา':'เชื่อม '+n+' ให้ลงเอง (กดบนคอมที่ทำคลิป)');a.href='http://127.0.0.1:8765/'+(q==='yt'?'youtube':'facebook');a.target='_blank';a.rel='noopener';lk.appendChild(a)});x.appendChild(lk)}}
 function render(){
   var counts={draft:0,review:0,sched:0,posted:0},all={},one=filter!=='all';
   Object.keys(items).forEach(function(k){var i=items[k];if(i.kind||counts[i.stage]==null)return;if(!one||i.ch===filter)counts[i.stage]++;if(i.stage==='review')all[i.ch]=(all[i.ch]||0)+1});
@@ -795,7 +796,7 @@ function initDb(){
     if(FB.allowed.length&&FB.allowed.indexOf(user.email)<0){signOutMode();db=null;items={};render();setStatus(false,'บัญชีนี้ไม่มีสิทธิ์');showGate('บัญชี '+user.email+' ไม่มีสิทธิ์ใช้งาน ออกจากระบบแล้วลองบัญชีอื่น');return}
     hideGate();db=FB.db;setStatus(true,'เข้าสู่ระบบแล้ว: '+user.email);
     unsub=db.collection('items').onSnapshot(function(snap){
-      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});var cf=next[CFG];delete next[CFG];items=next;syncKey(cf);render();renderPc();if(editing){renderClip();applyLock();renderPl()}
+      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});var cf=next[CFG];delete next[CFG];items=next;syncKey(cf);render();ytReturn();renderPc();if(editing){renderClip();applyLock();renderPl()}
     },function(){setStatus(false,'อ่านข้อมูลไม่สำเร็จ ตรวจ Firestore rules')});
     initSample(user);pairPc();
   });
@@ -1002,6 +1003,15 @@ function edPrompt(k,L,E){
   '\nบทที่ต้องตรวจ:\n'+L.map(function(x,i){return (i+1)+'. '+x}).join('\n')+
   '\n\nแก้เฉพาะจุดที่มีปัญหา: ประโยคที่คนไทยไม่พูดกัน เหตุผลไม่ต่อกัน ขัดกับตอนก่อน พูดถึงสิ่งที่ไม่มีภาพ'+(k==='fish'?' และข้อมูลตกปลาที่ผิดหรือไม่แน่ใจ':'')+' จำนวนประโยคเท่าเดิมหรือน้อยกว่าได้ไม่เกิน 2\nตอบเป็น JSON object เท่านั้น: {"lines":["..."],"check":["'+(k==='fish'?'ข้อเท็จจริงในบทที่เจ้าของช่องควรเช็กเองก่อนลง สั้นๆ ไม่เกิน 4 ข้อ':'จุดที่ยังไม่มั่นใจ ไม่มีให้เว้นว่าง')+'"]}'}
 function goodLines(r,lo){var L=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return str(x,200).replace(/^\d+[.)]\s+/,'').replace(/["“”]/g,'')}).filter(Boolean),n=L.join('').length;return L.length>=lo&&L.length<=24&&n>=350&&n<=1700?L:null}
+/* เชื่อม YouTube จากเครื่องไหนก็ได้ ผ่าน doc yt-link คุยกับคอม */
+var YL='yt-link';
+function ytLink(k){var d=items[YL]||{},fresh=Date.now()-(d.t||0)<9e5,pc=items['pc-status']||{},on=(pc.yt||[]).indexOf(k)>-1,b=el('div','lk'),bt;
+  if(on){b.appendChild(el('span','st-done','YouTube เชื่อมแล้ว ลงเองตามเวลา'));return b}
+  if(fresh&&d.url&&/^https:\/\/accounts\.google\.com\//.test(d.url)&&d.for===k){bt=el('a','btn sm pri','ไปเลือกช่องใน Google');bt.href=d.url;b.appendChild(bt)}
+  else{var w=fresh&&(d.ask===k||d.code);bt=btn(w?'รอคอมสักครู่...':'เชื่อม YouTube ให้ลงเอง','',function(){save(YL,{kind:'cfg',ask:k,for:k,t:Date.now()})});bt.disabled=!!w;b.appendChild(bt)}
+  if(fresh&&d.msg&&(!d.for||d.for===k))b.appendChild(el('span',null,d.msg));return b}
+var ytBack=(function(){var q=new URLSearchParams(location.search),c=q.get('code'),s=q.get('state');if(!s||!c&&!q.get('error'))return null;history.replaceState(null,'',location.pathname+'#tuppa');return {code:c||'',state:s}})();
+function ytReturn(){if(!ytBack)return;var y=ytBack,d=items[YL]||{};ytBack=null;save(YL,y.code?{kind:'cfg',code:y.code,state:y.state,for:d.for||'tuppa',t:Date.now()}:{kind:'cfg',msg:'ยังไม่ได้อนุญาต กดเชื่อมใหม่ได้',for:d.for||'tuppa',t:Date.now()});setCh(d.for||'tuppa')}
 function mkSay(k,m){mkMsg[k]=m;mkUi()}
 function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
 function autoEp(k,self){

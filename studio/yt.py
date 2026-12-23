@@ -36,13 +36,14 @@ def pickup():
     """หยิบไฟล์ client_secret ที่เจ้าของเพิ่งโหลดจาก Google Cloud ในโฟลเดอร์ Downloads เฉพาะของโปรเจกต์เรา ไม่ต้องก๊อปวาง"""
     D=os.environ.get('YT_DL') or os.path.join(os.path.expanduser('~'),'Downloads')
     for f in sorted(glob.glob(os.path.join(glob.escape(D),'client_secret*.json')),key=os.path.getmtime,reverse=True):
-        try: j=json.load(open(f,encoding='utf-8')).get('installed') or {}
+        try: j=json.load(open(f,encoding='utf-8'));w='web' in j;j=j.get('web') or j.get('installed') or {}
         except (OSError,ValueError,AttributeError): continue
+        if w and H.WEB not in j.get('redirect_uris',[]) or not w and C.get('id'): continue
         if j.get('project_id')=='sailom-content-hub' and re.fullmatch(r'[\w-]+\.apps\.googleusercontent\.com',j.get('client_id','')) and re.fullmatch(r'[\w-]{10,80}',j.get('client_secret','')):
-            with LK: C.clear();C.update(id=j['client_id'],sec=j['client_secret'],ch={});store()
+            with LK: C.clear();C.update(id=j['client_id'],sec=j['client_secret'],web=w,ch={});store()
             H.say('ได้ไฟล์รหัส YouTube แล้ว');return os.path.basename(f)
 def page(msg='',nonce=''):
-    if not C.get('id'):
+    if not C.get('web'):
         f=pickup()
         if f: msg=f'ได้ไฟล์รหัสแล้ว กดเชื่อมช่องได้เลย เสร็จแล้วลบไฟล์ {f} ใน Downloads ทิ้งได้'
     m=f'<p style="color:#ffc21a">{html.escape(msg)}</p>' if msg else '';n=f'<input type=hidden name=nonce value="{nonce}">';F='<form method=post action=/youtube style="margin:12px 0">'
@@ -52,6 +53,8 @@ def page(msg='',nonce=''):
         c=C.get('ch',{}).get(k,{});nm=H.CHN[k]
         o+=f'<h2>{nm}</h2>'+(f'<p>เชื่อมแล้ว: {html.escape(c.get("title",""))} คลิปที่อนุมัติและตั้งเวลาแล้วจะขึ้น YouTube เอง</p>{F}{n}<button {BT} name=off value={k}>เลิกเชื่อม</button></form>' if c.get('rt') else f'{F}{n}<button {BT} name=go value={k}>เชื่อมช่องนี้</button></form>')
     return f'<h1>ลง YouTube อัตโนมัติ</h1>{m}<p>ตอน Google ถาม ให้เลือก<b>ช่องที่ชื่อตรงกัน</b> และติ๊กอนุญาตให้ครบทุกช่อง</p>{o}<hr>{F}{n}<button {BT} name=off value=all>ล้างค่าทั้งหมด</button></form>'
+def ask(k):
+    s,v=secrets.token_urlsafe(24),secrets.token_urlsafe(48);ST.clear();ST.update(s=s,v=v,k=k,t=time.time());return G+'?'+urllib.parse.urlencode({'client_id':C['id'],'redirect_uri':back(),'response_type':'code','scope':SCOPE,'access_type':'offline','prompt':'consent select_account','state':s,'code_challenge':base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('='),'code_challenge_method':'S256'})
 def post(q):
     """คืน (ข้อความ, ลิงก์ให้ไปต่อ)"""
     g=lambda k:q.get(k,[''])[0].strip()
@@ -59,12 +62,11 @@ def post(q):
         if g('off')=='all': C.clear();A.clear();store();return 'ล้างแล้ว',None
         if g('off') in CAN: C.get('ch',{}).pop(g('off'),None);A.pop(g('off'),None);store();return 'เลิกเชื่อมแล้ว',None
         if g('go') in CAN and C.get('id'):
-            s,v=secrets.token_urlsafe(24),secrets.token_urlsafe(48);ST.clear();ST.update(s=s,v=v,k=g('go'),t=time.time())
-            return '',G+'?'+urllib.parse.urlencode({'client_id':C['id'],'redirect_uri':back(),'response_type':'code','scope':SCOPE,'access_type':'offline','prompt':'consent select_account','state':s,'code_challenge':base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('='),'code_challenge_method':'S256'})
+            return '',ask(g('go'))
         i,s=g('id'),g('sec')
         if not re.fullmatch(r'[\w-]+\.apps\.googleusercontent\.com',i) or not re.fullmatch(r'[\w-]{10,80}',s): return 'Client ID หรือ secret ไม่ถูกแบบ ก๊อปมาใหม่ให้ครบ',None
         C.clear();C.update(id=i,sec=s,ch={});store();return 'บันทึกแล้ว กดเชื่อมช่องได้เลย',None
-def back(): return f'http://127.0.0.1:{H.PORT}/youtube/back'
+def back(): return H.WEB if C.get('web') else f'http://127.0.0.1:{H.PORT}/youtube/back'
 def arrive(q):
     g=lambda k:q.get(k,[''])[0]
     with LK:
@@ -149,6 +151,27 @@ def tick(now=None):
                 if y.get('state')!='public' and (y.get('thumb') is False or now>ts(y['at'])-60 or int(now)%1800<STEP): follow(i,it)
             elif it.get('at') and (it.get('clip') or {}).get('state')=='done' and not (it.get('posted') or {}).get(PL) and 900<ts(it['at'])-now<AHEAD and (y.get('state') not in('error','up') or now-y.get('t',0)>3600): send(i,it)
         except Lost: H.say('สิทธิ์ YouTube หมดอายุ เชื่อมใหม่ที่',f'http://127.0.0.1:{H.PORT}/youtube');H.watch.tell('สิทธิ์ YouTube หมดอายุ เปิดหน้าเชื่อมบนคอมแล้วกดเชื่อมใหม่');H.beat(force=True)
+LK_='yt-link'
+def relay():
+    """เชื่อมช่องจากหน้าเว็บได้ทุกเครื่อง: เว็บขอ -> คอมสร้างลิงก์ -> Google ส่งรหัสกลับที่เว็บ -> คอมแลกสิทธิ์เอง (รหัสใช้ได้ครั้งเดียว และใช้ไม่ได้ถ้าไม่มีกุญแจในคอมนี้)"""
+    try: d=H.doc(H.api('GET','/items/'+LK_))[1]
+    except urllib.error.HTTPError as e:
+        if e.code==404: return False
+        raise
+    if time.time()*1000-(d.get('t') or 0)>9e5: return False
+    w=lambda **k:H.patch(LK_,{'kind':'cfg','ask':'','code':'','state':'','url':'','msg':'',**k,'t':int(time.time()*1000)})
+    if d.get('code'):
+        w(msg='กำลังเชื่อม...');m=arrive({'code':[d['code']],'state':[d.get('state','')]});w(msg=m,ok=m.startswith('เชื่อมแล้ว'));H.beat(force=True);return True
+    if d.get('ask') in CAN:
+        if not C.get('web'): pickup()
+        w(url=ask(d['ask'])) if C.get('web') else w(msg='คอมยังไม่มีไฟล์รหัส บอก Claude ได้เลย',ok=False);return True
+    return bool(d.get('url'))
+def listen():
+    busy=False
+    while not STOP.wait(min(STEP,3 if busy else 15)):
+        try: busy=relay()
+        except (OSError,ValueError,H.Unlinked): pass
+        except Exception as e: H.say('เชื่อม YouTube จากเว็บสะดุด',type(e).__name__,e)
 def loop():
     while not STOP.wait(STEP):
         if not on(): continue
@@ -158,4 +181,4 @@ def loop():
 def stop(): STOP.set()
 def start(hub):
     global H
-    H=hub;load();threading.Thread(target=loop,daemon=True).start();H.say('ลง YouTube อัตโนมัติ: '+', '.join(H.CHN[k] for k in on()) if on() else f'อยากให้ลง YouTube เอง เปิด http://127.0.0.1:{H.PORT}/youtube')
+    H=hub;load();threading.Thread(target=loop,daemon=True).start();threading.Thread(target=listen,daemon=True).start();H.say('ลง YouTube อัตโนมัติ: '+', '.join(H.CHN[k] for k in on()) if on() else f'อยากให้ลง YouTube เอง เปิด http://127.0.0.1:{H.PORT}/youtube')
