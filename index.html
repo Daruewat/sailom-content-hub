@@ -37,11 +37,16 @@ body.locked .app,body.locked .fab{display:none}
 .stg span{font-size:14px;color:var(--muted)}
 .stg[aria-pressed="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--surface))}.stg[aria-pressed="true"] b{color:var(--ac)}.stg[aria-pressed="true"] span{color:var(--ink)}
 .stg.hot:not([aria-pressed="true"]) b{color:var(--ac)}
-.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 28px}
-.tile{position:relative;height:128px;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;padding:0;text-align:left;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 30%,#0C0E11),color-mix(in srgb,var(--c) 62%,#0C0E11))}
-.tile:hover{border-color:var(--muted)}.tile[aria-pressed="true"]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
-.tile .im{position:absolute;inset:0 0 0 30%;display:flex;gap:3px;transform:skewX(-9deg) translateX(8px)}.tile .im span{flex:1;overflow:hidden}.tile .im img{width:120%;height:100%;object-fit:cover;object-position:50% 0;transform:skewX(9deg) scale(2.1);transform-origin:50% 27%;display:block}
-.tile .tx{position:absolute;inset:0;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-end}.tile .im+.tx{background:linear-gradient(90deg,rgba(8,9,12,.94) 26%,rgba(8,9,12,.3) 62%,transparent)}.tile b{font:600 18px/1.3 var(--d)}.tile small{font-size:13px;color:#E3E6E8}
+.chips{display:flex;justify-content:center;gap:10px 26px;margin:4px 0 24px;overflow-x:auto;scrollbar-width:none;padding:4px}.chips::-webkit-scrollbar{display:none}
+.tile{flex:none;width:112px;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:inherit}
+.av{display:block;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 75%,#0C0E11),color-mix(in srgb,var(--c) 30%,#0C0E11));position:relative}.av img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block}.av i{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 var(--d);font-style:normal;color:#fff}
+.tile .rg{padding:3px;border-radius:50%;border:3px solid var(--line);position:relative}.tile .av{width:78px;height:78px}.tile:hover .rg{border-color:var(--muted)}.tile.hot .rg{border-color:color-mix(in srgb,var(--c) 85%,#fff)}.tile[aria-pressed="true"] .rg{border-color:var(--ac)}
+.tile .bd{position:absolute;right:-4px;top:-2px;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--ac);color:var(--onac);font:700 14px/26px var(--d);box-shadow:0 0 0 3px var(--bg)}
+.tile b{font:600 15px/1.3 var(--d);overflow-wrap:anywhere}.tile small{font-size:13px;color:var(--muted)}
+.chan{margin:0 0 26px}.chan .bn{aspect-ratio:1400/422;border-radius:20px;overflow:hidden;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 28%,#0C0E11),color-mix(in srgb,var(--c) 62%,#0C0E11));position:relative}.chan .bn img{width:100%;height:100%;object-fit:cover;display:block}
+.chan .ci{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 22px;align-items:start;padding:0 24px}.chan .av{width:132px;height:132px;margin-top:-34px;box-shadow:0 0 0 6px var(--bg);z-index:1}
+.chan .cx{padding-top:14px;display:flex;flex-direction:column;gap:3px}.chan h2{font:700 28px/1.25 var(--d)}.chan .hd{color:var(--muted);font-size:15px}.chan .hd a{color:inherit}.chan .bio{font-size:16px;margin:8px 0 0}
+.chan .nums{display:flex;gap:26px;margin-top:6px;font-size:14px;color:var(--muted)}.chan .nums b{font:700 19px/1.2 var(--d);color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}.chan .ca{padding-top:18px;display:flex;gap:8px}
 .sec{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.sec h2{font-size:22px}.sec small{color:var(--muted);font-size:14px}
 /* ที่ลงคลิป */
 .pls{display:flex;flex-wrap:wrap;gap:6px}.pl{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;line-height:1.5}button.pl{cursor:pointer;min-height:36px}button.pl:hover{border-color:var(--muted)}.pl.done{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.pl.done::before{content:"\2713\00a0"}
@@ -64,7 +69,7 @@ body.locked .app,body.locked .fab{display:none}
 .wall div{position:absolute;left:-12%;right:-12%;top:-30%;display:grid;grid-template-columns:repeat(7,1fr);gap:16px;transform:rotate(-9deg);animation:drift 60s linear infinite alternate}.wall img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:16px;display:block}.wall img:nth-child(7n+2),.wall img:nth-child(7n+4),.wall img:nth-child(7n+6){transform:translateY(70px)}
 @keyframes drift{to{transform:rotate(-9deg) translateY(-14%)}}
 #gate{overflow:hidden}#gate .modal{position:relative;z-index:1;max-width:460px!important}#gate .modal h2{font-size:44px;line-height:1.25;font-weight:700}#gate .hint{background:none;color:#D3D7DA;font-size:16px}#gate .btn{min-height:54px;padding:10px 34px;font-size:17px}
-@media (max-width:760px){.wall div{grid-template-columns:repeat(4,1fr);left:-30%;right:-30%}.wall img:nth-child(n){transform:none}.wall img:nth-child(4n+2),.wall img:nth-child(4n){transform:translateY(60px)}#gate .modal h2{font-size:36px}.chips{grid-template-columns:1fr 1fr;gap:10px}.tile{height:104px}.tile b{font-size:16px}
+@media (max-width:760px){.wall div{grid-template-columns:repeat(4,1fr);left:-30%;right:-30%}.wall img:nth-child(n){transform:none}.wall img:nth-child(4n+2),.wall img:nth-child(4n){transform:translateY(60px)}#gate .modal h2{font-size:36px}.chips{justify-content:flex-start;gap:10px;margin:0 -16px 18px;padding:4px 16px}.tile{width:86px}.tile .av{width:62px;height:62px}.tile b{font-size:14px}.chan .bn{border-radius:14px}.chan .ci{grid-template-columns:auto minmax(0,1fr);padding:0 6px;gap:4px 14px}.chan .av{width:88px;height:88px;margin-top:-16px;box-shadow:0 0 0 4px var(--bg)}.chan .cx{padding-top:8px}.chan h2{font-size:22px}.chan .bio,.chan .nums,.chan .ca{grid-column:1/-1}.chan .ca{padding-top:10px}.chan .ca .btn{flex:1}
 .hero{grid-template-columns:1fr;gap:14px;padding:18px 16px 20px;margin:0 0 24px}.hero::after{background:linear-gradient(transparent 45%,rgba(12,14,17,.8) 75%)}.stage{height:340px}.slot{height:326px;margin:-163px 0 0 -92px}.arr.l{left:0}.arr.r{right:0}.hin{align-items:center;text-align:center;gap:8px}.hin h2{font-size:24px}.hin .acts,.hin .pls{justify-content:center}}
 /* เมนูล่างบนมือถือ */
 .tab svg{display:none}
@@ -168,8 +173,9 @@ body.locked .app,body.locked .fab{display:none}
   </nav>
 
   <section id="paneQueue" aria-label="คิวงาน">
-    <div class="hero" id="hero" hidden></div>
     <div class="chips" id="chips" aria-label="เลือกช่อง"></div>
+    <div class="chan" id="chan" hidden></div>
+    <div class="hero" id="hero" hidden></div>
     <div class="sec"><h2 id="secT">ทุกช่อง</h2><small id="secN"></small></div>
     <div class="stages" id="stages"></div>
     <div class="board" id="board"></div>
@@ -310,19 +316,19 @@ if(ready){
 (function(){
 var ALLP=['YouTube คลิปยาว','YouTube Shorts','Facebook Reels','Instagram Reels','TikTok'];
 var CH={
-  tuppa:{name:'เรื่องผีไทย',sub:'การ์ตูนเรื่องผี ตอนสั้นต่อเนื่องและคลิปยาว (ช่อง Tuppa Tales)',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
+  tuppa:{name:'เจ๋งเจอผี',at:'@jengjerphi',bio:'ผมชื่อเจ๋งครับ ไม่ได้อยากเจอผี แต่เจอตลอด',sub:'การ์ตูนผีไทย ตอนสั้นต่อเนื่องและคลิปยาว',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
     steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','auto']],
     note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องเป็น "ไม่ใช่เนื้อหาสำหรับเด็ก" และรีแบรนด์ชื่อกับแบนเนอร์ ตอนจบของคลิปสั้นให้ทิ้งปริศนาแล้วชี้ไปตอนยาว'},
-  en:{name:'English cartoon',sub:'การ์ตูนอังกฤษแนว What If ยาว 15-20 นาที และ Shorts YouTube เท่านั้น',color:'var(--ch4)',story:true,lang:'en',style:'2D flat cartoon, bold outlines, vivid neon accent colors, simple expressive round-headed characters, cinematic lighting',plats:['YouTube คลิปยาว','YouTube Shorts'],
+  en:{name:'Nobody Told Norm',at:'@nobodytoldnorm',bio:'What if the moon cracked in half? Norm just wanted a coffee.',sub:'การ์ตูนอังกฤษแนว What If ยาว 15-20 นาที และ Shorts YouTube เท่านั้น',color:'var(--ch4)',story:true,lang:'en',style:'2D flat cartoon, bold outlines, vivid neon accent colors, simple expressive round-headed characters, cinematic lighting',plats:['YouTube คลิปยาว','YouTube Shorts'],
     steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
     note:'แนวอ้างอิง: คำถาม What If สมมติสถานการณ์แล้วเล่าผลที่ตามมาทีละขั้น ตัวละครหลักเป็นมาสคอตของตัวเอง ห้ามใช้ตัวละครลิขสิทธิ์ (เช่น ตัวการ์ตูนดัง) ในชื่อหรือภาพปก และออกแบบมาสคอตใหม่ไม่ให้เหมือนช่องอื่น'},
-  hl:{name:'ห้องเล็กเป๊ะ',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
+  hl:{name:'ห้องเล็กเป๊ะ',at:'@honglekpeh',bio:'ห้องเล็กก็จัดให้เป๊ะได้ ของจัดห้องราคาเบา',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
     steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['ถ่ายก่อน-หลังกับสินค้าจริง','me'],['สคริปต์สั้นและแคปชั่น','auto'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
-  fish:{name:'ตกปลา',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
+  fish:{name:'ปลากินยัง',at:'@plakinyang',bio:'เจ๋งสอนตกปลาแบบการ์ตูน รู้ไว้ก่อนเหวี่ยงเบ็ด',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
     steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
     note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'},
-  mc:{name:'JSL TV',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
+  mc:{name:'JSL TV',at:'@JSLTV',url:'https://www.youtube.com/@JSLTV',bio:'สอนและรีวิวมอด แมพ มายคราฟ ทำตามได้ทันที',pf:'https://yt3.googleusercontent.com/QeAos2fmvRWjFJPOfKIbbZ45vxWJJu3nX7TKy4YcFgkJAbxIFFYM7qenEcv_AcyjwJP9UQ=s280-c-k-c0x00ffffff-no-rj',bn:'https://yt3.googleusercontent.com/ET4oc-Mj5jEgWg3N7PezZmRoPIDjYaNeEbTEd3VHlkxuWrFVKTww3_jUGlZ-O7LWwIzJ57J6JAI=w1707-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
     steps:[['เลือกหัวข้อและเช็กกับเวอร์ชันล่าสุด','auto'],['เขียนบทและลิสต์อัดหน้าจอ','auto'],['อัดหน้าจอเกมตามลิสต์ ไม่ต้องพูด','me'],['ใส่เสียงโคลน ตัดต่อ ใส่ซับ ทำปก ตัด Shorts','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ตามเวลาที่ตั้ง','me']],
     note:'ต้องใช้ภาพเกมจริง คอมทำคลิปให้เองทั้งหมดไม่ได้ อัดหน้าจอเสร็จแล้วบอก Claude ในแชทให้ตัดต่อ ลองคำสั่งในเกมจริงก่อนทุกครั้ง และสอนด้วยตัวเกมแท้'}
 };
@@ -352,27 +358,45 @@ function setStatus(ok,msg){$('dot').className='dot'+(ok?' ok':'');$('statusText'
 function fmt(at){if(!at)return null;var d=new Date(at);if(isNaN(d))return null;return d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 
 var stageSel=null,stageAuto=true,tSort={k:'created',d:-1};
+/* หน้าช่อง: รูปโปรไฟล์ ปก และคลิปของช่องนั้น เปิดด้วย #ช่อง ปุ่มย้อนกลับของมือถือใช้ได้ */
+var stAll=false;
+function avatar(k){var c=CH[k],a=el('span','av');a.style.setProperty('--c',c.color);a.appendChild(el('i',null,c.name.slice(0,1)));var g=el('img');g.alt='';g.referrerPolicy='no-referrer';g.onerror=function(){g.remove()};g.src=c.pf||'assets/ch-'+k+'.jpg';a.appendChild(g);return a}
+function setCh(k,quiet){k=CH[k]?k:'all';if(filter!==k){filter=k;stAll=k!=='all';stageAuto=k==='all'||stageAuto;heroId=null}
+  if(!quiet){var h=k==='all'?'':'#'+k;if(location.hash!==h)history.pushState(null,'',h||location.pathname+location.search)}render();if(!quiet&&k!=='all')window.scrollTo(0,0)}
+function fromHash(){setCh(location.hash.slice(1),true)}
+if(CH[location.hash.slice(1)]){filter=location.hash.slice(1);stAll=true}
+window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);
+function renderChan(){var x=$('chan');x.textContent='';x.hidden=filter==='all';if(x.hidden)return;var k=filter,c=CH[k];x.style.setProperty('--c',c.color);
+  var L=Object.keys(items).map(function(q){return items[q]}).filter(function(i){return !i.kind&&i.ch===k}),n=function(s){return L.filter(function(i){return i.stage===s}).length};
+  var b=el('div','bn'),g=el('img');g.alt='ปกช่อง '+c.name;g.referrerPolicy='no-referrer';g.onerror=function(){g.remove()};g.src=c.bn||'assets/ch-'+k+'-b.jpg';b.appendChild(g);
+  x.appendChild(b);
+  var ci=el('div','ci'),t=el('div','cx');ci.appendChild(avatar(k));t.appendChild(el('h2',null,c.name));var h=el('div','hd');
+  if(c.url){var a=el('a',null,c.at);a.href=c.url;a.target='_blank';a.rel='noopener';h.appendChild(a)}else h.textContent=c.at+' (ยังไม่ใส่ลิงก์)';t.appendChild(h);
+  var nm=el('div','nums');[[L.length,'คลิป'],[n('sched'),'รอลง'],[n('posted'),'ลงแล้ว']].forEach(function(q){var s=el('span');s.appendChild(el('b',null,String(q[0])));s.appendChild(document.createTextNode(q[1]));nm.appendChild(s)});
+  var ac=el('div','ca'),ad=el('button','btn pri','เพิ่มคลิป');ad.type='button';ad.onclick=function(){openModal()};var bk=el('button','btn','\u2039 ทุกช่อง');bk.type='button';bk.onclick=function(){setCh('all')};ac.appendChild(bk);ac.appendChild(ad);
+  var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci)}
 function render(){
-  var counts={draft:0,review:0,sched:0,posted:0};
-  Object.keys(items).forEach(function(k){if(!items[k].kind&&counts[items[k].stage]!=null)counts[items[k].stage]++});
-  if(stageAuto){stageSel=counts.review?'review':counts.sched?'sched':counts.draft?'draft':'review'}
+  var counts={draft:0,review:0,sched:0,posted:0},all={},one=filter!=='all';
+  Object.keys(items).forEach(function(k){var i=items[k];if(i.kind||counts[i.stage]==null)return;if(!one||i.ch===filter)counts[i.stage]++;if(i.stage==='review')all[i.ch]=(all[i.ch]||0)+1});
+  if(stageAuto)stageSel=counts.review?'review':counts.sched?'sched':counts.draft?'draft':'review';
   var st=$('stages');st.textContent='';
   [['review','รออนุมัติ'],['sched','ตั้งเวลา'],['draft','ร่าง'],['posted','โพสต์แล้ว']].forEach(function(x){
-    var b=el('button','stg'+(x[0]==='review'&&counts.review?' hot':''));b.type='button';b.setAttribute('aria-pressed',String(stageSel===x[0]));
+    var on=!stAll&&stageSel===x[0],b=el('button','stg'+(x[0]==='review'&&counts.review?' hot':''));b.type='button';b.setAttribute('aria-pressed',String(on));
     b.appendChild(el('b',null,String(counts[x[0]])));b.appendChild(el('span',null,x[1]));
-    b.onclick=function(){stageSel=x[0];stageAuto=false;render()};st.appendChild(b)});
-  var chips=$('chips');chips.textContent='';
+    b.onclick=function(){if(one&&on)stAll=true;else{stAll=false;stageSel=x[0];stageAuto=false}render()};st.appendChild(b)});
+  var chips=$('chips'),sx=chips.scrollLeft;chips.textContent='';
   Object.keys(CH).forEach(function(k){
-    var b=el('button','tile');b.type='button';b.style.setProperty('--c',CH[k].color);b.setAttribute('aria-pressed',String(filter===k));
-    var ks=Object.keys(items).filter(function(q){return !items[q].kind&&items[q].ch===k}),im=el('span','im');
-    ks.filter(function(q){return pic(items[q])}).slice(0,3).forEach(function(q){var w=el('span'),g=el('img');g.src=pic(items[q]);g.alt='';w.appendChild(g);im.appendChild(w)});if(im.firstChild)b.appendChild(im);
-    var t=el('span','tx');t.appendChild(el('b',null,CH[k].name));t.appendChild(el('small',null,ks.length?ks.length+' คลิป':'ยังไม่มีคลิป'));b.appendChild(t);
-    b.onclick=function(){filter=filter===k?'all':k;render()};chips.appendChild(b)});
-  $('secT').textContent=filter==='all'?'คลิปทุกช่อง':CH[filter].name;$('secN').textContent=filter==='all'?'':'กดที่ช่องเดิมอีกครั้งเพื่อดูทุกช่อง';
+    var b=el('button','tile'+(all[k]?' hot':''));b.type='button';b.style.setProperty('--c',CH[k].color);b.setAttribute('aria-pressed',String(filter===k));
+    var n=Object.keys(items).filter(function(q){return !items[q].kind&&items[q].ch===k}).length,rg=el('span','rg');rg.appendChild(avatar(k));
+    if(all[k]){var bd=el('span','bd',String(all[k]));bd.title='รออนุมัติ '+all[k]+' คลิป';rg.appendChild(bd)}b.appendChild(rg);
+    b.appendChild(el('b',null,CH[k].name));b.appendChild(el('small',null,n?n+' คลิป':'ยังไม่มีคลิป'));
+    b.onclick=function(){setCh(filter===k?'all':k)};chips.appendChild(b)});
+  chips.scrollLeft=sx;renderChan();
+  $('secT').textContent=one?(stAll?'คลิปทั้งหมด':'คลิป: '+stName(stageSel)):'คลิปทุกช่อง';$('secN').textContent=one&&!stAll?'กดปุ่มเดิมอีกครั้งเพื่อดูทั้งหมด':'';
   var board=$('board');board.textContent='';
-  var list=Object.keys(items).filter(function(k){return !items[k].kind&&items[k].stage===stageSel&&(filter==='all'||items[k].ch===filter)});
-  list.sort(function(a,b){var x=items[a],y=items[b];return (x.at||'9').localeCompare(y.at||'9')||(x.created||0)-(y.created||0)});
-  if(!list.length){var e=el('div','empty');e.appendChild(el('p',null,stageSel==='review'?'ไม่มีงานรออนุมัติ':'ไม่มีงานในขั้นนี้'));
+  var list=Object.keys(items).filter(function(k){return !items[k].kind&&(stAll&&one||items[k].stage===stageSel)&&(!one||items[k].ch===filter)});
+  var so={review:0,sched:1,draft:2,posted:3};list.sort(function(a,b){var x=items[a],y=items[b];return (stAll?so[x.stage]-so[y.stage]:0)||(x.at||'9').localeCompare(y.at||'9')||(x.created||0)-(y.created||0)});
+  if(!list.length){var e=el('div','empty');e.appendChild(el('p',null,stAll?'ช่องนี้ยังไม่มีคลิป':stageSel==='review'?'ไม่มีงานรออนุมัติ':'ไม่มีงานในขั้นนี้'));
     if(stageSel==='review'||stageSel==='draft'){var nb=el('button','btn sm','เพิ่มงาน');nb.type='button';nb.onclick=function(){openModal()};e.appendChild(nb)}
     board.appendChild(e)}
   list.forEach(function(id){board.appendChild(card(id,items[id]))});
@@ -392,6 +416,7 @@ function poster(it,meta){var p=el('div','poster'),c=it.clip||{},v=pic(it);p.styl
 /* เวที: รอตรวจก่อน แล้วเรียงตามวันที่จะลง */
 var heroId=null;
 function renderHero(){var h=$('hero');h.textContent='';
+  if(filter!=='all'){h.hidden=true;return}
   var g=function(k){var it=items[k];return (it.stage==='review'?'0':'1')+(it.at||'9')};
   var ks=Object.keys(items).filter(function(k){var it=items[k];return !it.kind&&it.stage!=='posted'&&(filter==='all'||it.ch===filter)}).sort(function(a,b){return g(a).localeCompare(g(b))||(items[a].created||0)-(items[b].created||0)}).slice(0,9);
   h.hidden=!ks.length;if(!ks.length)return;if(ks.indexOf(heroId)<0)heroId=ks[0];
@@ -415,7 +440,7 @@ function card(id,it){
   var c=el('div','card');var ch=CH[it.ch]||CH.tuppa;c.style.setProperty('--c',ch.color);
   c.tabIndex=0;c.setAttribute('role','button');c.onclick=function(){openModal(id)};
   c.onkeydown=function(e){if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openModal(id)}};
-  var m=el('div','meta');if(filter==='all')m.appendChild(el('span','chn',ch.name));
+  var m=el('div','meta');if(filter==='all')m.appendChild(el('span','chn',ch.name));else if(stAll)m.appendChild(el('span','chn',stName(it.stage)));
   if(it.at)m.appendChild(el('span',null,fmt(it.at)));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
   m.appendChild(el('span',null,plText(it)));
   c.appendChild(poster(it,m));if(pic(it)){c.appendChild(el('h4',null,it.title));c.appendChild(m)}
@@ -884,7 +909,7 @@ $('aiBtn').onclick=function(){
 
 function setTab(t){[['Queue','queue'],['Plan','plan'],['Ideas','ideas'],['Shop','shop'],['Pipes','pipes'],['Table','table']].forEach(function(x){
   var on=x[1]===t;$('tab'+x[0]).setAttribute('aria-selected',String(on));$('pane'+x[0]).hidden=!on});$('addBtn').hidden=t!=='queue'}
-$('tabQueue').onclick=function(){setTab('queue')};$('tabPlan').onclick=function(){setTab('plan')};$('tabIdeas').onclick=function(){setTab('ideas')};$('tabPipes').onclick=function(){setTab('pipes')};$('tabTable').onclick=function(){setTab('table')};$('tabShop').onclick=function(){setTab('shop')};$('pAdd').onclick=addProduct;
+$('tabQueue').onclick=function(){if($('tabQueue').getAttribute('aria-selected')==='true'&&filter!=='all'){setCh('all');window.scrollTo(0,0)}setTab('queue')};$('tabPlan').onclick=function(){setTab('plan')};$('tabIdeas').onclick=function(){setTab('ideas')};$('tabPipes').onclick=function(){setTab('pipes')};$('tabTable').onclick=function(){setTab('table')};$('tabShop').onclick=function(){setTab('shop')};$('pAdd').onclick=addProduct;
 $('tQ').oninput=renderTable;$('tCh').onchange=renderTable;$('tSt').onchange=renderTable;$('tCsv').onclick=exportCsv;
 renderPipes();render();initDb();initSample();
 })();
