@@ -32,9 +32,21 @@ def mine(tok):
     return L[0]
 # ---------- หน้าเชื่อมในเครื่อง ----------
 BT='style="font:inherit;padding:10px 20px;border-radius:999px;border:0;background:#ffc21a;color:#1a1200;cursor:pointer;text-decoration:none;display:inline-block"';IN='autocomplete=off style="font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#1b1f24;color:#fff;margin:0 0 12px"'
+def pickup():
+    """หยิบไฟล์ client_secret ที่เจ้าของเพิ่งโหลดจาก Google Cloud ในโฟลเดอร์ Downloads เฉพาะของโปรเจกต์เรา ไม่ต้องก๊อปวาง"""
+    D=os.environ.get('YT_DL') or os.path.join(os.path.expanduser('~'),'Downloads')
+    for f in sorted(glob.glob(os.path.join(glob.escape(D),'client_secret*.json')),key=os.path.getmtime,reverse=True):
+        try: j=json.load(open(f,encoding='utf-8')).get('installed') or {}
+        except (OSError,ValueError,AttributeError): continue
+        if j.get('project_id')=='sailom-content-hub' and re.fullmatch(r'[\w-]+\.apps\.googleusercontent\.com',j.get('client_id','')) and re.fullmatch(r'[\w-]{10,80}',j.get('client_secret','')):
+            with LK: C.clear();C.update(id=j['client_id'],sec=j['client_secret'],ch={});store()
+            H.say('ได้ไฟล์รหัส YouTube แล้ว');return os.path.basename(f)
 def page(msg='',nonce=''):
+    if not C.get('id'):
+        f=pickup()
+        if f: msg=f'ได้ไฟล์รหัสแล้ว กดเชื่อมช่องได้เลย เสร็จแล้วลบไฟล์ {f} ใน Downloads ทิ้งได้'
     m=f'<p style="color:#ffc21a">{html.escape(msg)}</p>' if msg else '';n=f'<input type=hidden name=nonce value="{nonce}">';F='<form method=post action=/youtube style="margin:12px 0">'
-    if not C.get('id'): return f'<h1>ลง YouTube อัตโนมัติ</h1>{m}<p>วาง Client ID และ Client secret ที่ได้จาก Google Cloud ตรงนี้ เก็บแบบเข้ารหัสในคอมเครื่องนี้เท่านั้น อย่าส่งให้ใครหรือวางในแชท</p>{F}{n}<input name=id placeholder="Client ID (ลงท้าย .apps.googleusercontent.com)" {IN}><input type=password name=sec placeholder="Client secret" {IN}><button {BT}>บันทึก</button></form>'
+    if not C.get('id'): return f'<meta http-equiv=refresh content="6"><h1>ลง YouTube อัตโนมัติ</h1>{m}<p>กด <b>Download JSON</b> ในหน้า Google Cloud แล้วเปิดหน้านี้ค้างไว้ โปรแกรมจะหยิบไฟล์เอง</p><details><summary>หรือวางเอง</summary><p>วาง Client ID และ Client secret ที่ได้จาก Google Cloud ตรงนี้ เก็บแบบเข้ารหัสในคอมเครื่องนี้เท่านั้น อย่าส่งให้ใครหรือวางในแชท</p>{F}{n}<input name=id placeholder="Client ID (ลงท้าย .apps.googleusercontent.com)" {IN}><input type=password name=sec placeholder="Client secret" {IN}><button {BT}>บันทึก</button></form></details>'
     o=''
     for k in CAN:
         c=C.get('ch',{}).get(k,{});nm=H.CHN[k]
