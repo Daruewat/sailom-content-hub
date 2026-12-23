@@ -325,13 +325,13 @@ if(ready){
 (function(){
 var ALLP=['YouTube คลิปยาว','YouTube Shorts','Facebook Reels','Instagram Reels','TikTok'];
 var CH={
-  tuppa:{name:'เจ๋งเจอผี',at:'@jengjerphi',url:'https://www.youtube.com/@jengjerphi',bio:'ผมชื่อเจ๋งครับ ไม่ได้อยากเจอผี แต่เจอตลอด',sub:'การ์ตูนผีไทย ตอนสั้นต่อเนื่องและคลิปยาว',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
+  tuppa:{name:'เจ๋งเจอผี',at:'@jengjerphi',url:'https://www.youtube.com/@jengjerphi',fb:'https://www.facebook.com/jengjerphi',bio:'ผมชื่อเจ๋งครับ ไม่ได้อยากเจอผี แต่เจอตลอด',sub:'การ์ตูนผีไทย ตอนสั้นต่อเนื่องและคลิปยาว',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
     steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','prep']],
     note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องเป็น "ไม่ใช่เนื้อหาสำหรับเด็ก" และรีแบรนด์ชื่อกับแบนเนอร์ ตอนจบของคลิปสั้นให้ทิ้งปริศนาแล้วชี้ไปตอนยาว'},
   en:{name:'Nobody Told Norm',at:'@nobodytoldnorm',bio:'What if the moon cracked in half? Norm just wanted a coffee.',sub:'การ์ตูนอังกฤษแนว What If ยาว 15-20 นาที และ Shorts YouTube เท่านั้น',color:'var(--ch4)',story:true,lang:'en',style:'2D flat cartoon, bold outlines, vivid neon accent colors, simple expressive round-headed characters, cinematic lighting',plats:['YouTube คลิปยาว','YouTube Shorts'],
     steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูน Norm (ยังไม่มีชุดภาพ)','me'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','prep']],
     note:'แนวอ้างอิง: คำถาม What If สมมติสถานการณ์แล้วเล่าผลที่ตามมาทีละขั้น ตัวละครหลักเป็นมาสคอตของตัวเอง ห้ามใช้ตัวละครลิขสิทธิ์ (เช่น ตัวการ์ตูนดัง) ในชื่อหรือภาพปก และออกแบบมาสคอตใหม่ไม่ให้เหมือนช่องอื่น'},
-  hl:{name:'ห้องเล็กเป๊ะ',at:'@honglekpeh',bio:'ห้องเล็กก็จัดให้เป๊ะได้ ของจัดห้องราคาเบา',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
+  hl:{name:'ห้องเล็กเป๊ะ',at:'@honglek.pae',url:'https://www.facebook.com/honglek.pae',bio:'ห้องเล็กก็จัดให้เป๊ะได้ ของจัดห้องราคาเบา',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
     steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['สคริปต์ 5 คลิป แคปชั่น และลิสต์ถ่าย','auto'],['ถ่ายของจริง 6 ช็อตครั้งเดียว','me'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','prep'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
   fish:{name:'ปลากินยัง',at:'@plakinyang',bio:'เจ๋งสอนตกปลาแบบการ์ตูน รู้ไว้ก่อนเหวี่ยงเบ็ด',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
@@ -381,7 +381,7 @@ function renderChan(){mkUi();var x=$('chan');x.textContent='';x.hidden=filter===
   var b=el('div','bn'),g=el('img');g.alt='ปกช่อง '+c.name;g.referrerPolicy='no-referrer';g.onerror=function(){g.remove()};g.src=c.bn||'assets/ch-'+k+'-b.jpg';b.appendChild(g);
   x.appendChild(b);
   var ci=el('div','ci'),t=el('div','cx');ci.appendChild(avatar(k));t.appendChild(el('h2',null,c.name));var h=el('div','hd');
-  if(c.url){var a=el('a',null,c.at);a.href=c.url;a.target='_blank';a.rel='noopener';h.appendChild(a)}else h.textContent=c.at+' (ยังไม่ใส่ลิงก์)';t.appendChild(h);
+  if(c.url){var a=el('a',null,c.at);a.href=c.url;a.target='_blank';a.rel='noopener';h.appendChild(a)}else h.textContent=c.at+' (ยังไม่ใส่ลิงก์)';if(c.fb){h.appendChild(document.createTextNode('  '));var f=el('a',null,'Facebook');f.href=c.fb;f.target='_blank';f.rel='noopener';h.appendChild(f)}t.appendChild(h);
   var nm=el('div','nums');[[L.length,'คลิป'],[n('sched'),'รอลง'],[n('posted'),'ลงแล้ว']].forEach(function(q){var s=el('span');s.appendChild(el('b',null,String(q[0])));s.appendChild(document.createTextNode(q[1]));nm.appendChild(s)});
   var ac=el('div','ca'),ad=el('button','btn'+(MK[k]?'':' pri'),'เพิ่มคลิป');ad.type='button';ad.onclick=function(){openModal()};var bk=el('button','btn','\u2039 ทุกช่อง');bk.type='button';bk.onclick=function(){setCh('all')};ac.appendChild(bk);ac.appendChild(ad);
   var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci)}
