@@ -989,7 +989,7 @@ function joinName(L){var t=items[L[0]].title;return t.replace(/\s*(?:EP\.?|ต�
 function joined(L){return Object.keys(items).filter(function(k){var p=items[k].proj;return p&&p.join&&p.join.join()===L.join()})[0]}
 function joinAll(id){var L=serie(id);if(!L.length)return;var ex=joined(L);if(ex){openModal(ex);return}openModal(joinMake(L));toast('สั่งรวม '+L.length+' ตอนแล้ว คอมจะทำให้')}
 function joinMake(L){var sc=[],T=joinName(L),z=L[L.length-1];
-  L.forEach(function(k,i){var S=items[k].proj.scenes.slice();if(i&&S.length>1&&/^(ตอน|คลิป)(ที่แล้ว|ก่อน)/.test(S[0].narration))S.shift();if(i<L.length-1&&S.length>1&&/(ตอน|คลิป)(หน้า|ต่อไป)/.test(S[S.length-1].narration))S.pop();
+  L.forEach(function(k,i){var S=items[k].proj.scenes.slice();if(i&&S.length>3)S=S.filter(function(x,j){return j>1||!/^(ตอน|คลิป)(ที่แล้ว|ก่อน)/.test(x.narration)});else if(i&&S.length>1&&/^(ตอน|คลิป)(ที่แล้ว|ก่อน)/.test(S[0].narration))S.shift();if(i<L.length-1&&S.length>1&&/(ตอน|คลิป)(หน้า|ต่อไป)/.test(S[S.length-1].narration))S.pop();
     S.forEach(function(x,j){var o=Object.assign({},x);if(j===0||j===S.length-1&&i<L.length-1)delete o.title;sc.push(o)})});
   sc[0].title=T.replace(/ เต็มเรื่อง$/,'').slice(0,30);var P=Object.assign({},items[L[0]].proj,{title:T,scenes:sc,join:L,thumb:0,cover:Object.assign({},items[L[0]].proj.cover,{tag:'เต็มเรื่อง'})});delete P.pv;
   var cap='รวมทุกตอนของ '+T.replace(/ เต็มเรื่อง$/,'')+' ดูรวดเดียวจบ\n\nภาพและเสียงสร้างด้วย AI\n'+((items[L[0]].cap||'').match(/#[^\s#]+/g)||[]).join(' '),ni='full-'+z;
@@ -1026,6 +1026,8 @@ function edPrompt(k,L,E,arc){
   return 'คุณเป็นบรรณาธิการบทของช่อง "'+CH[k].name+'" ตรวจและแก้บทนี้\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+(E.length?'\nบทตอนล่าสุดที่ลงแล้ว:\n'+script(items[E[E.length-1]]).slice(0,3000)+'\n':'')+
   '\nบทที่ต้องตรวจ:\n'+L.map(function(x,i){return (i+1)+'. '+x}).join('\n')+
   '\n\nแก้เฉพาะจุดที่มีปัญหา: ประโยคที่คนไทยไม่พูดกัน เหตุผลไม่ต่อกัน ขัดกับตอนก่อน พูดถึงสิ่งที่ไม่มีภาพ'+(k==='fish'?' และข้อมูลตกปลาที่ผิดหรือไม่แน่ใจ':'')+' จำนวนประโยคเท่าเดิมหรือน้อยกว่าได้ไม่เกิน 2\nตอบเป็น JSON object เท่านั้น: {"lines":["..."],"check":["'+(k==='fish'?'ข้อเท็จจริงในบทที่เจ้าของช่องควรเช็กเองก่อนลง สั้นๆ ไม่เกิน 4 ข้อ':'จุดที่ยังไม่มั่นใจ ไม่มีให้เว้นว่าง')+'"]}'}
+/* ทุกแคปชั่นต้องบอกว่าสร้างด้วย AI วางไว้ก่อนแฮชแท็ก */
+function aiCap(c){if(/สร้างด้วย AI/i.test(c))return c;var m=/\n?\s*#[^\s#]/.exec(c),i=m?m.index:c.length;return (c.slice(0,i).trim()+'\n\nภาพและเสียงสร้างด้วย AI\n'+c.slice(i).trim()).trim()}
 function goodLines(r,lo){var L=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return str(x,200).replace(/^\d+[.)]\s+/,'').replace(/["“”]/g,'')}).filter(Boolean),n=L.join('').length;return L.length>=lo&&L.length<=24&&n>=350&&n<=1700?L:null}
 /* เชื่อม YouTube จากเครื่องไหนก็ได้ ผ่าน doc yt-link คุยกับคอม */
 var YL='yt-link';
@@ -1045,7 +1047,7 @@ function autoEp(k,self){
   return write(1).then(function(l){L=l;mkSay(k,'2/3 กำลังตรวจบท...');
     return sample.json(edPrompt(k,L,E,arc)).then(function(r){var g=goodLines(r,Math.max(lo,L.length-2));if(g)L=g;ck=(r&&Array.isArray(r.check)?r.check:[]).map(function(x){return str(x,160)}).filter(Boolean).slice(0,4)},function(e){ck=['AI ตรวจบทรอบสองไม่สำเร็จ ช่วยอ่านบทเองก่อนอนุมัติ']})})
   .then(function(){var pl=DEFP[k].slice(),sc=L.map(function(x){return {narration:x,image:'',sec:0}}),T=str(R.title,60)||(E.length?nextTitle(items[E[E.length-1]].title):'ตอนใหม่');
-    it={ch:k,plat:pl[0],plats:pl,title:T,cap:str(R.cap,1500),note:(ck.length?'เช็กก่อนอนุมัติ:\n- '+ck.join('\n- ')+'\n\n':'')+'บท:\n'+L.join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc,style:CH[k].style||DEFSTYLE,created:Date.now()};
+    it={ch:k,plat:pl[0],plats:pl,title:T,cap:aiCap(str(R.cap,1500)),note:(ck.length?'เช็กก่อนอนุมัติ:\n- '+ck.join('\n- ')+'\n\n':'')+'บท:\n'+L.join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc,style:CH[k].style||DEFSTYLE,created:Date.now()};
     if(E.length&&items[E[E.length-1]]&&(arc==='end'||R.cont===true&&arc!=='new')){it.prev=E[E.length-1];it.last=arc==='end'}save(id,it);mkSay(k,'3/3 กำลังเลือกภาพแต่ละฉาก...');
     return sample.json(specPrompt(k,sc))})
   .then(function(sp){if(!Array.isArray(sp)||sp.length<L.length*.7)throw {code:'parse'};if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return}
