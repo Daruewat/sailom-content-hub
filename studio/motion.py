@@ -372,11 +372,14 @@ def shots(n):
     if str(n).startswith('f_'):
         import fish
         return fish.SHOTS.get(n,s_other)
+    if str(n).startswith('r_'):
+        import real
+        return real.SHOTS.get(n,s_other)
     return s_other
 class Scene:
     """ฉากหนึ่งฉากพร้อมกล้อง: frame(t,talk) -> ภาพ BGR"""
     def __init__(s,sc,w,dur,i=0):
-        s.W,s.H=D(w);s.w=w;s.dur=max(dur,.5);s.i=i;s.d=shots(sc.get('shot'))(w,sc,s.dur);s.F=np.zeros((s.H,s.W,3),np.uint8);s.vig=Sp(f'<rect width="{s.W}" height="{s.H}" fill="url(#vig2)" opacity="{.3 if str(sc.get("shot")).startswith("f_") else 1}"/>',s.W,s.H)
+        s.W,s.H=D(w);s.w=w;s.dur=max(dur,.5);s.i=i;s.d=shots(sc.get('shot'))(w,sc,s.dur);s.F=np.zeros((s.H,s.W,3),np.uint8);s.vig=Sp(f'<rect width="{s.W}" height="{s.H}" fill="url(#vig2)" opacity="{.3 if str(sc.get("shot")).startswith("f_") else .12 if str(sc.get("shot")).startswith("r_") else 1}"/>',s.W,s.H)
         s.sting=0. if 'stinger' in str(sc.get('sfx')) else None;s.kind=sc.get('shot')
     def frame(s,t,talk=0.):
         s.d(s.F,t,talk);W,H=s.W,s.H;u=t/s.dur;fx=getattr(s.d,'focus',None);push=getattr(s.d,'push',.05)

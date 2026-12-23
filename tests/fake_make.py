@@ -4,6 +4,7 @@ def tools(): pass
 def safe(t): return re.sub(r'[\\/:*?"<>|]+',' ',t).strip()
 def make(x):
     if 'พัง' in x['P'].get('title',''): raise RuntimeError('ทดสอบพัง')
+    if x['P'].get('foot'): json.dump(os.environ.get('FOOT_DIR'),open(os.path.join(R,'foot.txt'),'w'))
     print('กำลังพากย์')
     for i in range(1,5): print(f'พากย์แล้ว {i}/4');time.sleep(.6)
     for i in range(1,5): print(f'วาดภาพ {i}/4')

@@ -15,10 +15,26 @@ def asr():
     from faster_whisper import WhisperModel
     m=WhisperModel('large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=os.cpu_count() or 4)
     return lambda p:''.join(s.text for s in m.transcribe(pcm16(p),language='th',beam_size=1,condition_on_previous_text=False)[0]).strip()
+def num(n):
+    """ตัวเลข -> คำไทย (0 ถึงหลายล้าน)"""
+    D='ศูนย์ หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า'.split();U=['','สิบ','ร้อย','พัน','หมื่น','แสน'];n=int(n)
+    if n>=1000000: return num(n//1000000)+'ล้าน'+(num(n%1000000) if n%1000000 else '')
+    if n==0: return D[0]
+    o='';q=str(n)
+    for i,c in enumerate(q):
+        p=len(q)-1-i;c=int(c)
+        if c: o+=('สิบ' if p==1 and c==1 else 'ยี่สิบ' if p==1 and c==2 else 'เอ็ด' if p==0 and c==1 and len(q)>1 else D[c]+U[p])
+    return o
+def thnum(t):
+    """อ่านตัวเลขในประโยคเป็นคำไทย รองรับ 1,290 และ 12.5"""
+    def f(m):
+        a,_,b=m[0].replace(',','').partition('.');return num(a)+('จุด'+''.join(num(x) for x in b) if b else '')
+    return re.sub(r'\d[\d,]*(?:\.\d+)?',f,t).replace('%','เปอร์เซ็นต์')
+def RD(s): return s.get('read') or (thnum(s['narration']) if re.search(r'\d',s['narration']) else s['narration'])   # คำที่ให้เสียงอ่าน ซับยังเป็นตัวเลข
 def norm(t): return re.sub(r'[^\u0e01-\u0e4e]','',t)
 def ids(S,ref):
     r=hashlib.md5(open(ref,'rb').read()).hexdigest()
-    return [hashlib.md5(json.dumps([r,TEMPO,STEPS,s['narration'],s.get('take',0)]).encode()).hexdigest()[:16] for s in S]
+    return [hashlib.md5(json.dumps([r,TEMPO,STEPS,RD(s),s.get('take',0)]).encode()).hexdigest()[:16] for s in S]
 def load(dt):
     import torch
     if os.environ.get('CLIP_THREADS'): torch.set_num_threads(int(os.environ['CLIP_THREADS']))
@@ -41,12 +57,12 @@ def main(a):
         if not todo: return
         rt=open(a[3],encoding='utf-8').read();print('กำลังโหลดโมเดลเสียง...' if os.environ.get('CLIP_UI') else 'load',flush=True);m=load(os.environ.get('CLIP_DTYPE'));t0=time.time();tot=sum(len(S[i]['narration']) for i in todo);done=0
         for n,i in enumerate(todo,1):
-            gen(m,S[i]['narration'],a[2],rt,SEED+S[i].get('take',0)*10+k,f'{c}/{I[i]}.r{k}.wav');done+=len(S[i]['narration']);left=(time.time()-t0)/done*(tot-done)/60
+            gen(m,RD(S[i]),a[2],rt,SEED+S[i].get('take',0)*10+k,f'{c}/{I[i]}.r{k}.wav');done+=len(S[i]['narration']);left=(time.time()-t0)/done*(tot-done)/60
             print(f'พากย์แล้ว {n}/{len(todo)} ประโยค เหลืออีกราว {left:.0f} นาที' if os.environ.get('CLIP_UI') else f'spoken {n}/{len(todo)}',flush=True)
     elif a[0]=='check':
         S=jl(a[1])['scenes'];c,o,k=a[4],a[5],int(a[6]);I=ids(S,a[2]);best=jl(c+'/best.json',{});L=pending(I,best,k);h=asr() if L else None
         for i in L:
-            q=difflib.SequenceMatcher(None,norm(h(f'{c}/{I[i]}.r{k}.wav')),norm(S[i]['narration'])).ratio();b=best.get(I[i],[-1,k,k])
+            q=difflib.SequenceMatcher(None,norm(thnum(h(f'{c}/{I[i]}.r{k}.wav'))),norm(RD(S[i]))).ratio();b=best.get(I[i],[-1,k,k])
             best[I[i]]=[q,k,k] if q>b[0] else [b[0],k,b[2]]
         jd(best,c+'/best.json');import shutil;os.makedirs(o,exist_ok=True)
         for i,x in enumerate(I): shutil.copy(f'{c}/{x}.r{best[x][2]}.wav',f'{o}/s{i}.wav')

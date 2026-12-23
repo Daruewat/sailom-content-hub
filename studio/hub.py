@@ -127,12 +127,40 @@ def inbox():
             d='error';say('คำสั่งจากแชทใช้ไม่ได้',os.path.basename(f),e);open(J('logs','inbox-error.txt'),'a',encoding='utf-8').write(f'{f}: {e}\n')
         os.makedirs(J('inbox',d),exist_ok=True);os.replace(f,J('inbox',d,os.path.basename(f)))
     if n: say(f'อัปเดตเว็บตามที่สั่งในแชท {n} รายการ');snapshot(True)
+# ---------- วิดีโอสินค้าที่ถ่ายเอง: หนึ่งสินค้าหนึ่งโฟลเดอร์ใต้ "สินค้า" ----------
+VIDS=('.mp4','.mov','.m4v','.3gp','.webm','.mkv','.jpg','.jpeg','.png','.webp');_foot=0
+def shelf(pid):
+    for t in glob.glob(J('สินค้า','*','.item')):
+        try:
+            if open(t).read()==pid: return os.path.dirname(t)
+        except OSError: pass
+def shots(d): return sorted(f for f in os.listdir(d) if f.lower().endswith(VIDS))
+def products(force=False):
+    """สร้างโฟลเดอร์ให้สินค้าใหม่ในเว็บ และรายงานจำนวนไฟล์ที่วางไว้"""
+    global _foot
+    if not force and time.time()-_foot<float(os.environ.get('HUB_FOOT',90)): return
+    _foot=time.time();r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'kind'},'op':'EQUAL','value':enc('product')}},'limit':100}})
+    for i,it in (doc(x['document']) for x in r if 'document' in x):
+        d=shelf(i)
+        if not d:
+            n=re.sub(r'[\\/:*?"<>|#%&\s]+',' ',str(it.get('title') or '')).strip(' .')[:50].strip(' .') or i;d=J('สินค้า',n)
+            if os.path.exists(d): d+=f' ({i[-5:]})'
+            os.makedirs(d);open(os.path.join(d,'.item'),'w').write(i);say('สร้างโฟลเดอร์สินค้า',os.path.basename(d))
+        n=len(shots(d));b=os.path.basename(d)
+        if it.get('foot')!=n or it.get('dir')!=b: patch(i,{'foot':n,'dir':b})
+def footage(P):
+    """บอกตัววาดว่าวิดีโอของสินค้านี้อยู่ไหน คืนข้อความผิดพลาดหรือ None"""
+    os.environ.pop('FOOT_DIR',None)
+    if not P.get('foot'): return None
+    d=shelf(str(P['foot']))
+    if not d or not shots(d): return 'ยังไม่มีวิดีโอในโฟลเดอร์สินค้า ถ่ายแล้ววางก่อน'
+    os.environ['FOOT_DIR']=d
 # ---------- ทำคลิป ----------
 def side():
     """รับคำสั่งจากแชทและส่งสัญญาณว่าคอมเปิดอยู่ ทำงานคู่ขนานแม้กำลังทำคลิป"""
     while not QUIT.wait(POLL):
         try:
-            if os.path.exists(TOK): inbox();beat();snapshot()
+            if os.path.exists(TOK): inbox();beat();products();snapshot()
         except (OSError,ValueError,Unlinked): pass
 def busy_elsewhere():
     """กันชนกับ 2-make-clip.bat ที่เปิดเอง (ใช้โฟลเดอร์ทำงานเดียวกัน)"""
@@ -182,7 +210,7 @@ def recover():
         o=home(i)
         if it and ((it.get('clip') or {}).get('state')!='done' or not o or not it.get('proj')): continue
         if it:
-            P={**it['proj'],'cover':c};say('ทำภาพปก',it.get('title'))
+            P={**it['proj'],'cover':c};say('ทำภาพปก',it.get('title'));footage(P)
             try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o),'thumbV':thumb(o,'ตั้ง')})
             except urllib.error.URLError: raise
             except Exception as e: say('ทำภาพปกไม่สำเร็จ',e)
@@ -199,13 +227,15 @@ def thumb(o,k='นอน'):
 def ready_draw():
     """เช็ก (และลง) ตัวช่วยวาดภาพก่อนพากย์ จะได้ไม่เสียเวลาพากย์แล้วไปล้มตอนวาด คืนข้อความผิดพลาดหรือ None"""
     if not os.path.exists(J('studio','motion.py')): return None
-    r=subprocess.run([sys.executable,'-c','import motion,fish'],cwd=J('studio'),capture_output=True,text=True,encoding='utf-8',errors='replace')
+    r=subprocess.run([sys.executable,'-c','import motion,fish'+(',real' if os.path.exists(J('studio','real.py')) else '')],cwd=J('studio'),capture_output=True,text=True,encoding='utf-8',errors='replace')
     if r.returncode==0: return None
     open(J('logs','last.txt'),'a',encoding='utf-8').write('\n== ready_draw\n'+r.stderr[-3000:]);return (r.stderr.strip().splitlines() or ['?'])[-1][:160]
 def work(i,it):
     import importlib;M=importlib.import_module('make');P=it.get('proj');c=dict(it.get('clip') or {});t=time.time();title=it.get('title') or (P or {}).get('title') or i
     def put(**k): c.update(k);patch(i,{'clip':c})
     if not P or not P.get('scenes'): put(state='error',error='งานนี้ยังไม่มีฉาก');return
+    e=footage(P)
+    if e: put(state='error',error=e);return
     e=ready_draw()
     if e: say('ตัวช่วยวาดภาพยังไม่พร้อม',e);put(state='error',error='ตัวช่วยวาดภาพยังไม่พร้อม บอก Claude ได้เลย');return
     say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='');watch.tell('เริ่มทำคลิป: '+title)
@@ -265,6 +295,11 @@ class H(http.server.BaseHTTPRequestHandler):
             o=home(p[6:])
             if o: return s.go('/clips/'+urllib.parse.quote(rel(o))+'/')
             return s.page('<p>ไม่พบคลิปนี้ในคอมเครื่องนี้</p>',404)
+        if p.startswith('/foot/'):                 # เปิดโฟลเดอร์สินค้าบนจอเครื่องนี้ ให้ลากวิดีโอมาวาง
+            d=shelf(p[6:])
+            if not d: return s.page('<p>ยังไม่มีโฟลเดอร์ของสินค้านี้ รอ 1-2 นาทีแล้วลองใหม่</p>',404)
+            if NT: os.startfile(d)
+            return s.page(f'<h1>{html.escape(os.path.basename(d))}</h1><p>เปิดโฟลเดอร์ให้แล้ว ลากวิดีโอที่ถ่ายมาวาง แล้วกลับไปที่เว็บ</p><p>ตอนนี้มี {len(shots(d))} ไฟล์</p>')
         base=os.path.realpath(J('clips'));q=os.path.realpath(os.path.join(base,p[7:].strip('/'))) if p.startswith('/clips/') else base
         if q!=base and not q.startswith(base+os.sep): return s.send_error(403)
         if os.path.isdir(q):
@@ -298,7 +333,7 @@ class H(http.server.BaseHTTPRequestHandler):
         try: token();s.go(WEB)
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
-    for d in('inbox','cache','logs',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
+    for d in('inbox','cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
     fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
