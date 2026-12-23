@@ -7,7 +7,7 @@ WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');K
 AUTH=os.environ.get('HUB_AUTH','https://securetoken.googleapis.com')+'/v1/token?key='+KEY
 DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sailom-content-hub/databases/(default)/documents'
 TOK=J('cache','link.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
-FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb','thumbV','plats','cap','prev','last','list'}
+FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb','thumbV','plats','cap','prev','last','list','yt','fb'}
 CHN={'tuppa':'เจ๋งเจอผี','hl':'ห้องเล็กเป๊ะ','en':'Nobody Told Norm','fish':'ปลากินยัง','mc':'JSL TV'}   # หนึ่งช่องหนึ่งโฟลเดอร์ใต้ clips
 def say(*a):
     t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);print(t,flush=True)

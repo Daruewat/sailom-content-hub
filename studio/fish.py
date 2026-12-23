@@ -105,14 +105,16 @@ class Drops:
 def s_cut(w,sc,dur):
     """ผ่าน้ำครึ่งหนึ่ง: บนเห็นฝั่ง ล่างเห็นปลา สายเบ็ดไปทางขวาบน"""
     W,H=D(w);wy=430 if w else 800;act=sc.get('act','swim');r=random.Random(5);hz=wy-46;k=1. if w else 1.;fk=.80 if w else .74;ck=.90 if w else .80
+    p_=PL(sc);G2=__import__('fish2')
     back=S_(f'<rect width="{W}" height="{H}" fill="url(#dsky)"/>',W,H);cl=S_(clouds(W,hz),W+600,H,-300)
     bk=S_(bank(W,hz)+f'<rect y="{hz}" width="{W}" height="60" fill="#8ed6cf"/><rect y="{hz}" width="{W}" height="6" fill="#e9fffb" opacity=".6"/>',W,H)
     deep=S_(f'<rect y="{wy}" width="{W}" height="{H-wy}" fill="url(#dwat)"/>',W,H)
+    if p_!='lake': back=G2.S_(p_,f'<rect width="{W}" height="{H}" fill="url(#psky)"/>',W,H);bk=G2.S_(p_,G2.shore(p_,W,hz)+f'<rect y="{hz}" width="{W}" height="60" fill="{G2.WAT[p_][0]}"/><rect y="{hz}" width="{W}" height="6" fill="#e9fffb" opacity=".6"/>',W,H);deep=G2.S_(p_,f'<rect y="{wy}" width="{W}" height="{H-wy}" fill="url(#pwat)"/>',W,H)
     ray=S_(''.join(f'<path d="M{x:.0f} {wy} l{ww} 0 l{ww*.8+150:.0f} {(H-wy)*.86:.0f} l{-ww*2.2:.0f} 0Z" fill="url(#ray)"/>' for x,ww in((W*.02,60),(W*.24,110),(W*.5,70),(W*.72,120))),W+500,H,-250)
     fl=H-(120 if w else 250);bed=f'<path d="M-20 {fl+30} Q{W*.25:.0f} {fl-26} {W*.5:.0f} {fl+20} T{W+20} {fl} L{W+20} {H} L-20 {H}Z" fill="#3c5a45"/><path d="M-20 {fl+70} Q{W*.3:.0f} {fl+30} {W*.6:.0f} {fl+76} T{W+20} {fl+50} L{W+20} {H} L-20 {H}Z" fill="#2b4637"/>'+''.join(f'<ellipse cx="{r.randint(0,W)}" cy="{fl+r.randint(50,90)}" rx="{r.randint(16,46)}" ry="{r.randint(10,22)}" fill="#5b7360" stroke="{K}" stroke-width="4"/>' for _ in range(7))
     bed=S_(bed,W,H);weeds=[(x,S_(reeds(200,700,h,r,6,('#2f7d5a','#3c9464','#22664c')),400,720)) for x,h in(((W*.06,430),(W*.93,380),(W*.7,210)) if w else ((60,560),(W-50,480),(W*.7,240)))]
     tuft=S_(reeds(300,560,250,r,10)+reeds(300,560,170,r,8),600,600);pads=S_(''.join(f'<ellipse cx="{x}" cy="{y}" rx="{q}" ry="{q*.2:.0f}" fill="#4faa4a" stroke="#235a2c" stroke-width="5"/><path d="M{x} {y} l{q*.8:.0f} {-q*.12:.0f}" stroke="#235a2c" stroke-width="4"/>' for x,y,q in((90,60,80),(230,76,64),(340,58,56))),420,110)
-    fr=S_(f'<g transform="translate({300*fk},{160*fk}) scale({fk})">{frog() if act=='graze' else __import__('fish2').frogth()}</g>',int(480*fk),int(300*fk));A=(300*fk,160*fk)
+    fr=S_(f'<g transform="translate({300*fk},{160*fk}) scale({fk})">{G2.frogth()}</g>',int(480*fk),int(300*fk));A=(300*fk,160*fk)
     brood=act in('fry','guard','orphan');fsh=None if act=='swim' or brood else Chado(ck);par=Chado(ck*(1.0 if w else .95)) if brood else None;bad=Chado(ck*.62,other) if act in('guard','orphan') else None
     hd=290*ck;F0=dict(x=W*(.52 if w else .56),y=wy-14*fk)
     hit={'miss':sc.get('lead',0)*.55,'graze':dur*.30,'pop':dur*.30,'follow':dur*.66,'weight':dur*.22,'hook':sc.get('lead',0)*.5}.get(act)
@@ -216,9 +218,10 @@ def s_lure(w,sc,dur):
     W,H=D(w);act=sc.get('act');k=(3.5 if w else 3.0);cx,cy=(W*.54,500) if w else (W*.55,860);r=random.Random(3)
     o=f'<rect width="{W}" height="{H}" fill="#8fd6cf"/><rect width="{W}" height="{H}" fill="url(#dsky)" opacity=".7"/>{bank(W,cy-150*(1 if w else 1.5))}<rect y="{cy+60*k*.5:.0f}" width="{W}" height="{H}" fill="url(#wood)"/><rect y="{cy+60*k*.5:.0f}" width="{W}" height="14" fill="#e6b278"/>'
     o+=''.join(f'<path d="M0 {y} Q{W*.4:.0f} {y+r.randint(-14,14)} {W} {y+r.randint(-10,10)}" stroke="#7a4a22" stroke-width="5" opacity=".5" fill="none"/>' for y in range(int(cy+60*k*.5+60),H,78))+f'<ellipse cx="{cx:.0f}" cy="{cy+58*k:.0f}" rx="{140*k:.0f}" ry="{12*k:.0f}" fill="#3a220e" opacity=".45"/>'
-    bg=S_(o,W,H);g=lambda q:S_(f'<g transform="translate({cx:.0f},{cy}) scale({k})">{q}</g>',W,H);N=7
-    if act=='squish': bodies=[g(frogbody(i/(N-1))) for i in range(N)];hk=g(hook(.12));lg=g(legs());
-    elif act=='bend': hks=[g(hook(i/(N-1)*.75,True)) for i in range(N)];bd=g(frogbody());lg=g(legs(.62))
+    G2=__import__('fish2');p_=PL(sc);bg=S_(o,W,H) if p_=='lake' else G2.S_(p_,o.replace('#8fd6cf',G2.WAT[p_][0]).replace('url(#dsky)','url(#psky)').replace(bank(W,cy-150*(1 if w else 1.5)),G2.shore(p_,W,int(cy-150*(1 if w else 1.5)))),W,H);g=lambda q:S_(f'<g transform="translate({cx:.0f},{cy}) scale({k})">{q}</g>',W,H);N=7
+    if act=='squish': bodies=[g(frogbody(i/(N-1))) for i in range(N)];hk=g(hook(.12));lg=g(G2.blade());
+    elif act=='bend': hks=[g(hook(i/(N-1)*.75,True)) for i in range(N)];bd=g(frogbody());lg=g(G2.blade(.72))
+    elif act=='blade': bd=g(frogbody());hk=g(hook());lA=g(G2.blade(1.25));lB=g(G2.blade(.72))
     else: bd=g(frogbody());hk=g(hook());la=g(legs(1.));lb=g(legs(.62));cut=cx-84*k-56*k
     th=lambda f:f'<g transform="scale({f})"><path d="M-70 -430 L-64 -60 Q-60 14 0 16 Q60 14 64 -60 L70 -430Z" fill="#d99c6c" stroke="{K}" stroke-width="9"/><path d="M-36 -12 Q0 -46 36 -12 Q32 10 0 12 Q-32 10 -36 -12Z" fill="#f6cfa8" stroke="{K}" stroke-width="5"/><path d="M-52 -150 q52 16 104 0" stroke="#a8704c" stroke-width="6" fill="none"/></g>'
     f=1.25 if w else 1.15;fT=S_(f'<g transform="translate(150,600)">{th(f)}</g>',300,640)
@@ -236,6 +239,12 @@ def s_lure(w,sc,dur):
             y=cy-66*k+34*k*i/(N-1);op=ease((t-a+.7)/.3) if t>a-.7 else 0;yy=y-(1-op)*300;put(F,fT,T(0,0,cx+6*k-150,yy-616),op)
             pul=1+.07*math.sin(t*6)
             if t>dur*.2: put(F,glow,T(90,90,tipx-90,tipy-90+4*k,0,(1.15 if w else 1.0)*pul),ease((t-dur*.2)/.3))
+        elif act=='blade':                                                     # ถอดใบใหญ่ ใส่ใบเล็ก
+            a,b=dur*.42,dur*.60;u=ease((t-a)/.5);v=ease((t-b)/.45);pul=1+.06*math.sin(t*6)
+            if u<1: put(F,lA,T(cx-120*k,cy,-260*u,90*u*u,-30*u+3*math.sin(t*5)*(1-u)),1-u)
+            if v>0: put(F,lB,T(cx-120*k,cy,-240*(1-v),-120*(1-v),24*(1-v)+3*math.sin(t*5)*v),v)
+            put(F,bd);put(F,hk)
+            if t<a: put(F,glow,T(90,90,cx-168*k-90,cy-90,0,1.5*pul),ease((t-dur*.12)/.3))
         elif act=='trim':
             c=dur*.60;done=t>c;put(F,lb if done else la)
             if done:
