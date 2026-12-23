@@ -155,6 +155,23 @@ def footage(P):
     d=shelf(str(P['foot']))
     if not d or not shots(d): return 'ยังไม่มีวิดีโอในโฟลเดอร์สินค้า ถ่ายแล้ววางก่อน'
     os.environ['FOOT_DIR']=d
+_auto=0
+def nudge():
+    """เติมคลิปเอง: ถ้าเจ้าของเปิดไว้และคลิปเหลือน้อย เปิดหน้าเว็บให้วันละครั้ง (คีย์ AI อยู่ที่เว็บ ไม่เคยมาที่คอม)"""
+    global _auto
+    if time.time()-_auto<float(os.environ.get('HUB_AUTO',1800)): return
+    _auto=time.time();f=J('cache','auto.txt')
+    if os.path.exists(f) and time.time()-os.path.getmtime(f)<20*3600: return
+    try: c=doc(api('GET','/items/auto-cfg'))[1]
+    except urllib.error.HTTPError as e:
+        if e.code==404: return
+        raise
+    on=[k for k in('tuppa','fish') if c.get(k) is True and time.time()*1000-(c.get('last_'+k) or 0)>20*36e5]
+    if not on: return
+    L=[v for v in every().values() if not v.get('kind') and v.get('stage')!='posted' and (v.get('clip') or {}).get('state') not in(None,'error')]
+    if all(sum(v.get('ch')==k for v in L)>=3 for k in on): return
+    open(f,'w').write(time.strftime('%F %T'));say('คลิปใกล้หมด เปิดเว็บให้เติมคลิปเอง')
+    if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB)
 # ---------- ทำคลิป ----------
 def side():
     """รับคำสั่งจากแชทและส่งสัญญาณว่าคอมเปิดอยู่ ทำงานคู่ขนานแม้กำลังทำคลิป"""
@@ -361,6 +378,7 @@ def main():
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
                 say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             if pend() and not busy_elsewhere(): recover()
+            nudge()
             if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')
             wait=0
         except Unlinked:
