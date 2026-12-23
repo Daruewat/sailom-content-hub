@@ -107,7 +107,7 @@ def pend(q=None):
 @locked
 def inbox():
     n=0
-    for f in sorted(glob.glob(J('inbox','*.json'))+glob.glob(J('inbox','next','*.json'))):
+    for f in sorted(glob.glob(J('inbox','*.json'))+glob.glob(J('inbox','next','*.json'))+glob.glob(J('inbox','v2','*.json'))):
         try:
             for o in json.load(open(f,encoding='utf-8'))['ops']:
                 if o['op']=='cover':                       # เปลี่ยนภาพปก ทำตอนว่างหลังคลิปเสร็จ
@@ -363,7 +363,7 @@ class H(http.server.BaseHTTPRequestHandler):
         try: token();s.go(WEB)
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
-    for d in('inbox','cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
+    for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
     fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
