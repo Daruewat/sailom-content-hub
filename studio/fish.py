@@ -103,7 +103,7 @@ def s_cut(w,sc,dur):
     bk=S_(bank(W,hz)+f'<rect y="{hz}" width="{W}" height="60" fill="#8ed6cf"/><rect y="{hz}" width="{W}" height="6" fill="#e9fffb" opacity=".6"/>',W,H)
     deep=S_(f'<rect y="{wy}" width="{W}" height="{H-wy}" fill="url(#dwat)"/>',W,H)
     ray=S_(''.join(f'<path d="M{x:.0f} {wy} l{ww} 0 l{ww*.8+150:.0f} {(H-wy)*.86:.0f} l{-ww*2.2:.0f} 0Z" fill="url(#ray)"/>' for x,ww in((W*.02,60),(W*.24,110),(W*.5,70),(W*.72,120))),W+500,H,-250)
-    fl=H-(120 if w else 330);bed=f'<path d="M-20 {fl+30} Q{W*.25:.0f} {fl-26} {W*.5:.0f} {fl+20} T{W+20} {fl} L{W+20} {H} L-20 {H}Z" fill="#3c5a45"/><path d="M-20 {fl+70} Q{W*.3:.0f} {fl+30} {W*.6:.0f} {fl+76} T{W+20} {fl+50} L{W+20} {H} L-20 {H}Z" fill="#2b4637"/>'+''.join(f'<ellipse cx="{r.randint(0,W)}" cy="{fl+r.randint(50,90)}" rx="{r.randint(16,46)}" ry="{r.randint(10,22)}" fill="#5b7360" stroke="{K}" stroke-width="4"/>' for _ in range(7))
+    fl=H-(120 if w else 250);bed=f'<path d="M-20 {fl+30} Q{W*.25:.0f} {fl-26} {W*.5:.0f} {fl+20} T{W+20} {fl} L{W+20} {H} L-20 {H}Z" fill="#3c5a45"/><path d="M-20 {fl+70} Q{W*.3:.0f} {fl+30} {W*.6:.0f} {fl+76} T{W+20} {fl+50} L{W+20} {H} L-20 {H}Z" fill="#2b4637"/>'+''.join(f'<ellipse cx="{r.randint(0,W)}" cy="{fl+r.randint(50,90)}" rx="{r.randint(16,46)}" ry="{r.randint(10,22)}" fill="#5b7360" stroke="{K}" stroke-width="4"/>' for _ in range(7))
     bed=S_(bed,W,H);weeds=[(x,S_(reeds(200,700,h,r,6,('#2f7d5a','#3c9464','#22664c')),400,720)) for x,h in(((W*.06,430),(W*.93,380),(W*.7,210)) if w else ((60,560),(W-50,480),(W*.7,240)))]
     tuft=S_(reeds(300,560,250,r,10)+reeds(300,560,170,r,8),600,600);pads=S_(''.join(f'<ellipse cx="{x}" cy="{y}" rx="{q}" ry="{q*.2:.0f}" fill="#4faa4a" stroke="#235a2c" stroke-width="5"/><path d="M{x} {y} l{q*.8:.0f} {-q*.12:.0f}" stroke="#235a2c" stroke-width="4"/>' for x,y,q in((90,60,80),(230,76,64),(340,58,56))),420,110)
     fr=S_(f'<g transform="translate({300*fk},{160*fk}) scale({fk})">{frog()}</g>',int(480*fk),int(300*fk));A=(300*fk,160*fk)
@@ -125,14 +125,14 @@ def s_cut(w,sc,dur):
         fx,fy,fr_=x0,y0+bob,-3*math.sin(t*TAU*.9);ten=.35;ps=None
         dx,dy=x0-60*fk,y0                                                          # จุดที่ปากปลาไปถึง
         def head(hx,hy,rot,op,wag): a=math.radians(rot);return (hx-hd*math.cos(a),hy-hd*math.sin(a),rot,op,wag)
-        lurk=lambda t:head(x0+(-60 if w else 210)+18*math.sin(t*1.1),wy+(330 if w else 500)+10*math.sin(t*1.7),-8,0,.5)
+        lurk=lambda t:head(x0+(-60 if w else 210)+18*math.sin(t*1.1),wy+(330 if w else 390)+10*math.sin(t*1.7),-8,0,.5)
         mix=lambda a,b,u:tuple(p+(q-p)*u for p,q in zip(a[:3],b[:3]))+(b[3] if u>.35 else a[3],max(a[4],b[4]))
         if act=='swim': u=t/dur;fx=x0-W*.26+W*.46*u;ten=.5;fr_=-5*math.sin(t*TAU*1.1);fx+=10*math.sin(t*TAU*1.1);return (fx,fy,fr_,1),None,ten
         if act=='fry': return None,None,0
         L=lurk(t)
         if act=='follow':
             u=t/dur;fx=x0-W*.16+W*.26*u+10*math.sin(t*TAU*1.1);sx=fx-x0
-            a=dur*.16;near=head(fx-110*fk,wy+80,-30 if w else -44,1,1.4);far=head(fx+(-230 if w else 40),wy+(270 if w else 420),-12,0,.9)
+            a=dur*.16;near=head(fx-110*fk,wy+80,-30 if w else -44,1,1.4);far=head(fx+(-230 if w else 40),wy+(270 if w else 350),-12,0,.9)
             if t<a: ps=mix(far,near,ease(t/a))
             elif t<dur*.5: ps=mix(near,far,ease((t-a)/(dur*.22)))
             else: ps=mix(far,head(fx-60*fk,fy+30,-40 if w else -54,1,1.8),ease((t-dur*.5)/(dur*.17)))
@@ -145,7 +145,7 @@ def s_cut(w,sc,dur):
         else:
             v=t-hit
             if act in('weight','hook'):                                             # ดูดกบลงน้ำ หายจากผิวน้ำ
-                b=head(x0+(20 if w else 150),wy+(300 if w else 430),22,0,1.2);u=ease(v/.85);ps=mix(up,b,u);ps=ps[:3]+(1 if u<.3 else 0,1.2);a=math.radians(ps[2]);vis=1 if u<.22 else 0;fx,fy=ps[0]+(hd+6)*math.cos(a),ps[1]+(hd+6)*math.sin(a);fr_=ps[2];ten=.2+.4*ease((t-hit-.8)/1.2)
+                b=head(x0+(20 if w else 150),wy+(300 if w else 370),22,0,1.2);u=ease(v/.85);ps=mix(up,b,u);ps=ps[:3]+(1 if u<.3 else 0,1.2);a=math.radians(ps[2]);vis=1 if u<.22 else 0;fx,fy=ps[0]+(hd+6)*math.cos(a),ps[1]+(hd+6)*math.sin(a);fr_=ps[2];ten=.2+.4*ease((t-hit-.8)/1.2)
                 if t>yank: z=t-yank;ten=1;s=ease(z/.2);sh=math.sin(z*26)*10*math.exp(-z*1.2);ps=(ps[0]+50*s+sh,ps[1]-90*s,22-44*s+sh*.5,0,3.);a=math.radians(ps[2]);fx,fy=ps[0]+hd*math.cos(a),ps[1]+hd*math.sin(a)
                 return (fx,fy,fr_,vis),ps,ten
             b=head(x0-120*fk,wy+70 if act=='graze' else wy+90,-32 if w else -46,1,.9)
@@ -163,8 +163,8 @@ def s_cut(w,sc,dur):
         fg,ps,ten=pos(t);ph=t*TAU*(1.5+(ps[4] if ps else 0)*.9)
         if act=='fry':
             X,Y=W*.52+W*.05*math.sin(t*.5),wy+(120 if w else 170)
-            px=W*(.30 if w else .36)+W*.10*math.sin(t*.45);par.draw(F,px,wy+(400 if w else 440)+10*math.sin(t*1.3),-3,0,t*TAU*1.1,.7)
-            par.draw(F,W*(.74 if w else .70)-W*.05*math.sin(t*.4),wy+(300 if w else 690)+8*math.sin(t*1.1+1),3,0,t*TAU*1.+2,.6,True,1.,.86)
+            px=W*(.30 if w else .36)+W*.10*math.sin(t*.45);par.draw(F,px,wy+(400 if w else 390)+10*math.sin(t*1.3),-3,0,t*TAU*1.1,.7)
+            par.draw(F,W*(.74 if w else .70)-W*.05*math.sin(t*.4),wy+(300 if w else 800)+8*math.sin(t*1.1+1),3,0,t*TAU*1.+2,.6,True,1.,.86)
             for a,b,q,p in rs: put(F,fry,T(60,24,X+a*(W*.13)+16*math.sin(t*2+p)-60,Y+b*46+9*math.sin(t*2.6+p*2)-24,8*math.sin(t*6+p),q))
         front=act in('weight','hook')
         def FR():
@@ -240,7 +240,7 @@ def s_host(w,sc,dur):
     return withcard(draw,sc,W,H,w)
 def s_catch(w,sc,dur):
     """อุ้มปลาขวางหน้าอก มือรองใต้ท้อง"""
-    W,H=D(w);hy=470 if w else 800;bg=lakebg(W,H,hy);x,y,k=(W*.5,285,.80) if w else (W*.5,460,1.26);m=M.Who('man',x,y,k,W,H+500,'smile',who='angler',seed=6);ck=1.12 if w else 1.08;f=Chado(ck);fy=y+(655 if w else 655)*k;wl=int(y+905*k)
+    W,H=D(w);hy=470 if w else 800;bg=lakebg(W,H,hy);x,y,k=(W*.5,285,.80) if w else (W*.5,412,1.24);m=M.Who('man',x,y,k,W,H+500,'smile',who='angler',seed=6);ck=1.12 if w else 1.08;f=Chado(ck);fy=y+(655 if w else 655)*k;wl=int(y+905*k)
     wf=S_(f'<rect y="{wl}" width="{W}" height="{H}" fill="#0f5f68"/><rect y="{wl}" width="{W}" height="{H-wl}" fill="url(#dwat)" opacity=".55"/>'+''.join(f'<path d="M{a} {b} h{c}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".35"/>' for a,b,c in((120,wl+50,150),(W-420,wl+80,190),(W//2-60,wl+120,130))),W,H);rp=S_('<ellipse cx="400" cy="40" rx="370" ry="26" fill="none" stroke="#e9fffb" stroke-width="8"/>',800,80)
     arm=lambda sd:S_(f'<g transform="translate({x:.0f},{y}) scale({k})"><path d="M{sd*232} 400 Q{sd*330} 560 {sd*(300)} 700" fill="none" stroke="{K}" stroke-width="104" stroke-linecap="round"/><path d="M{sd*232} 400 Q{sd*330} 560 {sd*300} 700" fill="none" stroke="#e8742c" stroke-width="88" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="{K}" stroke-width="70" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/>'+''.join(f'<path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*(4)} -{70}" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="{K}" stroke-width="32" stroke-linecap="round"/><path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*4} -70" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="#d99c6c" stroke-width="20" stroke-linecap="round"/>' for i in range(4))+'</g>',W,H+500)
     AL,AR=arm(-1),arm(1)
