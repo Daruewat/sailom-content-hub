@@ -344,7 +344,8 @@ var CH={
 var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['sched','ตั้งเวลา'],['posted','โพสต์แล้ว']];
 var NEXT={draft:['review','ทำคลิปเสร็จแล้ว ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
 /* คลิปเดียวลงได้หลายที่: plats = ที่จะลง, posted = {ที่: เวลาที่ลงแล้ว} (งานเก่ามี plat ที่เดียว) */
-var DEFP={tuppa:['YouTube Shorts','Facebook Reels','TikTok'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video','TikTok'],fish:['YouTube Shorts','Facebook Reels','TikTok'],mc:['YouTube คลิปยาว']};
+/* TikTok พักไว้จนกว่าจะเปิดบัญชี (23 ธ.ค. 2026) เลือกเพิ่มเองในงานได้ */
+var DEFP={tuppa:['YouTube Shorts','Facebook Reels'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video'],fish:['YouTube Shorts','Facebook Reels'],mc:['YouTube คลิปยาว']};
 var PLF={'YouTube คลิปยาว':'ใช้ไฟล์แนวนอน','YouTube Shorts':'ใช้ไฟล์แนวตั้ง','Facebook Reels':'ใช้ไฟล์แนวตั้ง','Instagram Reels':'ใช้ไฟล์แนวตั้ง','TikTok':'ใช้ไฟล์แนวตั้ง','Shopee Video':'ใช้ไฟล์แนวตั้ง ปักตะกร้าในแอป Shopee'};
 function plOf(it){return Array.isArray(it.plats)&&it.plats.length?it.plats:it.plat?[it.plat]:[]}
 function isPosted(it,p){return !!(it.posted&&it.posted[p])||(it.stage==='posted'&&!it.posted)}
