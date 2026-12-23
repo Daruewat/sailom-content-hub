@@ -371,7 +371,7 @@ def shots(n):
     if n in SHOTS: return SHOTS[n]
     if str(n).startswith('f_'):
         import fish
-        return fish.SHOTS.get(n,s_other)
+        return fish.shot(n) or s_other
     if str(n).startswith('r_'):
         import real
         return real.SHOTS.get(n,s_other)

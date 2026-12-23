@@ -326,7 +326,7 @@ def effect(name, dur=None):
         _cache[name] = gen() * g
     return _cache[name]
 
-DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "r_clip": "none"}
+DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "f_under": "lake", "f_bait": "lake", "f_cast": "lake", "r_clip": "none"}
 
 def mix(voice, scenes):
     """voice = float32 ทั้งคลิป; scenes = [(t0, dur, scene)] -> เสียงบรรยากาศ + เอฟเฟกต์ ลดลงอัตโนมัติตอนคนพูด"""

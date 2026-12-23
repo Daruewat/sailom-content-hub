@@ -178,7 +178,7 @@ body.locked .app,body.locked .fab{display:none}
   <section id="paneQueue" aria-label="คิวงาน">
     <div class="chips" id="chips" aria-label="เลือกช่อง"></div>
     <div class="chan" id="chan" hidden></div>
-    <div id="mk" hidden><input id="mkTopic" type="text" maxlength="200" placeholder="อยากได้เรื่องอะไร (ไม่ใส่ก็ได้ AI คิดเอง)" aria-label="เรื่องที่อยากได้"><button class="btn pri" type="button" id="mkGo">ทำตอนใหม่ให้เลย</button><p id="mkMsg" aria-live="polite"></p><label class="chk" for="mkAuto"><input id="mkAuto" type="checkbox"> เติมคลิปเองเมื่อเหลือไม่ถึง 3 คลิป (วันละไม่เกิน 1)</label></div>
+    <div id="mk" hidden><input id="mkTopic" type="text" maxlength="200" placeholder="อยากได้เรื่องอะไร (ไม่ใส่ก็ได้ AI คิดเอง)" aria-label="เรื่องที่อยากได้"><button class="btn pri" type="button" id="mkGo">ทำตอนใหม่ให้เลย</button><p id="mkMsg" aria-live="polite"></p><div class="hint" id="mkWant" hidden style="grid-column:1/-1"></div><label class="chk" for="mkAuto"><input id="mkAuto" type="checkbox"> เติมคลิปเองเมื่อเหลือไม่ถึง 3 คลิป (วันละไม่เกิน 1)</label></div>
     <div class="hero" id="hero" hidden></div>
     <div class="sec"><h2 id="secT">ทุกช่อง</h2><small id="secN"></small></div>
     <div class="stages" id="stages"></div>
@@ -697,9 +697,23 @@ function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.
 var SHOTS={call:1,drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
 function sceneSfx(sp,o){var f=(Array.isArray(sp.sfx)?sp.sfx:[]).filter(function(x){return typeof x==='string'&&SFX[x]}).slice(0,2);if(f.length)o.sfx=f;return o}
 var FACT={miss:1,graze:1,pop:1,follow:1,weight:1,swim:1,hook:1,fry:1,guard:1,orphan:1},FLURE={squish:1,trim:1,bend:1};
-function fishSpec(sp,sc){sp=sp||{};var o={shot:'f_host',narration:sc.narration};if(sp.shot==='f_cut'&&FACT[sp.act]){o.shot='f_cut';o.act=sp.act}else if(sp.shot==='f_lure'&&FLURE[sp.act]){o.shot='f_lure';o.act=sp.act}else{if(sp.shot==='f_catch')o.shot='f_catch';else o.face=/^(smile|tired|shock|sad)$/.test(sp.face)?sp.face:'smile';o.say={who:'host',text:sc.narration}}
+/* ฉากประกอบได้: ปลา x เหยื่อ x สถานที่ x เหตุการณ์ (studio/fish2.py) */
+var FF={chado:'ปลาชะโด',chon:'ปลาช่อน',nil:'ปลานิล',kasup:'ปลากระสูบ',duk:'ปลาดุก'},FBT={frog:'กบยาง',bread:'ขนมปัง',earthworm:'ไส้เดือน',softworm:'หนอนยาง',plug:'ปลั๊ก',spoon:'สปูน'},FP={lake:'บึงธรรมชาติ',pond:'บ่อตกปลา',rain:'คลองหน้าฝน น้ำขุ่น',dawn:'เช้ามืด พระอาทิตย์ขึ้น',dam:'เขื่อน น้ำใส'},FU={roam:1,look:1,nibble:1,bite:1,chase:1,hide:1,gulp:1},FK={cast:1,wait:1,fight:1},own=function(o,k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k)};
+function fishSpec(sp,sc){sp=sp||{};var o={shot:'f_host',narration:sc.narration},d=sc.narration.length*.075+.4;
+  if(sp.shot==='f_cut'&&own(FACT,sp.act)){o.shot='f_cut';o.act=sp.act}else if(sp.shot==='f_lure'&&own(FLURE,sp.act)){o.shot='f_lure';o.act=sp.act}
+  else if(sp.shot==='f_under'&&own(FU,sp.act)&&own(FF,sp.fish)){o.shot='f_under';o.act=sp.act;o.fish=sp.fish;if(own(FBT,sp.bait))o.bait=sp.bait;if(o.act==='gulp'){if(sp.fish==='nil'||sp.fish==='kasup')o.act='roam';else o.sfx=[{name:'splash',at:+(d*.42).toFixed(1)}]}}
+  else if(sp.shot==='f_bait'&&(sp.bait==='box'||own(FBT,sp.bait))){o.shot='f_bait';o.bait=sp.bait}
+  else if(sp.shot==='f_cast'&&own(FK,sp.act)){o.shot='f_cast';o.act=sp.act;if(own(FBT,sp.bait))o.bait=sp.bait;if(o.act!=='wait')o.sfx=[{name:'splash',at:o.act==='fight'?.4:+(d*.24+1.25).toFixed(1)}]}
+  else{if(sp.shot==='f_catch'){o.shot='f_catch';if(own(FF,sp.fish))o.fish=sp.fish}else o.face=/^(smile|tired|shock|sad)$/.test(sp.face)?sp.face:'smile';o.say={who:'host',text:sc.narration}}
+  if(own(FP,sp.place)&&sp.place!=='lake'&&!/^f_(cut|lure)$/.test(o.shot))o.place=sp.place;
   if(typeof sp.card==='string'&&sp.card.trim()&&o.shot!=='f_catch')o.card=sp.card.trim().slice(0,28);
   if(/^(miss|hook)$/.test(o.act)){o.lead=.9;o.sfx=[{name:'splash',at:.5}]}else if(o.act==='trim')o.sfx=[{name:'snip',at:2}];return o}
+/* ฉากที่บทต้องการแต่ยังไม่มีภาพ: จดไว้ในงานและในรายการรอวาด */
+var WANT='want-scenes';
+function needOf(sp){var o=[];(Array.isArray(sp)?sp:[]).forEach(function(x){var t=x&&typeof x.need==='string'?str(x.need,60):'';if(t&&!/^(ไม่มี|none|-)$/i.test(t)&&o.indexOf(t)<0)o.push(t)});return o.slice(0,5)}
+function wantAdd(ch,id,L){if(!L.length)return;var d=items[WANT]||{},l=(Array.isArray(d.list)?d.list:[]).slice();L.forEach(function(t){var e=l.filter(function(x){return x.t===t&&x.ch===ch})[0];if(e)e.n=(e.n||1)+1;else l.push({t:t,ch:ch,id:id,n:1})});save(WANT,{kind:'cfg',list:l.slice(-60),t:Date.now()})}
+function needNote(L){return L.length?'ฉากที่ยังไม่มีภาพ ใช้ภาพใกล้เคียงแทนไปก่อน (จดไว้รอวาดเพิ่มแล้ว):\n- '+L.join('\n- ')+'\n\n':''}
+var NEED='ถ้าบทพูดถึงสิ่งที่ไม่มีภาพตรงจริงๆ ให้เลือกภาพที่ใกล้ที่สุด แล้วเพิ่ม "need":"ภาพที่ขาด สั้นๆ" ในฉากนั้น ถ้ามีภาพตรงแล้วไม่ต้องใส่\n';
 function sceneSpec(sp,sc){var o=sceneBase(sp,sc);sp=sp||{};var q=sp.say;if(q&&typeof q.text==='string'&&q.text.trim()&&/^(hero|lady|jae|boy)$/.test(q.who)&&sc.narration.indexOf(q.text.trim())>-1)o.say={who:q.who,text:q.text.trim()};
   if(sp.dies===true&&o.shot==='cabin'){o.dies=true;delete o.lights}if(sp.starts===true&&o.shot==='pov'){o.starts=true;delete o.lights}if(sp.appear===true&&o.shot==='talk'&&o.lady)o.appear=true;return o}
 function sceneBase(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narration:sc.narration};if(FACES[sp.hero])o.hero=sp.hero;if(sp.lady===true||(sp.lady&&typeof sp.lady==='object')){var l=sp.lady===true?{}:sp.lady;o.lady={face:l.face==='ghostsoft'?'ghostsoft':'ghost'};if(l.near===true)o.lady.near=true}if(sp.lights===false)o.lights=false;if(o.shot==='call'){o.name='บอย';o.status='กำลังคุย';delete o.lady;delete o.lights;delete o.hero}return sceneSfx(sp,o)}
@@ -720,15 +734,20 @@ function buildProject(it,specs,S,voice){S=S||scenes;var lang=CH[it.ch].lang==='e
   if(ci>-1&&ci<sc.length){P.thumb=ci;P.cover={text:specs[ci].cover.filter(function(t){return typeof t==='string'&&t.trim()}).slice(0,3).map(function(t){return t.trim().slice(0,24)})}}
   if(it.ch==='fish'){P.look='day';P.cover=P.cover||{};P.cover.art=sc.some(function(x){return /^(miss|graze|pop|follow|weight|hook)$/.test(x.act)})?'fish':'scene'}
   return P}
+function kv(o){return Object.keys(o).map(function(k){return k+'='+o[k]}).join(', ')}
 function specPrompt(ch,S){S=S||scenes;ch=ch||$('fCh').value;var list=S.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
   if(ch==='fish')return 'เลือกภาพของแต่ละฉากในการ์ตูนสอนตกปลา จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\nใช้ได้เฉพาะภาพเหล่านี้ เลือกให้ตรงกับบท ถ้าไม่มีภาพไหนตรง ให้ใช้ f_host:\n'+
-  'f_host=เจ๋งพูดกับคนดูริมน้ำ ใส่ "face":"smile|tired|shock|sad"\nf_catch=เจ๋งอุ้มปลาชะโดที่ตกได้\n'+
-  'f_cut=ผ่าน้ำเห็นใต้น้ำ ต้องใส่ "act": miss=ชะโดกัดน้ำแตกแล้วกบหลุด, graze=ปลางับโดนแค่ขากบ, pop=ตวัดเร็วกบหลุดจากปาก, follow=ปลาตามกบมากัดซ้ำ, weight=ปลาคาบกบดำลงน้ำแล้วค่อยตวัด, swim=ลากกบผ่านกอหญ้า ไม่มีปลา, hook=ปลากัดเต็มๆ แล้วตวัดติด, fry=ฝูงลูกชะโดตัวแดงมีพ่อแม่เฝ้าอยู่ข้างล่าง, guard=พ่อแม่พุ่งไล่ปลาตัวอื่นที่เข้าใกล้ลูก, orphan=พ่อแม่ถูกตกขึ้นไป ปลาอื่นเข้ามากินลูก\n'+
+  'f_host=เจ๋งพูดกับคนดูริมน้ำ ใส่ "face":"smile|tired|shock|sad"\nf_catch=เจ๋งอุ้มปลาที่ตกได้ ใส่ "fish"\n'+
+  'f_under=ใต้น้ำ ใส่ "fish" "act" และ "bait": roam=ปลาว่ายหากินเป็นฝูง, hide=ปลาหลบข้างขอนไม้กอหญ้า, gulp=ปลาขึ้นมาฮุบอากาศ (เฉพาะ chon chado duk), look=ปลาเข้ามาดูเหยื่อแล้วถอย, nibble=ปลาตอดเหยื่อเบาๆ ทุ่นกระตุก, bite=ปลากินเหยื่อจนทุ่นจมแล้วตวัดติด, chase=ปลาไล่งับเหยื่อปลอมที่กำลังลาก\n'+
+  'f_bait=เหยื่อใกล้ๆ บนโต๊ะ ใส่ "bait" หรือ "bait":"box" คือกล่องรวมเหยื่อทุกแบบ\n'+
+  'f_cast=เจ๋งหันหลังตกปลา ใส่ "act": cast=เหวี่ยงเบ็ดออกไป, wait=ถือคันรอปลากิน, fight=ปลาติดแล้วกำลังสู้ คันโค้ง และใส่ "bait"\n'+
+  'ค่าที่ใช้ได้ fish: '+kv(FF)+' | bait: '+kv(FBT)+' | place: '+kv(FP)+'\nใส่ "place" ให้เหมือนกันทั้งคลิป และใช้ปลากับเหยื่อให้ตรงกับบท ขนมปังกับไส้เดือนใช้ทุ่น (nibble bite) เหยื่อปลอมใช้การลาก (chase)\n'+NEED+
+  'f_cut=ชะโดกับกบยางเท่านั้น ผ่าน้ำเห็นใต้น้ำ ต้องใส่ "act": miss=ชะโดกัดน้ำแตกแล้วกบหลุด, graze=ปลางับโดนแค่ขากบ, pop=ตวัดเร็วกบหลุดจากปาก, follow=ปลาตามกบมากัดซ้ำ, weight=ปลาคาบกบดำลงน้ำแล้วค่อยตวัด, swim=ลากกบผ่านกอหญ้า ไม่มีปลา, hook=ปลากัดเต็มๆ แล้วตวัดติด, fry=ฝูงลูกชะโดตัวแดงมีพ่อแม่เฝ้าอยู่ข้างล่าง, guard=พ่อแม่พุ่งไล่ปลาตัวอื่นที่เข้าใกล้ลูก, orphan=พ่อแม่ถูกตกขึ้นไป ปลาอื่นเข้ามากินลูก\n'+
   'f_lure=กบยางใกล้ๆ บนโต๊ะ ต้องใส่ "act": squish=กดตัวกบให้ยุบเห็นตะขอ, trim=ตัดขากบ, bend=คีมง้างตะขอ\n'+
   'ฉากที่เป็นหัวข้อสำคัญ ใส่ "card":"ข้อความสั้นไม่เกิน 24 ตัวอักษร" ได้ ไม่ต้องใส่ทุกฉาก และอย่าใช้ภาพเดิมซ้ำติดกัน\nภาพปก: ใส่ "cover":["บรรทัด 1","บรรทัด 2"] ในฉากเดียว บรรทัดละไม่เกิน 10 ตัวอักษร ชวนให้อยากรู้ ไม่เกินจริง\n'+
   'ตอบเป็น JSON array เท่านั้น ยาว '+S.length+' รายการตรงตามลำดับ เช่น {"shot":"f_cut","act":"fry"}';
   return 'ออกแบบภาพและเสียงประกอบของแต่ละฉากในวิดีโอการ์ตูนไทย จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\n'+
-  'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
+  NEED+'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
   'drive=มองท้ายรถบนถนนป่า, pass=รถวิ่งมองจากด้านข้าง, pov=มองผ่านกระจกหน้ารถ, cabin=ผู้ชายคนเล่านั่งขับในรถ, mirror=กระจกมองหลัง, shrine=ศาลใต้ต้นไม้ใหญ่ริมทาง, call=จอมือถือตอนโทรคุยกับไอ้บอย, talk=ผู้ชายลงมายืนริมทางข้างรถ, close=โคลสอัพหน้า\n'+
   'ใส่เพิ่มได้: "hero":"sleepy|smile|shock" สีหน้าผู้ชาย, "lady":{"face":"ghostsoft|ghost","near":true|false} เฉพาะฉากที่บทบอกว่าเห็นผีอยู่ตรงนั้น, "lights":false เฉพาะตอนไฟรถดับ\n'+
   'ถ้าตัวละครในฉากพูดประโยคนั้นออกมาเอง (ไม่ใช่เสียงเล่าเรื่อง) ใส่ "say":{"who":"hero|lady|jae|boy","text":"คัดลอกเฉพาะคำพูดจากบทให้ตรงทุกตัวอักษร"} ปากจะขยับตรงช่วงนั้น jae=เจ้าของร้าน(shop) boy=เพื่อน(rider)\n'+
@@ -778,7 +797,7 @@ $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   msg.textContent=reuse?'กำลังเตรียมไฟล์...':'กำลังออกแบบฉากด้วย AI...';
   (reuse?Promise.resolve(null):sample.json(specPrompt())).then(function(specs){
     var proj=reuse?Object.assign({},old,{voice:vcode(old.lang==='en'?'en':'th')}):buildProject(it,Array.isArray(specs)?specs:[]);
-    busy=false;save(id,Object.assign({},items[id]||it,{clip:{state:'queued',t:Date.now()},proj:proj}));if(editing===id){renderClip();applyLock()}})
+    var nd=needOf(specs);if(nd.length)wantAdd(it.ch,id,nd);busy=false;save(id,Object.assign({},items[id]||it,nd.length?{note:needNote(nd)+((items[id]||it).note||'')}:{},{clip:{state:'queued',t:Date.now()},proj:proj}));if(editing===id){renderClip();applyLock()}})
   .catch(function(e){busy=false;renderClip();msg.textContent=aiErr(e)})};
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
@@ -1008,17 +1027,21 @@ $('lastEp').onchange=function(){var it=items[editing];if(it){save(editing,Object
   if(it.style)o.style=it.style;save(id,o);openModal(id);toast('สร้างตอนต่อแล้ว ตั้งชื่อเรื่อง แล้วกดเขียนสคริปต์ด้วย AI')};
 /* ปุ่มเดียวจบ: AI อ่านตอนล่าสุด เขียนบท ตรวจบท เลือกภาพ แล้วส่งเข้าคิวให้คอมเอง */
 var MK={tuppa:'ใช้ได้เฉพาะภาพที่มี เรื่องจึงต้องเกิดในที่พวกนี้: เจ๋งขับรถเก๋งแดงคนเดียวตอนกลางคืนบนถนนป่า, มองผ่านกระจกหน้ารถ, กระจกมองหลัง (มีพวงมาลัยดอกมะลิแขวน), ศาลใต้ต้นไม้ใหญ่ริมทาง, ลงมายืนริมทางข้างรถ, โทรคุยกับไอ้บอยเพื่อนสนิท, ผีผู้หญิงชุดขาวห่มสไบ ห้ามมีสถานที่หรือสิ่งของสำคัญอื่น เช่น โรงเรียน โรงพยาบาล หรือในบ้าน\nเป็นเรื่องแต่ง ไม่ใช้คนหรือสถานที่จริง ไม่มีเลือดหรือความรุนแรง ความเชื่อไทยต้องถูกต้อง ขับรถชิดซ้าย เหตุและผลในเรื่องต้องต่อกัน และจบด้วยปริศนาที่ยังไม่เฉลย',
-  fish:'ใช้ได้เฉพาะภาพที่มี เรื่องจึงต้องเป็นการตกปลาชะโดด้วยกบยาง และพูดถึงสิ่งที่มีภาพเท่านั้น: เจ๋งพูดริมน้ำ, อุ้มชะโดที่ตกได้, ใต้น้ำ (ปลากัดพลาด งับโดนแค่ขากบ กบหลุดจากปาก ปลาตามมากัดซ้ำ ปลาคาบกบดำลง ลากกบผ่านกอหญ้า กัดติดเต็มๆ ฝูงลูกชะโดกับพ่อแม่ พ่อแม่ไล่ปลาอื่น), กบยางใกล้ๆ (กดให้ยุบ ตัดขา ง้างตะขอ)\nให้ความรู้จริง ใส่เฉพาะสิ่งที่นักตกปลารู้กันทั่วไปและมั่นใจ ไม่มั่นใจให้ตัดทิ้ง ห้ามแต่งตัวเลข ห้ามบอกว่าได้ปลาแน่นอน เปิดด้วยปัญหาที่คนตกปลาเจอ และท้ายคลิปทิ้งคำถามไปคลิปหน้า'};
+  fish:'ใช้ได้เฉพาะภาพที่มี เลือกปลา 1 ชนิด เหยื่อ 1-2 แบบ และสถานที่ 1 ที่ แล้วเล่าให้เข้ากัน\nปลา: '+kv(FF)+'\nเหยื่อ: '+kv(FBT)+'\nสถานที่: '+kv(FP)+'\nเหตุการณ์ที่มีภาพ: เจ๋งพูดริมน้ำ เหวี่ยงเบ็ด ถือคันรอ สู้ปลา อุ้มปลา, ใต้น้ำปลาว่ายเป็นฝูง หลบข้างขอนไม้ ขึ้นมาฮุบอากาศ (ช่อน ชะโด ดุก เท่านั้น) เข้ามาดูเหยื่อแล้วถอย ตอดเบาๆ กินจนทุ่นจม ไล่งับเหยื่อปลอม, เหยื่อใกล้ๆ, กล่องเหยื่อ, เฉพาะชะโดกับกบยาง: กัดพลาด ตามกัดซ้ำ คาบกบดำลง ฝูงลูกชะโดกับพ่อแม่ กดกบให้ยุบ ตัดขากบ ง้างตะขอ\nข้อเท็จจริงที่ต้องไม่ผิด: ขนมปังกับไส้เดือนใช้กับทุ่น เหยื่อปลอมต้องลากหรือกระตุก ปลานิลกินขนมปังและไม่ขึ้นมาฮุบอากาศแบบปลาช่อน ปลาช่อนกับชะโดเป็นปลาล่าเหยื่อ ปลาดุกหากินตามพื้นและใช้หนวดหาอาหาร\nให้ความรู้จริง ใส่เฉพาะสิ่งที่นักตกปลารู้กันทั่วไปและมั่นใจ ไม่มั่นใจให้ตัดทิ้ง ห้ามแต่งตัวเลข ห้ามบอกว่าได้ปลาแน่นอน เปิดด้วยปัญหาที่คนตกปลาเจอ และท้ายคลิปทิ้งคำถามไปคลิปหน้า'};
 var mkBusy='',mkMsg={};
 function epsOf(k){return Object.keys(items).filter(function(i){var x=items[i],s=(x.clip||{}).state;return x.ch===k&&!x.kind&&x.proj&&!x.proj.join&&x.proj.scenes&&x.proj.scenes.length&&(s==='done'||s==='working'||s==='queued')}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)||(items[a].at||'9').localeCompare(items[b].at||'9')||a.localeCompare(b)})}
 var ARC=3;   /* เรื่องหนึ่งมีกี่ตอน ตอนสุดท้ายต้องเฉลย */
 function arcLen(id){var n=0;while(id&&items[id]&&n<20){n++;if(items[id].prev&&!isLast(items[id].prev))id=items[id].prev;else break}var m=n===1&&/(?:EP\.?|ตอนที่)\s*(\d+)/i.exec(items[id].title||'');return m?Math.max(n,+m[1]):n}
 function arcOf(E,topic){var l=E[E.length-1];return !l||isLast(l)?'new':!topic&&arcLen(l)>=ARC-1?'end':''}
 function rule(k,arc){var a=k==='fish'?' และท้ายคลิปทิ้งคำถามไปคลิปหน้า':' และจบด้วยปริศนาที่ยังไม่เฉลย';return arc==='end'?MK[k].replace(a,'')+'\nตอนนี้เป็นตอนจบของเรื่อง ต้องตอบทุกอย่างที่ค้างจากตอนก่อนและปิดเรื่องให้จบ ห้ามทิ้งเรื่องค้าง ห้ามพูดถึงตอนหน้าหรือคลิปหน้า':MK[k]}
+/* เรื่องที่เล่าไปแล้วทั้งหมดของช่อง รวมปลาและเหยื่อที่ใช้ ให้ AI เลือกของใหม่ */
+function told(k){var L=epsOf(k),u={};if(!L.length)return '';var o=L.slice(-25).map(function(i){var x=items[i],S=x.proj.scenes,f={};S.forEach(function(q){if(q.shot==='f_cut'||q.shot==='f_lure'){f['ชะโด']=1;f['กบยาง']=1}if(FF[q.fish])f[FF[q.fish]]=1;if(FBT[q.bait])f[FBT[q.bait]]=1});Object.keys(f).forEach(function(z){u[z]=1});return '- '+x.title+(k==='fish'&&Object.keys(f).length?' ['+Object.keys(f).join(' ')+']':'')+': '+S.slice(0,3).map(function(q){return q.narration}).join(' ').slice(0,130)});
+  var free=k==='fish'?Object.keys(FF).map(function(z){return FF[z]}).concat(Object.keys(FBT).map(function(z){return FBT[z]})).filter(function(z){return !u[z]&&!u[z.replace('ปลา','')]}):[];
+  return '\nเรื่องที่ช่องนี้เล่าไปแล้ว ห้ามสอนหรือเล่าเนื้อหาซ้ำ:\n'+o.join('\n')+'\n'+(free.length?'ถ้าขึ้นเรื่องใหม่ ให้เลือกปลาหรือเหยื่อที่ยังไม่เคยใช้ก่อน: '+free.join(', ')+'\n':'')}
 function epPrompt(k,topic,E,arc){
   return 'คุณเขียนบทคลิปการ์ตูนแนวตั้งของช่อง "'+CH[k].name+'"\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+
   (E.length?'\nบทตอนก่อนๆ เรียงจากเก่าไปใหม่:\n'+E.slice(-3).map(function(i){return '=== '+items[i].title+' ===\n'+script(items[i]).slice(0,3000)}).join('\n')+'\n=== จบบทเดิม ===\nห้ามเล่าหรือสอนซ้ำของเดิม\n':'')+
-  (arc==='end'?'เขียนตอนจบที่ต่อจากตอนล่าสุด (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค\n':arc==='new'&&E.length?(topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\n':'')+'เรื่องเดิมจบไปแล้ว ให้ขึ้นเรื่องใหม่ที่ไม่ซ้ำเดิม (cont=false)\n':topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
+  told(k)+(arc==='end'?'เขียนตอนจบที่ต่อจากตอนล่าสุด (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค\n':arc==='new'&&E.length?(topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\n':'')+'เรื่องเดิมจบไปแล้ว ให้ขึ้นเรื่องใหม่ที่ไม่ซ้ำเดิม (cont=false)\n':topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
   '\nความยาว '+(k==='fish'?'11-15':'17-20')+' ประโยค รวม '+(k==='fish'?'800-1000':'950-1150')+' ตัวอักษร ประโยคละ 30-90 ตัวอักษร หนึ่งประโยคต่อหนึ่งภาพ ประโยคแรกต้องทำให้หยุดดู\n'+
   'ภาษา: พูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ไม่ใช้ภาษาเขียนหรือสำนวนแปล อ่านออกเสียงแล้วไม่สะดุด ใช้ ก็เลย พอดี อยู่ดีๆ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค แทนตัวว่า ผม ตลอด คำพูดของตัวละครไม่ต้องใส่เครื่องหมายคำพูด\n'+
   'ตอบเป็น JSON object เท่านั้น: {"cont":true,"title":"ชื่อตอน ไม่เกิน 45 ตัวอักษร","lines":["ประโยคที่ 1"],"cap":"แคปชั่น 1-2 บรรทัด ไม่สปอยล์ พร้อมแฮชแท็ก 4 อัน"}'}
@@ -1039,7 +1062,7 @@ function ytLink(k){var d=items[YL]||{},fresh=Date.now()-(d.t||0)<9e5,pc=items['p
 var ytBack=(function(){var q=new URLSearchParams(location.search),c=q.get('code'),s=q.get('state');if(!s||!c&&!q.get('error'))return null;history.replaceState(null,'',location.pathname+'#tuppa');return {code:c||'',state:s}})();
 function ytReturn(){if(!ytBack)return;var y=ytBack,d=items[YL]||{};ytBack=null;save(YL,y.code?{kind:'cfg',code:y.code,state:y.state,for:d.for||'tuppa',t:Date.now()}:{kind:'cfg',msg:'ยังไม่ได้อนุญาต กดเชื่อมใหม่ได้',for:d.for||'tuppa',t:Date.now()});setCh(d.for||'tuppa')}
 function mkSay(k,m){mkMsg[k]=m;mkUi()}
-function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
+function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;var wl=((items[WANT]||{}).list||[]).filter(function(x){return x.ch===k});$('mkWant').hidden=!wl.length;$('mkWant').textContent=wl.length?'ฉากที่รอวาดเพิ่ม: '+wl.slice(-6).map(function(x){return x.t}).join(', ')+' บอก Claude ให้วาดได้เลย':'';$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
 function autoEp(k,self){
   if(mkBusy||!MK[k])return Promise.resolve(false);if(!sample){mkSay(k,'ใส่คีย์ Gemini ในแท็บไอเดียก่อน');return Promise.resolve(false)}var good=false;
   var E=epsOf(k),topic=self?'':$('mkTopic').value.trim(),lo=8,arc=arcOf(E,topic),id=newId('i'),R,L,ck=[],it;mkBusy=k;mkSay(k,'1/3 กำลังเขียนบท... อย่าเพิ่งปิดหน้านี้ ราว 1-2 นาที');
@@ -1050,7 +1073,7 @@ function autoEp(k,self){
     it={ch:k,plat:pl[0],plats:pl,title:T,cap:aiCap(str(R.cap,1500)),note:(ck.length?'เช็กก่อนอนุมัติ:\n- '+ck.join('\n- ')+'\n\n':'')+'บท:\n'+L.join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc,style:CH[k].style||DEFSTYLE,created:Date.now()};
     if(E.length&&items[E[E.length-1]]&&(arc==='end'||R.cont===true&&arc!=='new')){it.prev=E[E.length-1];it.last=arc==='end'}save(id,it);mkSay(k,'3/3 กำลังเลือกภาพแต่ละฉาก...');
     return sample.json(specPrompt(k,sc))})
-  .then(function(sp){if(!Array.isArray(sp)||sp.length<L.length*.7)throw {code:'parse'};if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return}
+  .then(function(sp){if(!Array.isArray(sp)||sp.length<L.length*.7)throw {code:'parse'};if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return}var nd=needOf(sp);if(nd.length){it=Object.assign({},items[id],{note:needNote(nd)+items[id].note});items[id]=it;wantAdd(k,id,nd)}
     save(id,Object.assign({},items[id],{proj:buildProject(it,sp,it.scenes,'clone'),clip:{state:'queued',t:Date.now()}}));good=true;if(!self)$('mkTopic').value='';var pc=pcState();
     mkSay(k,'ส่งให้คอมแล้ว: '+it.title+(pc&&pc.on?' ปิดหน้านี้ได้เลย':' เปิด 3-start.bat บนคอมด้วย คอมถึงจะเริ่มทำ'))})
   .catch(function(e){mkSay(k,items[id]?'เขียนบทเสร็จแล้ว แต่เลือกภาพไม่สำเร็จ เปิดงาน "'+items[id].title+'" ในร่าง แล้วกด "ให้คอมทำคลิป"':aiErr(e))}).then(function(){mkBusy='';mkUi();return good})}

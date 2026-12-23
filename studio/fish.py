@@ -31,7 +31,7 @@ def chado(op):
     else: o+=f'<path d="M356 6 Q300 10 246 26" fill="none" stroke="{K}" stroke-width="8" stroke-linecap="round"/>'
     o+=f'<path d="M120 -88 Q84 0 116 92" fill="none" stroke="{K}" stroke-width="7" opacity=".6"/><path d="M96 30 Q24 28 10 68 Q46 88 98 64Z" fill="#7f9068" {st} stroke-width="7"/>'
     return o+f'<circle cx="{206 if op else 226}" cy="{-60 if op else -44}" r="22" fill="#ffd23a" stroke="{K}" stroke-width="7"/><circle cx="{211 if op else 231}" cy="{-60 if op else -44}" r="10" fill="{K}"/><circle cx="{215 if op else 235}" cy="{-65 if op else -49}" r="4" fill="#fff"/>'
-def other():
+def other(op=0):
     """ปลาทั่วไปที่เข้ามากินลูกปลา หัวหันขวา ยาวราว 520 หน่วย"""
     st=f'stroke="{K}" stroke-linejoin="round"'
     return (f'<path d="M-200 -10 Q-290 -96 -316 -70 Q-290 0 -320 74 Q-290 92 -200 18Z" fill="#7c8f97" {st} stroke-width="9"/><path d="M-120 -96 Q-10 -178 120 -96 L110 -70 L-110 -70Z" fill="#6d8089" {st} stroke-width="9"/><path d="M-70 96 Q-20 150 50 100Z" fill="#7c8f97" {st} stroke-width="9"/>'
@@ -40,7 +40,7 @@ def other():
 class Chado:
     def __init__(s,k,art=None):
         s.k=k;s.w,s.h=int(1080*k),int(420*k);g=lambda q:M.raster(G+f'<g transform="translate({540*k},{210*k}) scale({k})">{q}</g>',s.w,s.h);s.im=[]
-        for op in(0,1): a=g(art() if art else chado(op));al=a[...,3:4].astype(np.uint16);s.im.append(np.dstack([(a[...,:3]*al//255).astype(np.uint8),a[...,3]]))
+        for op in(0,1): a=g(art(op) if art else chado(op));al=a[...,3:4].astype(np.uint16);s.im.append(np.dstack([(a[...,:3]*al//255).astype(np.uint8),a[...,3]]))
         s.gx,s.gy=np.meshgrid(np.arange(s.w,dtype=np.float32),np.arange(s.h,dtype=np.float32));u=np.clip((760*k-s.gx)/(740*k),0,1);s.amp=(u**1.7*46*k).astype(np.float32);s.ph=(s.gx/(560*k)*TAU).astype(np.float32)
     def draw(s,F,x,y,rot=0.,op=0,ph=0.,wag=1.,flip=False,o=1.,sc=1.):
         """x,y = กลางตัว  ph = จังหวะหาง"""
@@ -251,31 +251,41 @@ def s_lure(w,sc,dur):
             if t>b: put(F,glow,T(90,90,tipx-90,ty-90+4*k,0,1+.06*math.sin(t*6)),ease((t-b)/.3))
     return withcard(draw,sc,W,H,w)
 
-def lakebg(W,H,hy):
+def lakebg(W,H,hy,p='lake'):
+    if p!='lake':                                                              # สถานที่อื่นอยู่ใน fish2
+        import fish2;a,b=fish2.bg(p,W,H,hy);rn=fish2.Rain(W,H,9) if p=='rain' else None
+        def dr(F,t): put(F,a);put(F,b);rn and rn.draw(F,t)
+        return dr
+    q=lake(W,H,hy);return lambda F,t:put(F,q)
+def lake(W,H,hy):
     r=random.Random(7);return S_(f'<rect width="{W}" height="{H}" fill="url(#dsky)"/>{clouds(W,hy)}{bank(W,hy)}<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#dwat)"/>'+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46)),W,H)
+def PL(sc): return sc.get('place') if sc.get('place') in('pond','rain','dawn','dam') else 'lake'
 def s_host(w,sc,dur):
-    W,H=D(w);hy=560 if w else 900;bg=lakebg(W,H,hy);x,y,k=(W*.5,520,1.25) if w else (W*.5,840,1.42);m=M.Who('man',x,y,k,W,H+500,sc.get('face','tired'),who='angler',look=0,seed=4);rd=random.Random(2);rf=S_(reeds(300,560,420,rd,11),600,600)
+    W,H=D(w);hy=560 if w else 900;bg=lakebg(W,H,hy,PL(sc));x,y,k=(W*.5,520,1.25) if w else (W*.5,840,1.42);m=M.Who('man',x,y,k,W,H+500,sc.get('face','tired'),who='angler',look=0,seed=4);rd=random.Random(2);rf=S_(reeds(300,560,420,rd,11),600,600)
     tx,ty=(W*.70,690) if w else (70,1085)                                       # ป้ายชื่อ เฉพาะตอนเปิดตัว (ฉากที่ไม่มีการ์ดหรือชื่อเรื่อง)
     tag=None if sc.get('card') or sc.get('title') else S_(f'<rect x="{tx:.0f}" y="{ty}" width="330" height="128" rx="24" fill="#ffe11a" stroke="{K}" stroke-width="8"/><text x="{tx+165:.0f}" y="{ty+93}" font-size="92" text-anchor="middle" font-family="Kanit" font-weight="900" fill="{K}">เจ๋ง</text>',W,H)
     def draw(F,t,talk):
-        put(F,bg);put(F,rf,T(300,560,W*.06-300,hy+260-560,0,1.1,1.1,.03*math.sin(t*1.3)));put(F,rf,T(300,560,W*.95-300,hy+330-560,0,1.2,1.2,-.03*math.sin(t*1.1+1)));m.draw(F,t,talk)
+        bg(F,t);put(F,rf,T(300,560,W*.06-300,hy+260-560,0,1.1,1.1,.03*math.sin(t*1.3)));put(F,rf,T(300,560,W*.95-300,hy+330-560,0,1.2,1.2,-.03*math.sin(t*1.1+1)));m.draw(F,t,talk)
         if tag and .5<t: u=ease((t-.5)/.3)*(1-ease((t-4.2)/.4));put(F,tag,T(0,0,-160*(1-u)),u)
     return withcard(draw,sc,W,H,w)
 def s_catch(w,sc,dur):
     """อุ้มปลาขวางหน้าอก มือรองใต้ท้อง"""
-    W,H=D(w);hy=470 if w else 800;bg=lakebg(W,H,hy);x,y,k=(W*.5,285,.80) if w else (W*.5,412,1.24);m=M.Who('man',x,y,k,W,H+500,'smile',who='angler',seed=6);ck=1.12 if w else 1.08;f=Chado(ck);fy=y+(655 if w else 655)*k;wl=int(y+905*k)
-    wf=S_(f'<rect y="{wl}" width="{W}" height="{H}" fill="#0f5f68"/><rect y="{wl}" width="{W}" height="{H-wl}" fill="url(#dwat)" opacity=".55"/>'+''.join(f'<path d="M{a} {b} h{c}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".35"/>' for a,b,c in((120,wl+50,150),(W-420,wl+80,190),(W//2-60,wl+120,130))),W,H);rp=S_('<ellipse cx="400" cy="40" rx="370" ry="26" fill="none" stroke="#e9fffb" stroke-width="8"/>',800,80)
+    W,H=D(w);hy=470 if w else 800;bg=lakebg(W,H,hy,PL(sc));x,y,k=(W*.5,285,.80) if w else (W*.5,412,1.24);m=M.Who('man',x,y,k,W,H+500,'smile',who='angler',seed=6);ck=1.12 if w else 1.08;fi=sc.get('fish','chado');f=Chado(ck) if fi=='chado' else __import__('fish2').FISH[fi][0];f=f if fi=='chado' else Chado(ck*(1.06 if fi=='nil' else 1.),f);fy=y+(655 if w else 655)*k;wl=int(y+905*k)
+    wc=__import__('fish2').WAT[PL(sc)];wf=S_((f'<rect y="{wl}" width="{W}" height="{H}" fill="#0f5f68"/><rect y="{wl}" width="{W}" height="{H-wl}" fill="url(#dwat)" opacity=".55"/>' if PL(sc)=='lake' else f'<defs><linearGradient id="cw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{wc[1]}"/><stop offset="1" stop-color="{wc[2]}"/></linearGradient></defs><rect y="{wl}" width="{W}" height="{H-wl}" fill="url(#cw)"/>')+''.join(f'<path d="M{a} {b} h{c}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".35"/>' for a,b,c in((120,wl+50,150),(W-420,wl+80,190),(W//2-60,wl+120,130))),W,H);rp=S_('<ellipse cx="400" cy="40" rx="370" ry="26" fill="none" stroke="#e9fffb" stroke-width="8"/>',800,80)
     arm=lambda sd:S_(f'<g transform="translate({x:.0f},{y}) scale({k})"><path d="M{sd*232} 400 Q{sd*330} 560 {sd*(300)} 700" fill="none" stroke="{K}" stroke-width="104" stroke-linecap="round"/><path d="M{sd*232} 400 Q{sd*330} 560 {sd*300} 700" fill="none" stroke="#2f5f9c" stroke-width="88" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="{K}" stroke-width="70" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/>'+''.join(f'<path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*(4)} -{70}" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="{K}" stroke-width="32" stroke-linecap="round"/><path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*4} -70" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="#d99c6c" stroke-width="20" stroke-linecap="round"/>' for i in range(4))+'</g>',W,H+500)
     AL,AR=arm(-1),arm(1)
     ar=S_(f'<path d="M0 0" /><rect x="6" y="6" width="{int(560*ck)}" height="{int(74*ck)}" rx="30" fill="none" stroke="#ff3b2e" stroke-width="11"/>',int(580*ck),int(90*ck))
     def draw(F,t,talk):
-        put(F,bg);b=5*math.sin(t*TAU*.5);m.draw(F,t,talk);rot=1.6*math.sin(t*TAU*.45);wg=.35+.9*max(0,math.sin(t*2.1))**6
+        bg(F,t);b=5*math.sin(t*TAU*.5);m.draw(F,t,talk);rot=1.6*math.sin(t*TAU*.45);wg=.35+.9*max(0,math.sin(t*2.1))**6
         f.draw(F,x+(40 if w else 0),fy+b,rot,0,t*TAU*2.2,wg);put(F,AL,T(x,y+400*k,0,b,rot*.5));put(F,AR,T(x,y+400*k,0,b,rot*.5));put(F,wf)
         for j in(0,.5): u=(t*.35+j)%1;put(F,rp,T(400,40,x-400,wl-40,0,(.75+.7*u)*k),.7*(1-u))
         a=dur*.42
-        if a<t<dur*.86: u=ease((t-a)/.3);put(F,ar,T(290*ck,45*ck,x+(40 if w else 0)-390*ck,fy+b-48*ck,rot),u)
+        if fi=='chado' and a<t<dur*.86: u=ease((t-a)/.3);put(F,ar,T(290*ck,45*ck,x+(40 if w else 0)-390*ck,fy+b-48*ck,rot),u)
     return draw
 SHOTS={'f_cut':s_cut,'f_lure':s_lure,'f_host':s_host,'f_catch':s_catch}
+def shot(n):
+    if n in SHOTS: return SHOTS[n]
+    import fish2;return fish2.SHOTS.get(n)
 def art_cover(W,H,w):
     """ปก: ชะโดพุ่งงับกบ น้ำแตก"""
     wy=int(H*(.52 if w else .30));r=random.Random(4);fx,fy,fs,rot=(1500,760,1.22,-128) if w else (560,930,1.2,-62)
