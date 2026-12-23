@@ -94,7 +94,7 @@ def why(e):
     except Exception: return ''
 def setyt(i,**k):
     """อ่านสดก่อนเขียน เจ้าของอาจแก้งานในเว็บระหว่างส่ง"""
-    it=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];y={**(it.get('yt') or {}),**k};H.patch(i,{'yt':y});return it
+    with H.LK: it=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];y={**(it.get('yt') or {}),**k};H.patch(i,{'yt':y});return it
 def send(i,it):
     k=it['ch'];o=H.home(i);v=glob.glob(glob.escape(o)+'/* แนวตั้ง.mp4') if o else []
     if not v: setyt(i,state='error',msg='ไม่พบไฟล์คลิปในคอม',at=it['at'],t=int(time.time()));return
@@ -117,9 +117,11 @@ def follow(i,it):
         except urllib.error.HTTPError as e: r='ไม่ได้';H.say('ใส่ปกใน YouTube ไม่ได้ ใช้ภาพจากคลิปแทน',e.code,why(e))
         setyt(i,thumb=r)
     if s.get('privacyStatus')=='public':
-        c=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];ps={**(c.get('posted') or {})};ps.setdefault(PL,int(time.time()*1000));f={'posted':ps,'yt':{**c['yt'],'state':'public','msg':''}}
-        if all(p in ps for p in c.get('plats') or [PL]): f.update(stage='posted',postedAt=int(time.time()*1000))
-        H.patch(i,f);H.say('เผยแพร่ใน YouTube แล้ว',it['title']);H.watch.tell(f'ลง YouTube แล้ว: {it["title"]}\nhttps://youtube.com/shorts/{y["id"]}')
+        with H.LK:                                                # Facebook อาจติ๊กพร้อมกัน
+            c=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];ps={**(c.get('posted') or {})};ps.setdefault(PL,int(time.time()*1000));f={'posted':ps,'yt':{**c['yt'],'state':'public','msg':''}}
+            if all(p in ps for p in c.get('plats') or [PL]): f.update(stage='posted',postedAt=int(time.time()*1000))
+            H.patch(i,f)
+        H.say('เผยแพร่ใน YouTube แล้ว',it['title']);H.watch.tell(f'ลง YouTube แล้ว: {it["title"]}\nhttps://youtube.com/shorts/{y["id"]}')
     elif s.get('publishAt'):                                     # เจ้าของอาจเลื่อนเวลาใน YouTube Studio เอง
         a=time.strftime('%Y-%m-%dT%H:%M',time.localtime(__import__('calendar').timegm(time.strptime(s['publishAt'][:19],'%Y-%m-%dT%H:%M:%S'))))
         if a!=y.get('at'): setyt(i,at=a)

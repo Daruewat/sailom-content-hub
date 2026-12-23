@@ -126,7 +126,7 @@ body.locked .app,body.locked .fab{display:none}
 .shopadd{margin-top:12px}.shopadd input,.shopadd textarea,.prod textarea,.prod select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
 .shopadd textarea,.prod textarea{min-height:76px;resize:vertical;font:inherit}.shopadd textarea{grid-column:1/-1}.shopadd .btn{grid-column:1/-1;justify-self:start}
 .unt{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;color:var(--warn)}
-#mk{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 20px}#mk[hidden]{display:none}#mk input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;width:100%;font-size:16px}#mkYt{grid-column:1/-1;font-size:15px}.ytl{font-size:14px;color:var(--muted)}.ytl.st-done{color:var(--ok)}.ytl.none{color:var(--warn)}#mk .chk{grid-column:1/-1;margin:0;font-size:15px}#mk .chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}#mk p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px}@media (max-width:560px){#mk{grid-template-columns:1fr}}
+#mk{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 20px}#mk[hidden]{display:none}#mk input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;width:100%;font-size:16px}.lk{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:15px;margin:14px 0 18px}.lk a{color:var(--muted);padding:4px 0}.ytl{font-size:14px;color:var(--muted)}.ytl.st-done{color:var(--ok)}.ytl.none{color:var(--warn)}#mk .chk{grid-column:1/-1;margin:0;font-size:15px}#mk .chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}#mk p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px}@media (max-width:560px){#mk{grid-template-columns:1fr}}
 .prod{padding:16px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--ch2);display:grid;gap:10px}.prod:first-child{border-top:0}.prod h4{font-size:18px;overflow-wrap:anywhere}.prod p{margin:0}.prod .next{font-weight:600}.prod a.btn{color:inherit;text-decoration:none}.prod .acts{align-items:center}.prod select{width:auto;padding:6px 10px}
 .prod .st-todo{color:var(--warn)}.prod .st-done{color:var(--ok)}.prod summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.prod summary::before{content:'';width:0;height:0;border-left:6px solid;border-block:5px solid transparent;margin-right:10px;transition:rotate .15s}.prod details[open]>summary::before{rotate:90deg}
 .prod ol{margin:0 0 8px;padding-left:22px;display:grid;gap:6px}.prod .cl{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.prod .ck{color:var(--muted);font-size:14px}.prod .cl .acts{margin-top:4px}
@@ -178,7 +178,7 @@ body.locked .app,body.locked .fab{display:none}
   <section id="paneQueue" aria-label="คิวงาน">
     <div class="chips" id="chips" aria-label="เลือกช่อง"></div>
     <div class="chan" id="chan" hidden></div>
-    <div id="mk" hidden><input id="mkTopic" type="text" maxlength="200" placeholder="อยากได้เรื่องอะไร (ไม่ใส่ก็ได้ AI คิดเอง)" aria-label="เรื่องที่อยากได้"><button class="btn pri" type="button" id="mkGo">ทำตอนใหม่ให้เลย</button><p id="mkMsg" aria-live="polite"></p><label class="chk" for="mkAuto"><input id="mkAuto" type="checkbox"> เติมคลิปเองเมื่อเหลือไม่ถึง 3 คลิป (วันละไม่เกิน 1)</label><a id="mkYt" href="http://127.0.0.1:8765/youtube" target="_blank" rel="noopener"></a></div>
+    <div id="mk" hidden><input id="mkTopic" type="text" maxlength="200" placeholder="อยากได้เรื่องอะไร (ไม่ใส่ก็ได้ AI คิดเอง)" aria-label="เรื่องที่อยากได้"><button class="btn pri" type="button" id="mkGo">ทำตอนใหม่ให้เลย</button><p id="mkMsg" aria-live="polite"></p><label class="chk" for="mkAuto"><input id="mkAuto" type="checkbox"> เติมคลิปเองเมื่อเหลือไม่ถึง 3 คลิป (วันละไม่เกิน 1)</label></div>
     <div class="hero" id="hero" hidden></div>
     <div class="sec"><h2 id="secT">ทุกช่อง</h2><small id="secN"></small></div>
     <div class="stages" id="stages"></div>
@@ -358,8 +358,9 @@ function togglePosted(id,p){var it=Object.assign({},items[id]),m={};plOf(it).for
   if(all){it.stage='posted';it.postedAt=Date.now()}else if(it.stage==='posted'){it.stage='sched';delete it.postedAt}
   stageAuto=false;save(id,it);toast(all?'ลงครบทุกที่แล้ว ย้ายไป "โพสต์แล้ว"':m[p]?'บันทึกว่าลง '+p+' แล้ว':'ยกเลิก '+p)}
 function pills(id,it){var d=el('div','pls'),act=it.stage==='sched'||it.stage==='posted';plOf(it).forEach(function(p){var ok=isPosted(it,p),b=el(act?'button':'span','pl'+(ok?' done':''),p);if(act){b.type='button';b.setAttribute('aria-pressed',String(ok));b.title=ok?'ลงแล้ว กดเพื่อยกเลิก':'กดเมื่อลงที่นี่แล้ว';b.onclick=function(e){e.stopPropagation();togglePosted(id,p)}}d.appendChild(b)});return d}
-/* สถานะที่คอมส่งขึ้น YouTube ให้ */
-function ytText(it){var y=it.yt;if(!y||it.stage==='draft'&&!y.id)return null;return y.state==='public'?['YouTube เผยแพร่แล้ว','st-done']:y.state==='sched'?['อยู่ใน YouTube แล้ว จะเปิดเอง '+fmt(y.at),'st-done']:y.state==='up'?['กำลังส่งขึ้น YouTube','']:y.state==='error'?['YouTube: '+(y.msg||'มีปัญหา'),'none']:null}
+/* สถานะที่คอมส่งขึ้น YouTube กับ Facebook ให้ */
+function sent(it){return [['yt','YouTube'],['fb','Facebook']].map(function(x){var y=it[x[0]],n=x[1];if(!y||it.stage==='draft'&&!y.id)return null;
+  return y.state==='public'?[n+' เผยแพร่แล้ว','st-done']:y.state==='sched'?['อยู่ใน '+n+' แล้ว จะเปิดเอง '+fmt(y.at),'st-done']:y.state==='own'?[n+': คุณตั้งเวลาเองไว้แล้ว','st-done']:y.state==='up'?['กำลังส่งขึ้น '+n,'']:y.state==='error'?[n+': '+(y.msg||'มีปัญหา'),'none']:null}).filter(Boolean)}
 /* คลิปที่ทำเสร็จหรือกำลังทำ: บท ฉาก เสียง ฝังอยู่ในวิดีโอแล้ว แก้ได้เฉพาะเรื่องการลง */
 function lockWhy(it){var s=it&&it.clip&&it.clip.state;return s==='done'?['คลิปนี้ทำเสร็จแล้ว','แก้ได้: ที่ลง เวลาลง สถานะ และแคปชั่น ส่วนชื่อเรื่อง บท ฉาก และเสียงล็อกไว้ เพราะฝังอยู่ในวิดีโอและปกแล้ว แก้ในเว็บคลิปก็ไม่เปลี่ยนตาม ถ้าอยากเปลี่ยนแค่ภาพหรือปก บอก Claude ได้ ไม่ต้องพากย์ใหม่']:s==='working'||s==='queued'?['คอมกำลังทำคลิปนี้','ล็อกบทและฉากไว้ก่อน เพราะแก้ตอนนี้คลิปที่ออกมาจะไม่ตรงกับที่แก้ ถ้ายังอยู่ในคิว กดยกเลิกด้านล่างแล้วแก้ได้เลย']:null}
 function isReady(it){return it.ready===true||(it.ready===undefined&&it.stage!=='draft')}
@@ -387,7 +388,8 @@ function renderChan(){mkUi();var x=$('chan');x.textContent='';x.hidden=filter===
   if(c.url){var a=el('a',null,c.at);a.href=c.url;a.target='_blank';a.rel='noopener';h.appendChild(a)}else h.textContent=c.at+' (ยังไม่ใส่ลิงก์)';if(c.fb){h.appendChild(document.createTextNode('  '));var f=el('a',null,'Facebook');f.href=c.fb;f.target='_blank';f.rel='noopener';h.appendChild(f)}t.appendChild(h);
   var nm=el('div','nums');[[L.length,'คลิป'],[n('sched'),'รอลง'],[n('posted'),'ลงแล้ว']].forEach(function(q){var s=el('span');s.appendChild(el('b',null,String(q[0])));s.appendChild(document.createTextNode(q[1]));nm.appendChild(s)});
   var ac=el('div','ca'),ad=el('button','btn'+(MK[k]?'':' pri'),'เพิ่มคลิป');ad.type='button';ad.onclick=function(){openModal()};var bk=el('button','btn','\u2039 ทุกช่อง');bk.type='button';bk.onclick=function(){setCh('all')};ac.appendChild(bk);ac.appendChild(ad);
-  var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci)}
+  var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci);
+  var A={tuppa:['yt','fb'],fish:['yt','fb'],hl:['fb']}[k],pc=items['pc-status']||{};if(A){var lk=el('div','lk');A.forEach(function(q){var on=(pc[q]||[]).indexOf(k)>-1,n=q==='yt'?'YouTube':'Facebook',a=el('a',null,on?n+' ลงเองตามเวลา':'เชื่อม '+n+' ให้ลงเอง (กดบนคอมที่ทำคลิป)');a.href='http://127.0.0.1:8765/'+(q==='yt'?'youtube':'facebook');a.target='_blank';a.rel='noopener';lk.appendChild(a)});x.appendChild(lk)}}
 function render(){
   var counts={draft:0,review:0,sched:0,posted:0},all={},one=filter!=='all';
   Object.keys(items).forEach(function(k){var i=items[k];if(i.kind||counts[i.stage]==null)return;if(!one||i.ch===filter)counts[i.stage]++;if(i.stage==='review')all[i.ch]=(all[i.ch]||0)+1});
@@ -457,7 +459,7 @@ function card(id,it){
   if(it.at)m.appendChild(el('span',null,fmt(it.at)));else if(it.stage==='sched')m.appendChild(el('span','none','ยังไม่ได้ตั้งเวลา'));
   m.appendChild(el('span',null,plText(it)));
   c.appendChild(poster(it,m));if(pic(it)){c.appendChild(el('h4',null,it.title));c.appendChild(m)}
-  var yx=ytText(it);if(yx)c.appendChild(el('div','ytl '+yx[1],yx[0]));
+  sent(it).forEach(function(q){c.appendChild(el('div','ytl '+q[1],q[0]))});
   if(it.stage==='sched'&&plOf(it).length>1)c.appendChild(pills(id,it));
   var st=(it.clip||{}).state;
   if(NEXT[it.stage]&&!(it.stage==='draft'&&(st==='queued'||st==='working'))){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),it.stage==='draft'?'ส่งตรวจ':it.stage==='sched'&&plLeft(it).length>1?'ลงครบทุกที่แล้ว':NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
@@ -688,7 +690,7 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['yt','prev','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+function keep(old,o){['yt','fb','prev','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={call:1,drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
@@ -812,7 +814,7 @@ function applyLock(){var it=editing&&items[editing],w=!unlocked&&lockWhy(it),L=!
   nextUi();$('form').classList.toggle('lk',L);$('fTitle').readOnly=L;$('fNote').readOnly=L;$('fCh').disabled=L;$('noteLbl').textContent=L?'บท (ดูอย่างเดียว)':'บท / โน้ต';
   ['scActs','sceneList','voiceWrap','mkClip','impBtn'].forEach(function(k){$(k).hidden=L});$('fStyle').parentNode.hidden=L;if(L){$('sceneTools').hidden=true;$('aiRow').hidden=true}else{if(scenes.length)$('sceneTools').hidden=false}$('clipCancel').hidden=!q&&!(it&&it.clip&&it.clip.state==='queued')}
 $('unlockBtn').onclick=function(){if(!confirm('ทำใหม่ทั้งคลิปใช้เวลาคอมราว 1-1.5 ชั่วโมง และไฟล์เดิมจะถูกแทนที่เมื่อทำเสร็จ\nถ้าอยากแก้แค่ภาพหรือปก บอก Claude จะเร็วกว่ามาก\n\nปลดล็อกเลยไหม'))return;unlocked=true;toggleAi();renderScenes();renderClip();applyLock()};
-function togglePlat(){var yi=editing&&items[editing],yy=yi&&yi.yt&&yi.yt.id;$('ytHint').hidden=!yy;if(yy)$('ytHint').textContent=ytText(yi)[0]+' ถ้าจะเลื่อนเวลา แก้แคปชั่น หรือยกเลิก ให้แก้ใน YouTube Studio เพราะแก้ในเว็บนี้ YouTube จะไม่เปลี่ยนตาม';var aff=$('fCh').value==='hl';$('linkWrap').hidden=!aff;$('cpLink').hidden=!aff;$('shopeeHint').hidden=selPl.indexOf('Shopee Video')<0;toggleAi()}
+function togglePlat(){var yi=editing&&items[editing],yy=yi&&((yi.yt||{}).id||(yi.fb||{}).id);$('ytHint').hidden=!yy;if(yy)$('ytHint').textContent=sent(yi).map(function(q){return q[0]}).join(' / ')+' ถ้าจะเลื่อนเวลา แก้แคปชั่น หรือยกเลิก ให้แก้ใน YouTube Studio หรือในเพจ เพราะแก้ในเว็บนี้แล้วที่นั่นจะไม่เปลี่ยนตาม';var aff=$('fCh').value==='hl';$('linkWrap').hidden=!aff;$('cpLink').hidden=!aff;$('shopeeHint').hidden=selPl.indexOf('Shopee Video')<0;toggleAi()}
 function openModal(id){
   editing=id||null;var it=id?items[id]:null;
   $('mTitle').textContent=id?'แก้ไขงาน':'เพิ่มงาน';
@@ -1001,7 +1003,7 @@ function edPrompt(k,L,E){
   '\n\nแก้เฉพาะจุดที่มีปัญหา: ประโยคที่คนไทยไม่พูดกัน เหตุผลไม่ต่อกัน ขัดกับตอนก่อน พูดถึงสิ่งที่ไม่มีภาพ'+(k==='fish'?' และข้อมูลตกปลาที่ผิดหรือไม่แน่ใจ':'')+' จำนวนประโยคเท่าเดิมหรือน้อยกว่าได้ไม่เกิน 2\nตอบเป็น JSON object เท่านั้น: {"lines":["..."],"check":["'+(k==='fish'?'ข้อเท็จจริงในบทที่เจ้าของช่องควรเช็กเองก่อนลง สั้นๆ ไม่เกิน 4 ข้อ':'จุดที่ยังไม่มั่นใจ ไม่มีให้เว้นว่าง')+'"]}'}
 function goodLines(r,lo){var L=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return str(x,200).replace(/^\d+[.)]\s+/,'').replace(/["“”]/g,'')}).filter(Boolean),n=L.join('').length;return L.length>=lo&&L.length<=24&&n>=350&&n<=1700?L:null}
 function mkSay(k,m){mkMsg[k]=m;mkUi()}
-function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;var pcy=items['pc-status'],yon=!!(pcy&&pcy.yt&&pcy.yt.indexOf(k)>-1),yl=$('mkYt');yl.textContent=yon?'YouTube: ลงเองตามเวลา (จัดการ)':'เชื่อม YouTube ให้ลงเอง (กดบนคอมที่ทำคลิป)';$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
+function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
 function autoEp(k,self){
   if(mkBusy||!MK[k])return Promise.resolve(false);if(!sample){mkSay(k,'ใส่คีย์ Gemini ในแท็บไอเดียก่อน');return Promise.resolve(false)}var good=false;
   var E=epsOf(k),topic=self?'':$('mkTopic').value.trim(),lo=8,id=newId('i'),R,L,ck=[],it;mkBusy=k;mkSay(k,'1/3 กำลังเขียนบท... อย่าเพิ่งปิดหน้านี้ ราว 1-2 นาที');
