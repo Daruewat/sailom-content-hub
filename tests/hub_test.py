@@ -1,5 +1,5 @@
 import json,os,subprocess,sys,time,urllib.request as U,urllib.parse as P,urllib.error
-import shutil,tempfile;HERE=os.path.dirname(os.path.abspath(__file__));T=os.path.join(tempfile.mkdtemp(),'pc');os.makedirs(T+'/studio');shutil.copy(HERE+'/../studio/hub.py',T+'/studio');shutil.copy(HERE+'/fake_make.py',T+'/make.py');sys.path.insert(0,T+'/studio');BAD=[];os.environ.update(PYTHONUTF8='1',HUB_PORT='8799',HUB_DB='http://127.0.0.1:9911',HUB_AUTH='http://127.0.0.1:9911',HUB_POLL='1',HUB_NO_BROWSER='1',HUB_WEB='http://127.0.0.1:9911/_dump')
+import shutil,tempfile;HERE=os.path.dirname(os.path.abspath(__file__));T=os.path.join(tempfile.mkdtemp(),'pc');os.makedirs(T+'/studio');shutil.copy(HERE+'/../studio/hub.py',T+'/studio');shutil.copy(HERE+'/../studio/watch.py',T+'/studio');shutil.copy(HERE+'/fake_make.py',T+'/make.py');sys.path.insert(0,T+'/studio');BAD=[];os.environ.update(PYTHONUTF8='1',HUB_PORT='8799',HUB_DB='http://127.0.0.1:9911',HUB_AUTH='http://127.0.0.1:9911',HUB_POLL='1',HUB_TG='http://127.0.0.1:9911',HUB_TG_STEP='1',HUB_NO_BROWSER='1',HUB_WEB='http://127.0.0.1:9911/_dump')
 import hub
 f=subprocess.Popen([sys.executable,HERE+'/fake_db.py']);time.sleep(1)
 def put(k,o): U.urlopen(U.Request('http://127.0.0.1:9911/'+k,json.dumps({a:hub.enc(b) for a,b in o.items()}).encode(),method='PUT'))
@@ -23,6 +23,27 @@ n=req('/pair')[1]['Location'].split('pair=')[1].split('.',1)[1]
 ok(dump()[0]['i1']['clip']['state']=='queued','nothing before pairing')
 ok(req('/pair',P.urlencode({'nonce':n,'token':'RT1'}).encode())[0]==303,'paired')
 ok(req('/pair',P.urlencode({'nonce':n,'token':'RT1'}).encode())[0]==403,'nonce single use')
+# ---------- Telegram ----------
+import re,struct
+def tg(): return json.load(U.urlopen('http://127.0.0.1:9911/_tg'))
+def says(o): U.urlopen(U.Request('http://127.0.0.1:9911/_up',json.dumps(o).encode(),method='PUT'))
+def form(**k): return req('/telegram',P.urlencode(k).encode())
+nn=lambda:re.search(r'name=nonce value="([^"]+)"',req('/telegram')[2].decode())[1]
+TK='123456:'+'A'*35
+ok(form(nonce='x',token=TK)[0]==403,'telegram form needs nonce');ok('ไม่ถูกแบบ' in form(nonce=nn(),token='hello')[2].decode(),'bad token shape explained');ok('ไม่รับรหัส' in form(nonce=nn(),token='999999:'+'A'*35)[2].decode(),'refused token explained')
+ok(form(nonce=nn(),token=TK)[0]==303,'token saved');pg=req('/telegram')[2].decode();code=re.search(r'start=([0-9a-f]{16})',pg)[1];ok(TK not in pg,'token never shown')
+says({'chat':{'id':666,'type':'private'},'text':'สถานะ'});says({'chat':{'id':666,'type':'private'},'text':'/start wrong'});time.sleep(2);ok(tg()==[],'strangers get no answer')
+says({'chat':{'id':7,'type':'private'},'text':'/start '+code});time.sleep(2);m=tg();ok(m and m[0][1]['chat_id']==7 and 'เชื่อมแล้ว' in m[0][1]['text'] and 'ดิสก์เหลือ' in m[0][1]['text'],'owner linked, status sent')
+says({'chat':{'id':666,'type':'private'},'text':'/start '+code});says({'chat':{'id':666,'type':'private'},'text':'สถานะ'});time.sleep(2);m=tg();ok(all(x[0]!='sendMessage' or x[1]['chat_id']==7 for x in m) and sum('เชื่อมแล้ว' in str(x) for x in m)==1,'code works once, strangers still ignored')
+ok(b'AAAA' not in open(T+'/cache/telegram.bin','rb').read() or os.name!='nt','bot token encrypted on Windows')
+import watch;watch.H=hub
+S=dict(t=0,df=200,cpu=99,mp=50,mu=8,mt=32,top=('game',90),ct=60);watch._b.clear();hub.st['state']='work'
+ok(watch.judge(S,1000)==[],'busy while making a clip is normal');h1={**S,'ct':88};ok(watch.judge(h1,1000)==[] and 'ซีพียูร้อน 88' in ''.join(watch.judge(h1,1065)) and watch.judge(h1,1200)==[],'heat: waits 60s, warns once')
+ok(watch.judge(S,1300)==['ซีพียูเย็นลงแล้ว'],'tells when cool again');hub.st['state']='idle';ok(watch.judge(S,2000)==[] and 'game' in ''.join(watch.judge(S,2700)),'busy without a clip: after 10 min')
+e=lambda n,v:n.encode().ljust(1300,b'\0')+struct.pack('<f',v)+b'\0'*20
+ok(watch.mahm(e('GPU temperature',55)+e('CPU1 temperature',70)+e('CPU temperature',63.4),3,1324)==63 and watch.mahm(e('GPU temperature',55),1,1324) is None,'reads CPU temperature from Afterburner data')
+os.makedirs(T+'/cache',exist_ok=True);now=time.mktime(time.strptime('2026-12-24T20:01','%Y-%m-%dT%H:%M'));wj=T+'/cache/web-state.json';json.dump({'items':{'a':{'ch':'tuppa','title':'EP1','stage':'sched','at':'2026-12-24T20:30','plats':['TikTok','YouTube Shorts'],'posted':{'TikTok':1},'cap':'แคป'},'b':{'stage':'draft','at':'2026-12-24T20:30'}}},open(wj,'w',encoding='utf-8'))
+a=watch.reminders(now);b=watch.reminders(now+60);c=watch.reminders(now+1800);ok(len(a)==1 and 'อีก 29 นาที' in a[0] and b==[] and len(c)==1 and 'แคป' in c[0] and 'TikTok' not in c[0],'post reminders: 30 min and on time, once each');os.remove(wj);os.remove(T+'/cache/reminded.json')
 os.makedirs(T+'/inbox',exist_ok=True)
 def ib(n,ops): p=T+'/inbox/'+n;open(p+'.t','w').write(json.dumps({'ops':ops}));os.replace(p+'.t',p)
 ib('a.json',[{'op':'add','id':'ep1','fields':{'ch':'tuppa','title':'EP1','stage':'sched','at':'2026-12-23T20:30'}},{'op':'add','id':'i3','fields':{'title':'ทับ'}},{'op':'update','id':'i3','fields':{'note':'ใหม่'}}])
@@ -35,6 +56,7 @@ for _ in range(60):
 time.sleep(2);d,l=dump();print(seen)
 ok(d['i1']['clip']['state']=='done' and d['i1']['stage']=='review' and d['i1']['ready'] and d['i1']['note']=='keep' and d['i1']['thumb'].startswith('data:') and d['i1']['clip']['weak']==[3],'done, fields kept')
 ok(d['i2']['clip']['state']=='error','error reported')
+m=json.dumps(tg(),ensure_ascii=False);ok('คลิปเสร็จแล้ว: ตอนหนึ่ง' in m and 'ไม่สำเร็จ: พัง' in m,'clip done / failed sent to Telegram')
 ok(d.get('ep1',{}).get('title')=='EP1' and d['i3']['title']=='เฉยๆ' and d['i3']['note']=='ใหม่','inbox add/skip/update')
 ok('kind' not in d['i3'] and os.path.exists(T+'/inbox/error/b.json'),'forbidden field refused')
 ok(d['pc-status']['kind']=='pc' and not [x for x in l if str(x).startswith('NOMASK')],'heartbeat, no unmasked write')
@@ -47,7 +69,7 @@ two=subprocess.run([sys.executable,T+'/studio/hub.py'],capture_output=True,text=
 ok('SECRETKEY' not in open(T+'/cache/web-state.json',encoding='utf-8').read(),'AI key never copied to the PC');ok(b'RT' not in open(T+'/cache/link.bin','rb').read() or os.name!='nt','token encrypted on Windows');h.kill();h.wait();os.makedirs(T+'/clips/เก่า');open(T+'/clips/เก่า/.item','w').write('i3');put('i3',{'ch':'fish','title':'เก่า','clip':{'state':'done'}});put('i4',{'title':'ค้าง','stage':'draft','clip':{'state':'working','pc':hub.socket.gethostname()},'proj':pj})
 h=subprocess.Popen([sys.executable,T+'/studio/hub.py'],stdout=log,stderr=log);time.sleep(9);ok(dump()[0]['i4']['clip']['state']=='done','resumes after restart, still linked')
 ok(os.path.exists(T+'/clips/ปลากินยัง/เก่า/.item') and dump()[0]['i3']['clip']['folder']=='ปลากินยัง/เก่า','old clip moved to its channel')
-os.utime(T+'/studio/hub.py',(1,1));time.sleep(9);n1=open(T+'/hub.log',encoding='utf-8').read().count('เชื่อมกับเว็บแล้ว');ok(n1==3 and req('/')[0]==200,'restarts itself after update')
+os.utime(T+'/studio/hub.py',(1,1));time.sleep(9);n1=open(T+'/hub.log',encoding='utf-8').read().count('เชื่อมกับเว็บแล้ว');says({'chat':{'id':7,'type':'private'},'text':'สถานะ'});k0=sum('ดิสก์เหลือ' in str(x) and 'คอม ' in str(x) for x in tg());time.sleep(3);k1=sum('ดิสก์เหลือ' in str(x) and 'คอม ' in str(x) for x in tg());ok(k1-k0==1,'one answer after restart');ok(n1==3 and req('/')[0]==200,'restarts itself after update')
 subprocess.run(['taskkill','/F','/T','/PID',str(h.pid)] if os.name=='nt' else ['pkill','-f',T+'/studio/hub.py'],capture_output=True)
 h.kill();f.kill();print(open(T+'/hub.log',encoding='utf-8',errors='replace').read()[-1800:])
 

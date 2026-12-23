@@ -26,6 +26,9 @@ def dpapi(b,enc):
     if not f(ctypes.byref(i),None,None,None,None,1,ctypes.byref(o)): raise OSError('dpapi')
     r=ctypes.string_at(o.p,o.n);ctypes.windll.kernel32.LocalFree.argtypes=[ctypes.c_void_p];ctypes.windll.kernel32.LocalFree(o.p);return r
 class Unlinked(Exception): pass
+class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
+    def __getattr__(s,k): return lambda *a,**q:None
+watch=_NoWatch();QUIT=threading.Event()
 LK=threading.RLock()
 def locked(f):
     def g(*a,**k):
@@ -127,8 +130,7 @@ def inbox():
 # ---------- ทำคลิป ----------
 def side():
     """รับคำสั่งจากแชทและส่งสัญญาณว่าคอมเปิดอยู่ ทำงานคู่ขนานแม้กำลังทำคลิป"""
-    while True:
-        time.sleep(POLL)
+    while not QUIT.wait(POLL):
         try:
             if os.path.exists(TOK): inbox();beat();snapshot()
         except (OSError,ValueError,Unlinked): pass
@@ -206,21 +208,21 @@ def work(i,it):
     if not P or not P.get('scenes'): put(state='error',error='งานนี้ยังไม่มีฉาก');return
     e=ready_draw()
     if e: say('ตัวช่วยวาดภาพยังไม่พร้อม',e);put(state='error',error='ตัวช่วยวาดภาพยังไม่พร้อม บอก Claude ได้เลย');return
-    say('เริ่มทำ',title);last=[0]
+    say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='');watch.tell('เริ่มทำคลิป: '+title)
     def hook(*a,**k):
         s=' '.join(map(str,a)).strip();print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)
         p=5+75*int(m[1])/int(m[2]) if m else 82+17*int(d[1])/int(d[2]) if d else None
         if p is None and not s.startswith(('กำลัง','คาดว่า','มีบาง')): return
         if p is not None: c['pct']=round(max(p,c.get('pct',0)))
         if d and time.time()-last[0]<15 and d[1]!=d[2]: return
-        last[0]=time.time();c['msg']=re.sub(r' ปิดหน้าต่าง.*','',s)
+        last[0]=time.time();c['msg']=re.sub(r' ปิดหน้าต่าง.*','',s);st.update(pct=c.get('pct',0),detail=c['msg'])
         try: patch(i,{'clip':c});beat('work',title,True)
         except Exception as e: say('ส่งสถานะไม่ได้ ทำต่อ',type(e).__name__)
     c.pop('error',None);put(state='working',pct=1,msg='กำลังเริ่ม',pc=socket.gethostname(),t0=int(t*1000));beat('work',title,True)
     M.print=hook;o=folder(M,i,title,it.get('ch'));k=hashlib.md5(json.dumps(P,sort_keys=True).encode()).hexdigest()[:12]
     try: M.make(dict(P=P,o=o,k=k,done=False,m=0))
     except Exception as e:
-        open(J('logs','last.txt'),'a',encoding='utf-8').write(traceback.format_exc());say('ทำไม่สำเร็จ',e);retry(lambda:put(state='error',error=str(e)[:120],msg=''));return
+        open(J('logs','last.txt'),'a',encoding='utf-8').write(traceback.format_exc());say('ทำไม่สำเร็จ',e);watch.tell(f'ทำคลิปไม่สำเร็จ: {title}\nบอก Claude ให้ดูได้เลย');retry(lambda:put(state='error',error=str(e)[:120],msg=''));return
     open(os.path.join(o,'.item'),'w').write(i);w=[]
     try:
         b=os.path.join(o,'.body.mp4');os.path.exists(b) and os.remove(b);dress(o,P)
@@ -235,7 +237,7 @@ def work(i,it):
         cur=doc(api('GET','/items/'+urllib.parse.quote(i,safe='')))[1]
         if cur.get('stage','draft')=='draft': f['stage']='review'
         c.update(state='done',pct=100,msg='',weak=w,folder=rel(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
-    retry(fin);say('เสร็จแล้ว',title)
+    retry(fin);say('เสร็จแล้ว',title);pv=glob.glob(glob.escape(o)+'/*ปกแนวตั้ง.jpg');watch.tell(f'คลิปเสร็จแล้ว: {title}\nใช้เวลา {(time.time()-t)/60:.0f} นาที เข้าเว็บไปตรวจและกดอนุมัติได้เลย',pv[0] if pv else None)
 def retry(f):
     """ผลลัพธ์ของงานต้องส่งถึงเว็บ เน็ตหลุดก็รอ"""
     for n in range(200):
@@ -258,6 +260,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if not s.ok(): return s.send_error(403)
         p=urllib.parse.unquote(urllib.parse.urlparse(s.path).path)
         if p=='/pair': say('ส่งเบราว์เซอร์ไปหน้าเว็บเพื่อกดเชื่อม');return s.go(f'{WEB}?pair={PORT}.{NONCE}')
+        if p=='/telegram' and not isinstance(watch,_NoWatch): return s.page(watch.page(nonce=NONCE))
         if p.startswith('/item/'):
             o=home(p[6:])
             if o: return s.go('/clips/'+urllib.parse.quote(rel(o))+'/')
@@ -284,6 +287,10 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError: pass
     def do_POST(s):
         global NONCE
+        if s.ok() and s.path=='/telegram' and not isinstance(watch,_NoWatch):
+            q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),4000)).decode())
+            if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE): return s.page('<p>หน้านี้หมดอายุ <a href="/telegram">เปิดใหม่</a></p>',403)
+            m=watch.post(q);return s.page(watch.page(m,NONCE)) if m else s.go('/telegram')
         if not s.ok() or s.path!='/pair': return s.send_error(403)
         say('ได้รับคำขอเชื่อมจากเว็บ');q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),20000)).decode())
         if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE) or not q.get('token'): say('รหัสเชื่อมไม่ตรงหรือหมดอายุ');return s.page('<p>ลิงก์เชื่อมหมดอายุ <a href="/pair">ลองใหม่</a></p>',403)
@@ -292,11 +299,15 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox','cache','logs',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    me=os.path.getmtime(__file__)
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
+    global watch
+    try:
+        sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
+    except Exception as e: say('ตัวแจ้งเตือนยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__)
     try: import make;make.tools()
     except Exception as e: say('เตรียมเครื่องมือไม่สำเร็จ',e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0
@@ -311,8 +322,8 @@ def main():
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
                 else: work(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
-            if os.path.getmtime(__file__)!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+            if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             if pend() and not busy_elsewhere(): recover()
             if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')
             wait=0

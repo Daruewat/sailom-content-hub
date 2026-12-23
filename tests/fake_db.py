@@ -1,5 +1,5 @@
 import http.server,json,re,urllib.parse,sys
-D={};L=[]
+D={};L=[];TG=[];UP=[]
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
     def r(s,c,o):
@@ -7,12 +7,24 @@ class H(http.server.BaseHTTPRequestHandler):
     def body(s): return s.rfile.read(int(s.headers.get('Content-Length',0)))
     def do_GET(s):
         if s.path=='/_dump': return s.r(200,{'D':D,'L':L})
+        if s.path=='/_tg': return s.r(200,TG)
         assert s.headers['Authorization']=='Bearer ID';p=urllib.parse.urlparse(s.path).path.split('/items')[1]
         if not p: return s.r(200,{'documents':[{'name':'x/items/'+k,'fields':v} for k,v in D.items()]})
         k=p[1:];s.r(200,{'name':'x/items/'+k,'fields':D[k]}) if k in D else s.r(404,{})
-    def do_PUT(s): k=s.path[1:];D[k]=json.loads(s.body());s.r(200,{})
+    def do_PUT(s):
+        if s.path=='/_up': UP.append({'update_id':len(UP)+1,'message':json.loads(s.body())});return s.r(200,{})
+        k=s.path[1:];D[k]=json.loads(s.body());s.r(200,{})
     def do_POST(s):
         b=s.body()
+        if s.path.startswith('/bot'):
+            t,m=s.path[4:].split('/',1)
+            if not t.startswith('123456:'): return s.r(401,{'ok':False})
+            if m=='getMe': return s.r(200,{'result':{'username':'test_bot'}})
+            if m=='getUpdates':
+                o=json.loads(b).get('offset',0);r=[u for u in UP if u['update_id']>=o]
+                if not r: import time;time.sleep(.3)
+                return s.r(200,{'result':r})
+            TG.append([m,json.loads(b) if m=='sendMessage' else b.decode('utf-8','replace')[:900]]);return s.r(200,{'result':{}})
         if '/token' in s.path:
             q=urllib.parse.parse_qs(b.decode());return s.r(200,{'id_token':'ID','refresh_token':'RT2','expires_in':'3600'}) if q['refresh_token'][0] in('RT1','RT2') else s.r(400,{})
         v=json.loads(b)['structuredQuery']['where']['fieldFilter']['value']['stringValue']

@@ -11,3 +11,4 @@ resvg-py
 pythainlp
 static-ffmpeg
 opencv-python-headless
+psutil
