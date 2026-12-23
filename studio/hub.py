@@ -28,7 +28,7 @@ def dpapi(b,enc):
 class Unlinked(Exception): pass
 class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
     def __getattr__(s,k): return lambda *a,**q:None
-watch=_NoWatch();QUIT=threading.Event()
+watch=_NoWatch();yt=_NoWatch();QUIT=threading.Event()
 LK=threading.RLock()
 def locked(f):
     def g(*a,**k):
@@ -96,7 +96,7 @@ def beat(state=None,msg=None,force=False):
     if state: force=force or state!=st['state'];st['state']=state
     if msg is not None: st['msg']=msg
     if force or time.time()-st['last']>60:
-        st['last']=time.time();patch(PC,{'kind':'pc','name':socket.gethostname(),'at':int(time.time()*1000),'state':st['state'],'msg':st['msg'],'ver':VER},exists=None)
+        st['last']=time.time();patch(PC,{'kind':'pc','name':socket.gethostname(),'at':int(time.time()*1000),'state':st['state'],'msg':st['msg'],'ver':VER,'yt':yt.on() or []},exists=None)
 # ---------- คำสั่งจากแชท ----------
 @locked
 def pend(q=None):
@@ -309,6 +309,9 @@ class H(http.server.BaseHTTPRequestHandler):
         p=urllib.parse.unquote(urllib.parse.urlparse(s.path).path)
         if p=='/pair': say('ส่งเบราว์เซอร์ไปหน้าเว็บเพื่อกดเชื่อม');return s.go(f'{WEB}?pair={PORT}.{NONCE}')
         if p=='/telegram' and not isinstance(watch,_NoWatch): return s.page(watch.page(nonce=NONCE))
+        if p.startswith('/youtube') and not isinstance(yt,_NoWatch):
+            if p=='/youtube/back': m=yt.arrive(urllib.parse.parse_qs(urllib.parse.urlparse(s.path).query));threading.Thread(target=beat,kwargs={'force':True},daemon=True).start();return s.page(yt.page(m,NONCE))
+            return s.page(yt.page(nonce=NONCE))
         if p.startswith('/item/'):
             o=home(p[6:])
             if o: return s.go('/clips/'+urllib.parse.quote(rel(o))+'/')
@@ -344,6 +347,10 @@ class H(http.server.BaseHTTPRequestHandler):
             q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),4000)).decode())
             if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE): return s.page('<p>หน้านี้หมดอายุ <a href="/telegram">เปิดใหม่</a></p>',403)
             m=watch.post(q);return s.page(watch.page(m,NONCE)) if m else s.go('/telegram')
+        if s.ok() and s.path=='/youtube' and not isinstance(yt,_NoWatch):
+            q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),4000)).decode())
+            if not secrets.compare_digest(q.get('nonce',[''])[0].encode(),NONCE.encode()): return s.page('<p>หน้านี้หมดอายุ <a href="/youtube">เปิดใหม่</a></p>',403)
+            m,u=yt.post(q);return s.go(u) if u else s.page(yt.page(m,NONCE))
         if not s.ok() or s.path!='/pair': return s.send_error(403)
         say('ได้รับคำขอเชื่อมจากเว็บ');q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),20000)).decode())
         if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE) or not q.get('token'): say('รหัสเชื่อมไม่ตรงหรือหมดอายุ');return s.page('<p>ลิงก์เชื่อมหมดอายุ <a href="/pair">ลองใหม่</a></p>',403)
@@ -352,15 +359,17 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox','cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py')) if os.path.exists(f)];me=fresh()
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
-    global watch
+    global watch,yt
     try:
         sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
     except Exception as e: say('ตัวแจ้งเตือนยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__)
+    try: import yt as y_;y_.start(sys.modules[__name__]);yt=y_
+    except Exception as e: say('ตัวส่ง YouTube ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import make;make.tools()
     except Exception as e: say('เตรียมเครื่องมือไม่สำเร็จ',e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0
@@ -376,7 +385,7 @@ def main():
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
                 else: work(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             if pend() and not busy_elsewhere(): recover()
             nudge()
             if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')
