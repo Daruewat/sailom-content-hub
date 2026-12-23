@@ -257,7 +257,7 @@ body.locked .app,body.locked .fab{display:none}
     <h2 id="mTitle">เพิ่มงาน</h2>
     <img id="mCover" alt="ภาพปก" hidden>
     <div class="lock" id="lockBox" hidden><b id="lockT"></b><p id="lockP"></p><button class="btn sm" type="button" id="unlockBtn">ปลดล็อกเพื่อทำคลิปใหม่</button></div>
-    <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><button class="btn" type="button" id="joinBtn" hidden></button><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
+    <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><button class="btn" type="button" id="joinBtn" hidden></button><label class="hint" style="padding:4px 10px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="lastEp" style="width:auto;margin:0"> ตอนนี้จบเรื่องแล้ว (อนุมัติครบทุกตอนแล้วรวมเป็นคลิปยาวให้เอง)</label><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
     <p class="hint" id="prevMsg" hidden></p>
     <label class="fld lkd" for="fCh">ช่อง<select id="fCh"></select></label>
     <label class="fld lkd" for="fTitle">ชื่อคลิป / เรื่อง<input id="fTitle" type="text" required maxlength="140"></label>
@@ -691,7 +691,7 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['yt','fb','prev','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+function keep(old,o){['yt','fb','prev','last','full','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={call:1,drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
@@ -987,16 +987,23 @@ function serie(id){var it=items[id];if(!it||!it.proj||it.proj.join)return [];var
   return L.length>1?L:[]}
 function joinName(L){var t=items[L[0]].title;return t.replace(/\s*(?:EP\.?|ตอนที่|ตอน)\s*\d+.*$/i,'').trim()+' เต็มเรื่อง'}
 function joined(L){return Object.keys(items).filter(function(k){var p=items[k].proj;return p&&p.join&&p.join.join()===L.join()})[0]}
-function joinAll(id){var L=serie(id);if(!L.length)return;var ex=joined(L);if(ex){openModal(ex);return}var sc=[],T=joinName(L);
+function joinAll(id){var L=serie(id);if(!L.length)return;var ex=joined(L);if(ex){openModal(ex);return}openModal(joinMake(L));toast('สั่งรวม '+L.length+' ตอนแล้ว คอมจะทำให้')}
+function joinMake(L){var sc=[],T=joinName(L),z=L[L.length-1];
   L.forEach(function(k,i){var S=items[k].proj.scenes.slice();if(i&&S.length>1&&/^(ตอน|คลิป)(ที่แล้ว|ก่อน)/.test(S[0].narration))S.shift();if(i<L.length-1&&S.length>1&&/(ตอน|คลิป)(หน้า|ต่อไป)/.test(S[S.length-1].narration))S.pop();
     S.forEach(function(x,j){var o=Object.assign({},x);if(j===0||j===S.length-1&&i<L.length-1)delete o.title;sc.push(o)})});
   sc[0].title=T.replace(/ เต็มเรื่อง$/,'').slice(0,30);var P=Object.assign({},items[L[0]].proj,{title:T,scenes:sc,join:L,thumb:0,cover:Object.assign({},items[L[0]].proj.cover,{tag:'เต็มเรื่อง'})});delete P.pv;
-  var cap='รวมทุกตอนของ '+T.replace(/ เต็มเรื่อง$/,'')+' ดูรวดเดียวจบ\n\nภาพและเสียงสร้างด้วย AI\n'+((items[L[0]].cap||'').match(/#[^\s#]+/g)||[]).join(' '),ni=newId('i');
-  save(ni,{ch:items[id].ch,plat:'YouTube คลิปยาว',plats:['YouTube คลิปยาว'],title:T,cap:cap,note:'รวมจาก:\n'+L.map(function(k){return items[k].title}).join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc.map(function(x){return {narration:x.narration,image:'',sec:0}}),style:items[id].style||'',proj:P,clip:{state:'queued',t:Date.now()},created:Date.now()});openModal(ni);toast('สั่งรวม '+L.length+' ตอนแล้ว คอมจะทำให้')}
+  var cap='รวมทุกตอนของ '+T.replace(/ เต็มเรื่อง$/,'')+' ดูรวดเดียวจบ\n\nภาพและเสียงสร้างด้วย AI\n'+((items[L[0]].cap||'').match(/#[^\s#]+/g)||[]).join(' '),ni='full-'+z;
+  save(ni,{ch:items[z].ch,plat:'YouTube คลิปยาว',plats:['YouTube คลิปยาว'],title:T,cap:cap,note:'รวมจาก:\n'+L.map(function(k){return items[k].title}).join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc.map(function(x){return {narration:x.narration,image:'',sec:0}}),style:items[z].style||'',proj:P,clip:{state:'queued',t:Date.now()},created:Date.now()});save(z,Object.assign({},items[z],{full:true}));return ni}
+/* จบเรื่องแล้ว + อนุมัติครบทุกตอน = รวมเป็นคลิปยาวแนวนอนเอง ครั้งเดียวต่อเรื่อง */
+function isLast(id){var it=items[id];if(!it)return false;if(typeof it.last==='boolean')return it.last;return /ตอนจบ|จบบริบูรณ์/.test(it.title||'')||Object.keys(items).some(function(k){var p=items[k].proj;return p&&p.join&&p.join[p.join.length-1]===id})}
+function autoJoin(){if(!loaded)return;Object.keys(items).forEach(function(k){var it=items[k];if(!it||it.kind||it.full||!it.proj||it.proj.join||!CH[it.ch]||!CH[it.ch].story||!isLast(k))return;var L=serie(k);
+  if(L.length<2||L[L.length-1]!==k||!L.every(function(e){return items[e].stage==='sched'||items[e].stage==='posted'}))return;
+  if(joined(L)){save(k,Object.assign({},it,{full:true}));return}joinMake(L);toast('เรื่องจบแล้ว สั่งรวม '+L.length+' ตอนเป็นคลิปยาวแนวนอนให้แล้ว')})}
+setInterval(autoJoin,5000);
 function nextUi(){var js=editing?serie(editing):[];$('joinBtn').hidden=!js.length;$('joinBtn').textContent=js.length&&joined(js)?'เปิดคลิปยาว':'รวม '+js.length+' ตอนเป็นคลิปยาว';var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&nextOf(editing);
-  $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&!(it.proj&&it.proj.join));$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;
+  $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&!(it.proj&&it.proj.join));$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;$('lastEp').checked=!!editing&&isLast(editing);
   $('prevMsg').hidden=!p;$('prevMsg').textContent=p?'ต่อจาก: '+p.title+' กด "เขียนสคริปต์เต็มด้วย AI" แล้ว AI จะอ่านบทตอนก่อนให้เอง':''}
-$('joinBtn').onclick=function(){joinAll(editing)};$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=nextOf(editing);if(nx){openModal(nx);return}
+$('lastEp').onchange=function(){var it=items[editing];if(it)save(editing,Object.assign({},it,{last:$('lastEp').checked}))};$('joinBtn').onclick=function(){joinAll(editing)};$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=nextOf(editing);if(nx){openModal(nx);return}
   var L=script(it).split('\n').filter(Boolean),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),en=CH[it.ch].lang==='en',o={ch:it.ch,plat:plOf(it)[0],plats:plOf(it).slice(),title:nextTitle(it.title),note:(en?'Sequel to: ':'ต่อจาก: ')+it.title+'\n'+(en?'The last episode ended with: ':'ท้ายตอนก่อนทิ้งไว้ว่า: ')+L.slice(-2).join(' '),link:'',stage:'draft',ready:false,at:'',prev:editing,created:Date.now()};
   if(it.style)o.style=it.style;save(id,o);openModal(id);toast('สร้างตอนต่อแล้ว ตั้งชื่อเรื่อง แล้วกดเขียนสคริปต์ด้วย AI')};
 /* ปุ่มเดียวจบ: AI อ่านตอนล่าสุด เขียนบท ตรวจบท เลือกภาพ แล้วส่งเข้าคิวให้คอมเอง */
@@ -1004,15 +1011,19 @@ var MK={tuppa:'ใช้ได้เฉพาะภาพที่มี เร�
   fish:'ใช้ได้เฉพาะภาพที่มี เรื่องจึงต้องเป็นการตกปลาชะโดด้วยกบยาง และพูดถึงสิ่งที่มีภาพเท่านั้น: เจ๋งพูดริมน้ำ, อุ้มชะโดที่ตกได้, ใต้น้ำ (ปลากัดพลาด งับโดนแค่ขากบ กบหลุดจากปาก ปลาตามมากัดซ้ำ ปลาคาบกบดำลง ลากกบผ่านกอหญ้า กัดติดเต็มๆ ฝูงลูกชะโดกับพ่อแม่ พ่อแม่ไล่ปลาอื่น), กบยางใกล้ๆ (กดให้ยุบ ตัดขา ง้างตะขอ)\nให้ความรู้จริง ใส่เฉพาะสิ่งที่นักตกปลารู้กันทั่วไปและมั่นใจ ไม่มั่นใจให้ตัดทิ้ง ห้ามแต่งตัวเลข ห้ามบอกว่าได้ปลาแน่นอน เปิดด้วยปัญหาที่คนตกปลาเจอ และท้ายคลิปทิ้งคำถามไปคลิปหน้า'};
 var mkBusy='',mkMsg={};
 function epsOf(k){return Object.keys(items).filter(function(i){var x=items[i],s=(x.clip||{}).state;return x.ch===k&&!x.kind&&x.proj&&!x.proj.join&&x.proj.scenes&&x.proj.scenes.length&&(s==='done'||s==='working'||s==='queued')}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)||(items[a].at||'9').localeCompare(items[b].at||'9')||a.localeCompare(b)})}
-function epPrompt(k,topic,E){
-  return 'คุณเขียนบทคลิปการ์ตูนแนวตั้งของช่อง "'+CH[k].name+'"\n'+CAST[k]+'\n'+MK[k]+'\n'+
+var ARC=3;   /* เรื่องหนึ่งมีกี่ตอน ตอนสุดท้ายต้องเฉลย */
+function arcLen(id){var n=0;while(id&&items[id]&&n<20){n++;if(items[id].prev&&!isLast(items[id].prev))id=items[id].prev;else break}var m=n===1&&/(?:EP\.?|ตอนที่)\s*(\d+)/i.exec(items[id].title||'');return m?Math.max(n,+m[1]):n}
+function arcOf(E,topic){var l=E[E.length-1];return !l||isLast(l)?'new':!topic&&arcLen(l)>=ARC-1?'end':''}
+function rule(k,arc){var a=k==='fish'?' และท้ายคลิปทิ้งคำถามไปคลิปหน้า':' และจบด้วยปริศนาที่ยังไม่เฉลย';return arc==='end'?MK[k].replace(a,'')+'\nตอนนี้เป็นตอนจบของเรื่อง ต้องตอบทุกอย่างที่ค้างจากตอนก่อนและปิดเรื่องให้จบ ห้ามทิ้งเรื่องค้าง ห้ามพูดถึงตอนหน้าหรือคลิปหน้า':MK[k]}
+function epPrompt(k,topic,E,arc){
+  return 'คุณเขียนบทคลิปการ์ตูนแนวตั้งของช่อง "'+CH[k].name+'"\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+
   (E.length?'\nบทตอนก่อนๆ เรียงจากเก่าไปใหม่:\n'+E.slice(-3).map(function(i){return '=== '+items[i].title+' ===\n'+script(items[i]).slice(0,3000)}).join('\n')+'\n=== จบบทเดิม ===\nห้ามเล่าหรือสอนซ้ำของเดิม\n':'')+
-  (topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
+  (arc==='end'?'เขียนตอนจบที่ต่อจากตอนล่าสุด (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค\n':arc==='new'&&E.length?(topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\n':'')+'เรื่องเดิมจบไปแล้ว ให้ขึ้นเรื่องใหม่ที่ไม่ซ้ำเดิม (cont=false)\n':topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
   '\nความยาว '+(k==='fish'?'11-15':'17-20')+' ประโยค รวม '+(k==='fish'?'800-1000':'950-1150')+' ตัวอักษร ประโยคละ 30-90 ตัวอักษร หนึ่งประโยคต่อหนึ่งภาพ ประโยคแรกต้องทำให้หยุดดู\n'+
   'ภาษา: พูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ไม่ใช้ภาษาเขียนหรือสำนวนแปล อ่านออกเสียงแล้วไม่สะดุด ใช้ ก็เลย พอดี อยู่ดีๆ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค แทนตัวว่า ผม ตลอด คำพูดของตัวละครไม่ต้องใส่เครื่องหมายคำพูด\n'+
   'ตอบเป็น JSON object เท่านั้น: {"cont":true,"title":"ชื่อตอน ไม่เกิน 45 ตัวอักษร","lines":["ประโยคที่ 1"],"cap":"แคปชั่น 1-2 บรรทัด ไม่สปอยล์ พร้อมแฮชแท็ก 4 อัน"}'}
-function edPrompt(k,L,E){
-  return 'คุณเป็นบรรณาธิการบทของช่อง "'+CH[k].name+'" ตรวจและแก้บทนี้\n'+CAST[k]+'\n'+MK[k]+'\n'+(E.length?'\nบทตอนล่าสุดที่ลงแล้ว:\n'+script(items[E[E.length-1]]).slice(0,3000)+'\n':'')+
+function edPrompt(k,L,E,arc){
+  return 'คุณเป็นบรรณาธิการบทของช่อง "'+CH[k].name+'" ตรวจและแก้บทนี้\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+(E.length?'\nบทตอนล่าสุดที่ลงแล้ว:\n'+script(items[E[E.length-1]]).slice(0,3000)+'\n':'')+
   '\nบทที่ต้องตรวจ:\n'+L.map(function(x,i){return (i+1)+'. '+x}).join('\n')+
   '\n\nแก้เฉพาะจุดที่มีปัญหา: ประโยคที่คนไทยไม่พูดกัน เหตุผลไม่ต่อกัน ขัดกับตอนก่อน พูดถึงสิ่งที่ไม่มีภาพ'+(k==='fish'?' และข้อมูลตกปลาที่ผิดหรือไม่แน่ใจ':'')+' จำนวนประโยคเท่าเดิมหรือน้อยกว่าได้ไม่เกิน 2\nตอบเป็น JSON object เท่านั้น: {"lines":["..."],"check":["'+(k==='fish'?'ข้อเท็จจริงในบทที่เจ้าของช่องควรเช็กเองก่อนลง สั้นๆ ไม่เกิน 4 ข้อ':'จุดที่ยังไม่มั่นใจ ไม่มีให้เว้นว่าง')+'"]}'}
 function goodLines(r,lo){var L=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return str(x,200).replace(/^\d+[.)]\s+/,'').replace(/["“”]/g,'')}).filter(Boolean),n=L.join('').length;return L.length>=lo&&L.length<=24&&n>=350&&n<=1700?L:null}
@@ -1029,13 +1040,13 @@ function mkSay(k,m){mkMsg[k]=m;mkUi()}
 function mkUi(){var k=filter,on=!!MK[k];$('mk').hidden=!on;if(!on)return;$('mkGo').disabled=!!mkBusy;$('mkAuto').checked=!!(items[AUTO]||{})[k];$('mkGo').textContent=mkBusy===k?'กำลังทำ...':'ทำตอนใหม่ให้เลย';$('mkMsg').textContent=mkMsg[k]||(sample?'AI เขียนบท ตรวจบท เลือกภาพ แล้วส่งให้คอมทำเอง เสร็จแล้วไปรอที่ "รออนุมัติ"':'ใส่คีย์ Gemini ในแท็บไอเดียก่อน')}
 function autoEp(k,self){
   if(mkBusy||!MK[k])return Promise.resolve(false);if(!sample){mkSay(k,'ใส่คีย์ Gemini ในแท็บไอเดียก่อน');return Promise.resolve(false)}var good=false;
-  var E=epsOf(k),topic=self?'':$('mkTopic').value.trim(),lo=8,id=newId('i'),R,L,ck=[],it;mkBusy=k;mkSay(k,'1/3 กำลังเขียนบท... อย่าเพิ่งปิดหน้านี้ ราว 1-2 นาที');
-  var write=function(n){return sample.json(epPrompt(k,topic,E)).then(function(r){var l=goodLines(r,lo);if(l){R=r;return l}if(n)return write(n-1);throw {code:'parse'}},function(e){if(n&&(e.code==='parse'||e instanceof SyntaxError))return write(n-1);throw e})};
+  var E=epsOf(k),topic=self?'':$('mkTopic').value.trim(),lo=8,arc=arcOf(E,topic),id=newId('i'),R,L,ck=[],it;mkBusy=k;mkSay(k,'1/3 กำลังเขียนบท... อย่าเพิ่งปิดหน้านี้ ราว 1-2 นาที');
+  var write=function(n){return sample.json(epPrompt(k,topic,E,arc)).then(function(r){var l=goodLines(r,lo);if(l){R=r;return l}if(n)return write(n-1);throw {code:'parse'}},function(e){if(n&&(e.code==='parse'||e instanceof SyntaxError))return write(n-1);throw e})};
   return write(1).then(function(l){L=l;mkSay(k,'2/3 กำลังตรวจบท...');
-    return sample.json(edPrompt(k,L,E)).then(function(r){var g=goodLines(r,Math.max(lo,L.length-2));if(g)L=g;ck=(r&&Array.isArray(r.check)?r.check:[]).map(function(x){return str(x,160)}).filter(Boolean).slice(0,4)},function(e){ck=['AI ตรวจบทรอบสองไม่สำเร็จ ช่วยอ่านบทเองก่อนอนุมัติ']})})
+    return sample.json(edPrompt(k,L,E,arc)).then(function(r){var g=goodLines(r,Math.max(lo,L.length-2));if(g)L=g;ck=(r&&Array.isArray(r.check)?r.check:[]).map(function(x){return str(x,160)}).filter(Boolean).slice(0,4)},function(e){ck=['AI ตรวจบทรอบสองไม่สำเร็จ ช่วยอ่านบทเองก่อนอนุมัติ']})})
   .then(function(){var pl=DEFP[k].slice(),sc=L.map(function(x){return {narration:x,image:'',sec:0}}),T=str(R.title,60)||(E.length?nextTitle(items[E[E.length-1]].title):'ตอนใหม่');
     it={ch:k,plat:pl[0],plats:pl,title:T,cap:str(R.cap,1500),note:(ck.length?'เช็กก่อนอนุมัติ:\n- '+ck.join('\n- ')+'\n\n':'')+'บท:\n'+L.join('\n'),link:'',stage:'draft',ready:false,at:'',scenes:sc,style:CH[k].style||DEFSTYLE,created:Date.now()};
-    if(R.cont===true&&E.length&&items[E[E.length-1]])it.prev=E[E.length-1];save(id,it);mkSay(k,'3/3 กำลังเลือกภาพแต่ละฉาก...');
+    if(E.length&&items[E[E.length-1]]&&(arc==='end'||R.cont===true&&arc!=='new')){it.prev=E[E.length-1];it.last=arc==='end'}save(id,it);mkSay(k,'3/3 กำลังเลือกภาพแต่ละฉาก...');
     return sample.json(specPrompt(k,sc))})
   .then(function(sp){if(!Array.isArray(sp)||sp.length<L.length*.7)throw {code:'parse'};if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return}
     save(id,Object.assign({},items[id],{proj:buildProject(it,sp,it.scenes,'clone'),clip:{state:'queued',t:Date.now()}}));good=true;if(!self)$('mkTopic').value='';var pc=pcState();
