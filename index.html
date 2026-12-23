@@ -186,7 +186,7 @@ body.locked .app,body.locked .fab{display:none}
     <div class="gen" id="gen" hidden>
       <details class="keybox" id="keyBox" open>
         <summary>ตั้งค่า AI (Gemini ฟรี)</summary>
-        <p>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น สร้างคีย์ฟรีที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> ข้อมูลที่ส่งผ่านโควตาฟรีอาจถูก Google นำไปปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัว</p>
+        <p>ใส่ครั้งเดียว ใช้ได้ทุกเครื่องที่ล็อกอินบัญชีนี้ คีย์เก็บในฐานข้อมูลส่วนตัวของคุณ สร้างคีย์ฟรีที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> ข้อมูลที่ส่งผ่านโควตาฟรีอาจถูก Google นำไปปรับปรุงบริการ อย่าใส่ข้อมูลส่วนตัว</p>
         <div class="krow">
           <label class="fld" for="gKey">คีย์ Gemini API<input id="gKey" type="password" autocomplete="off" placeholder="วางคีย์ที่นี่"></label>
           <label class="fld" for="gModel">รุ่น<select id="gModel"></select></label>
@@ -703,7 +703,7 @@ function initDb(){
   var signInMode=function(){$('gateIn').textContent='เข้าสู่ระบบด้วย Google';$('gateIn').onclick=function(){FB.signIn().catch(function(){$('gateMsg').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'})}};
   var signOutMode=function(){$('gateIn').textContent='ออกจากระบบ';$('gateIn').onclick=function(){FB.signOut()}};
   signInMode();
-  $('outBtn').onclick=function(){FB.signOut()};
+  $('outBtn').onclick=function(){clearKey();FB.signOut()};
   if(!FB.ready){setStatus(false,'ยังไม่ได้ตั้งค่า Firebase');showGate('ยังไม่ได้ใส่ค่า Firebase ใน public/index.html ดู README');$('gateIn').hidden=true;return}
   FB.onAuth(function(user){
     if(unsub){unsub();unsub=null}
@@ -712,7 +712,7 @@ function initDb(){
     if(FB.allowed.length&&FB.allowed.indexOf(user.email)<0){signOutMode();db=null;items={};render();setStatus(false,'บัญชีนี้ไม่มีสิทธิ์');showGate('บัญชี '+user.email+' ไม่มีสิทธิ์ใช้งาน ออกจากระบบแล้วลองบัญชีอื่น');return}
     hideGate();db=FB.db;setStatus(true,'เข้าสู่ระบบแล้ว: '+user.email);
     unsub=db.collection('items').onSnapshot(function(snap){
-      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});items=next;render();renderPc();if(editing){renderClip();applyLock();renderPl()}
+      loaded=true;var next={};snap.docs.forEach(function(x){next[x.id]=x.data()});var cf=next[CFG];delete next[CFG];items=next;syncKey(cf);render();renderPc();if(editing){renderClip();applyLock();renderPl()}
     },function(){setStatus(false,'อ่านข้อมูลไม่สำเร็จ ตรวจ Firestore rules')});
     initSample(user);pairPc();
   });
@@ -773,6 +773,13 @@ function parseJson(t){
   if(i<0||j<i)throw {code:'parse'};return JSON.parse(x.slice(i,j+1));
 }
 var GK='hub.gkey',GM='hub.gmodel';
+/* คีย์ AI อยู่ในฐานข้อมูลของบัญชีเจ้าของ (อ่านได้เฉพาะเจ้าของ) ล็อกอินเครื่องไหนก็ใช้ได้ ไม่ปนกับรายการงาน ไม่ส่งไปที่คอม */
+var CFG='ai-key';
+function putKey(k){if(db)db.doc('items/'+CFG).set({kind:'cfg',key:k,t:Date.now()}).catch(function(){$('gKeyMsg').textContent='เก็บคีย์เข้าบัญชีไม่สำเร็จ ใช้ได้เฉพาะเครื่องนี้ไปก่อน'})}
+function clearKey(){lsSet(GK,'');lsSet(GM,'');lsSet('hub.gmodels','');applyKey()}
+function syncKey(c){var k=lsGet(GK);if(!c){if(k)putKey(k);return}
+  if(!c.key){if(k)clearKey();return}
+  if(c.key===k&&sample)return;lsSet(GK,c.key);loadModels(c.key).then(function(l){lsSet('hub.gmodels',JSON.stringify(l));if(l.indexOf(lsGet(GM))<0)lsSet(GM,l[0]);fillModels(l,lsGet(GM));applyKey()}).catch(function(){if(!lsGet(GM))lsSet(GM,'gemini-3.5-flash-lite');fillModels([lsGet(GM)],lsGet(GM));applyKey()})}
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
 function modelChain(model){
@@ -831,11 +838,11 @@ function initSample(user){
 $('gKeySave').onclick=function(){
   var key=$('gKey').value.trim(),btn=this;if(!key){$('gKeyMsg').textContent='วางคีย์ก่อน';return}
   btn.disabled=true;$('gKeyMsg').textContent='กำลังตรวจคีย์...';
-  loadModels(key).then(function(list){lsSet(GK,key);lsSet(GM,list[0]);lsSet('hub.gmodels',JSON.stringify(list));fillModels(list,list[0]);$('gKey').value='';applyKey()})
+  loadModels(key).then(function(list){lsSet(GK,key);putKey(key);lsSet(GM,list[0]);lsSet('hub.gmodels',JSON.stringify(list));fillModels(list,list[0]);$('gKey').value='';applyKey()})
   .catch(function(e){$('gKeyMsg').textContent=e&&e.code==='nomodel'?'คีย์ใช้ได้ แต่ไม่พบรุ่น Flash ให้เลือก':'คีย์ใช้ไม่ได้ ตรวจว่าคัดลอกครบ'}).then(function(){btn.disabled=false});
 };
 $('gModel').onchange=function(){lsSet(GM,this.value);applyKey()};
-$('gKeyDel').onclick=function(){lsSet(GK,'');lsSet(GM,'');lsSet('hub.gmodels','');$('gKey').value='';applyKey()};
+$('gKeyDel').onclick=function(){$('gKey').value='';clearKey();putKey('')};
 function ideaPrompt(ch,topic){
   var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
   if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่องการ์ตูนเรื่องผี คนดูวัยรุ่นขึ้นไป\n'+t+
@@ -879,15 +886,16 @@ $('gBtn').onclick=function(){
 var CAST={tuppa:'ตัวละครประจำช่อง: เจ๋ง (คนเล่า ผู้ชาย ผมดำ เสื้อฟ้า แทนตัวเองว่า ผม) ขับรถเก๋งแดงมือสอง ห้ามเปลี่ยนชื่อ นิสัย หรือรถ',fish:'ตัวละครประจำช่อง: เจ๋ง (คนสอน คนเดียวกับช่องเจ๋งเจอผี เสื้อฟ้า ใส่หมวกปีกกับกั๊กตกปลา แทนตัวเองว่า ผม) ห้ามเปลี่ยนชื่อหรือนิสัย',en:'Recurring character: Norm (orange hair, round glasses, teal hoodie, always holding a coffee, deadpan). Never rename or change him.'};
 function script(it){var P=it&&it.proj;return P&&P.scenes&&P.scenes.length?P.scenes.map(function(x){return x.narration}).join('\n'):it&&it.scenes&&it.scenes.length?it.scenes.map(function(x){return x.narration}).join('\n'):(it&&it.note)||''}
 function chain(it){var o=[],n=0,k=it&&it.prev;while(k&&items[k]&&n++<3){o.unshift(items[k]);k=items[k].prev}return o}
+function nextOf(id){return Object.keys(items).filter(function(k){return items[k].prev===id}).sort(function(a,b){return ((items[b].scenes||[]).length?1:0)-((items[a].scenes||[]).length?1:0)})[0]}
 function nextTitle(t){var m=/^(.*?)(EP\.?\s*|ตอนที่\s*|ตอน\s*)(\d+)/i.exec(t||'');return m?m[1]+m[2]+(Number(m[3])+1):(t||'')+' ตอน 2'}
 function contPrompt(it){var c=chain(it),x=CAST[it.ch]?'\n'+CAST[it.ch]:'';if(!c.length)return x;var L=c[c.length-1],s=script(L),en=CH[it.ch].lang==='en';
   return x+(en?'\n\nThis is a direct sequel. Scripts of the previous episodes:\n':'\n\nคลิปนี้เป็นตอนต่อ บทของตอนก่อนๆ คือ\n')+c.map(function(q){return '=== '+q.title+' ===\n'+script(q).slice(0,6000)}).join('\n')+
   (en?'\n=== end ===\nRules: open with one short line recalling the last episode, answer exactly what its ending promised, keep every name, fact and event consistent, do not repeat its lessons or scenes, match its tone. Length: about '+s.length+' characters of narration (this overrides any length above).':
   '\n=== จบบทเดิม ===\nกฎของตอนต่อ: เปิดด้วยประโยคสั้นๆ ทวนตอนก่อน 1 ประโยค แล้วตอบสิ่งที่ท้ายตอนก่อนทิ้งไว้ให้ตรง ชื่อ เหตุการณ์ และข้อมูลต้องไม่ขัดกับบทเดิม ห้ามเล่าหรือสอนเรื่องเดิมซ้ำ น้ำเสียงเหมือนเดิม ความยาวบทพูดราว '+s.length+' ตัวอักษร (ใช้ความยาวนี้แทนที่บอกไว้ข้างบน)')}
-function nextUi(){var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&Object.keys(items).filter(function(k){return items[k].prev===editing})[0];
+function nextUi(){var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&nextOf(editing);
   $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done');$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;
   $('prevMsg').hidden=!p;$('prevMsg').textContent=p?'ต่อจาก: '+p.title+' กด "เขียนสคริปต์เต็มด้วย AI" แล้ว AI จะอ่านบทตอนก่อนให้เอง':''}
-$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=Object.keys(items).filter(function(k){return items[k].prev===editing})[0];if(nx){openModal(nx);return}
+$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=nextOf(editing);if(nx){openModal(nx);return}
   var L=script(it).split('\n').filter(Boolean),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),en=CH[it.ch].lang==='en',o={ch:it.ch,plat:plOf(it)[0],plats:plOf(it).slice(),title:nextTitle(it.title),note:(en?'Sequel to: ':'ต่อจาก: ')+it.title+'\n'+(en?'The last episode ended with: ':'ท้ายตอนก่อนทิ้งไว้ว่า: ')+L.slice(-2).join(' '),link:'',stage:'draft',ready:false,at:'',prev:editing,created:Date.now()};
   if(it.style)o.style=it.style;save(id,o);openModal(id);toast('สร้างตอนต่อแล้ว ตั้งชื่อเรื่อง แล้วกดเขียนสคริปต์ด้วย AI')};
 function toggleAi(){var cc=CH[$('fCh').value],tp=!!(cc&&cc.story),hl=$('fCh').value==='hl';$('aiRow').hidden=!(sample&&(tp||hl||$('fCh').value==='mc'));$('aiBtn').textContent=hl?'เขียนบทพูดและแคปชั่นด้วย AI':'เขียนสคริปต์เต็มด้วย AI';$('scRow').hidden=!tp;$('scBtn').hidden=!sample}

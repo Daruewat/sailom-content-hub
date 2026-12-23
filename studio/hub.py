@@ -76,7 +76,8 @@ def patch(i,f,exists=True):
 def every():
     out={};pt=''
     while True:
-        r=api('GET','/items?pageSize=300'+(('&pageToken='+urllib.parse.quote(pt)) if pt else ''));out.update(doc(d) for d in r.get('documents',[]));pt=r.get('nextPageToken')
+        r=api('GET','/items?pageSize=300'+(('&pageToken='+urllib.parse.quote(pt)) if pt else ''));out.update((k,v) for k,v in map(doc,r.get('documents',[])) if v.get('kind')!='cfg')   # ไม่แตะค่าตั้งส่วนตัว เช่น คีย์ AI
+        pt=r.get('nextPageToken')
         if not pt: return out
 _snap=0
 @locked
@@ -193,10 +194,18 @@ def thumb(o,k='นอน'):
         from PIL import Image
         im=Image.open(glob.glob(glob.escape(o)+'/*ปกแนว'+k+'.jpg')[0]).convert('RGB');im.thumbnail((640,640));b=io.BytesIO();im.save(b,'JPEG',quality=70);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
     except Exception: return None
+def ready_draw():
+    """เช็ก (และลง) ตัวช่วยวาดภาพก่อนพากย์ จะได้ไม่เสียเวลาพากย์แล้วไปล้มตอนวาด คืนข้อความผิดพลาดหรือ None"""
+    if not os.path.exists(J('studio','motion.py')): return None
+    r=subprocess.run([sys.executable,'-c','import motion,fish'],cwd=J('studio'),capture_output=True,text=True,encoding='utf-8',errors='replace')
+    if r.returncode==0: return None
+    open(J('logs','last.txt'),'a',encoding='utf-8').write('\n== ready_draw\n'+r.stderr[-3000:]);return (r.stderr.strip().splitlines() or ['?'])[-1][:160]
 def work(i,it):
     import importlib;M=importlib.import_module('make');P=it.get('proj');c=dict(it.get('clip') or {});t=time.time();title=it.get('title') or (P or {}).get('title') or i
     def put(**k): c.update(k);patch(i,{'clip':c})
     if not P or not P.get('scenes'): put(state='error',error='งานนี้ยังไม่มีฉาก');return
+    e=ready_draw()
+    if e: say('ตัวช่วยวาดภาพยังไม่พร้อม',e);put(state='error',error='ตัวช่วยวาดภาพยังไม่พร้อม บอก Claude ได้เลย');return
     say('เริ่มทำ',title);last=[0]
     def hook(*a,**k):
         s=' '.join(map(str,a)).strip();print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)
@@ -297,7 +306,7 @@ def main():
             if first:
                 for i,it in query('working'):
                     if (it.get('clip') or {}).get('pc')==socket.gethostname(): patch(i,{'clip':{**it['clip'],'state':'queued','msg':'ทำต่อจากที่ค้าง'}})
-                beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่')
+                beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่');e=ready_draw();say('ตัวช่วยวาดภาพพร้อม' if not e else 'ตัวช่วยวาดภาพยังไม่พร้อม '+e)
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
