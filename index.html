@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ศูนย์รวมงาน</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0C0E11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
@@ -24,7 +29,7 @@ body.locked .app,body.locked .fab{display:none}
 
 .app{max-width:1080px;margin:0 auto;padding:0 20px 120px}
 .top{display:flex;align-items:center;gap:12px;padding:20px 0 8px}.top h1{margin-right:auto}.top h1,.top .btn{white-space:nowrap}@media (max-width:620px){.top{flex-wrap:wrap;gap:4px 12px;padding-top:14px}.top .pcbar{order:3;max-width:100%}.top .btn{padding-right:0}}
-.top h1{font-size:24px;line-height:1.2;font-weight:700}
+.top h1{font-size:24px;line-height:1.2;font-weight:700;display:flex;align-items:center;gap:10px}
 .btn{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 18px;min-height:44px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--muted)}.btn.pri{background:var(--ac);color:var(--onac);border-color:var(--ac)}.btn.pri:hover{filter:brightness(1.1)}.btn:disabled{opacity:.45;cursor:default}
 .btn.sm{padding:6px 14px;min-height:40px;font-size:14px}.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}.btn.danger{color:var(--bad);border-color:currentColor}
@@ -162,7 +167,7 @@ body.locked .app,body.locked .fab{display:none}
 </style>
 <div class="app">
   <header class="top">
-    <h1>ศูนย์รวมงาน</h1>
+    <h1><img src="assets/logo.svg" alt="" width="34" height="34">ศูนย์รวมงาน</h1>
     <div class="pcbar" id="pcBar" hidden><span class="dot" id="pcDot"></span><span id="pcTx"></span></div>
     <button class="btn sm ghost" type="button" id="outBtn" hidden>ออกจากระบบ</button>
   </header>
@@ -295,6 +300,7 @@ body.locked .app,body.locked .fab{display:none}
 <div class="ov on" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT" style="align-items:center">
   <div class="wall" aria-hidden="true"><div><img src="assets/w1.jpg" alt=""><img src="assets/w4.jpg" alt=""><img src="assets/w7.jpg" alt=""><img src="assets/w2.jpg" alt=""><img src="assets/w5.jpg" alt=""><img src="assets/w8.jpg" alt=""><img src="assets/w3.jpg" alt=""><img src="assets/w7.jpg" alt=""><img src="assets/w2.jpg" alt=""><img src="assets/w5.jpg" alt=""><img src="assets/w8.jpg" alt=""><img src="assets/w3.jpg" alt=""><img src="assets/w6.jpg" alt=""><img src="assets/w1.jpg" alt=""><img src="assets/w5.jpg" alt=""><img src="assets/w8.jpg" alt=""><img src="assets/w3.jpg" alt=""><img src="assets/w6.jpg" alt=""><img src="assets/w1.jpg" alt=""><img src="assets/w4.jpg" alt=""><img src="assets/w7.jpg" alt=""><img src="assets/w3.jpg" alt=""><img src="assets/w6.jpg" alt=""><img src="assets/w1.jpg" alt=""><img src="assets/w4.jpg" alt=""><img src="assets/w7.jpg" alt=""><img src="assets/w2.jpg" alt=""><img src="assets/w5.jpg" alt=""><img src="assets/w1.jpg" alt=""><img src="assets/w4.jpg" alt=""><img src="assets/w7.jpg" alt=""><img src="assets/w2.jpg" alt=""><img src="assets/w5.jpg" alt=""><img src="assets/w8.jpg" alt=""><img src="assets/w3.jpg" alt=""></div></div>
   <div class="modal" style="max-width:380px;text-align:center">
+    <img src="assets/logo.svg" alt="" width="88" height="88">
     <h2 id="gateT">ศูนย์รวมงาน</h2>
     <p class="hint" id="gateMsg" style="text-align:center">กำลังตรวจสอบการเข้าสู่ระบบ...</p>
     <button class="btn pri" type="button" id="gateIn">เข้าสู่ระบบด้วย Google</button>
