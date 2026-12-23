@@ -92,10 +92,12 @@ def scene(P,W,H,w):
 def cover(P,path,w):
     import resvg_py
     from PIL import Image,ImageEnhance
-    W,H=(1920,1080) if w else (1080,1920);c=spec(P);inner=scene(P,W,H,w) if c['art']=='scene' else ART[c['art']](W,H,w,*([c['mood']] if c['art']=='road' and c.get('mood') else []))
+    W,H=(1920,1080) if w else (1080,1920);c=spec(P);S=P['scenes'];fs=S[min(int(P.get('thumb',0) or 0),len(S)-1)];fs={k:v for k,v in fs.items() if k not in('title','card')} if str(fs.get('shot')).startswith('f_') and c['art']=='scene' else None;inner='' if fs else scene(P,W,H,w) if c['art']=='scene' else ART[c['art']](W,H,w,*([c['mood']] if c['art']=='road' and c.get('mood') else []))
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{DEFS}{inner}{label(c["text"],W,H,w,c["tag"])}</svg>'
-    im=Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Kanit')))).convert('RGB')
-    if c['art']=='scene': im=ImageEnhance.Brightness(im).enhance(1.25)
+    im=Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Kanit')))).convert('RGBA' if fs else 'RGB')
+    if c['art']=='scene' and fs:                                   # ฉากช่องตกปลา: ใช้เฟรมจริงจากคลิปเป็นพื้น
+        import motion;q=motion.Scene(fs,w,6.,0).frame(3.2);bg=Image.fromarray(q[...,::-1].copy());im=Image.alpha_composite(bg.convert('RGBA'),im).convert('RGB')
+    elif c['art']=='scene': im=ImageEnhance.Brightness(im).enhance(1.25)
     im=ImageEnhance.Color(im).enhance(1.15)
     for q in(92,85,75,65):
         im.save(path,quality=q,subsampling=0)

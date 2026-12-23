@@ -250,6 +250,8 @@ body.locked .app,body.locked .fab{display:none}
     <h2 id="mTitle">เพิ่มงาน</h2>
     <img id="mCover" alt="ภาพปก" hidden>
     <div class="lock" id="lockBox" hidden><b id="lockT"></b><p id="lockP"></p><button class="btn sm" type="button" id="unlockBtn">ปลดล็อกเพื่อทำคลิปใหม่</button></div>
+    <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
+    <p class="hint" id="prevMsg" hidden></p>
     <label class="fld lkd" for="fCh">ช่อง<select id="fCh"></select></label>
     <label class="fld lkd" for="fTitle">ชื่อคลิป / เรื่อง<input id="fTitle" type="text" required maxlength="140"></label>
     <fieldset class="plset" id="plSet"><legend>ลงที่ไหนบ้าง (เลือกได้หลายที่)</legend><div class="plset" id="plList"></div></fieldset>
@@ -606,11 +608,15 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+function keep(old,o){['prev','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
 function sceneSfx(sp,o){var f=(Array.isArray(sp.sfx)?sp.sfx:[]).filter(function(x){return typeof x==='string'&&SFX[x]}).slice(0,2);if(f.length)o.sfx=f;return o}
+var FACT={miss:1,graze:1,pop:1,follow:1,weight:1,swim:1,hook:1,fry:1},FLURE={squish:1,trim:1,bend:1};
+function fishSpec(sp,sc){sp=sp||{};var o={shot:'f_host',narration:sc.narration};if(sp.shot==='f_cut'&&FACT[sp.act]){o.shot='f_cut';o.act=sp.act}else if(sp.shot==='f_lure'&&FLURE[sp.act]){o.shot='f_lure';o.act=sp.act}else{if(sp.shot==='f_catch')o.shot='f_catch';else o.face=/^(smile|tired|shock|sad)$/.test(sp.face)?sp.face:'smile';o.say={who:'host',text:sc.narration}}
+  if(typeof sp.card==='string'&&sp.card.trim()&&o.shot!=='f_catch')o.card=sp.card.trim().slice(0,28);
+  if(/^(miss|hook)$/.test(o.act)){o.lead=.9;o.sfx=[{name:'splash',at:.5}]}else if(o.act==='trim')o.sfx=[{name:'snip',at:2}];return o}
 function sceneSpec(sp,sc){var o=sceneBase(sp,sc);sp=sp||{};var q=sp.say;if(q&&typeof q.text==='string'&&q.text.trim()&&/^(hero|lady|jae|boy)$/.test(q.who)&&sc.narration.indexOf(q.text.trim())>-1)o.say={who:q.who,text:q.text.trim()};
   if(sp.dies===true&&o.shot==='cabin'){o.dies=true;delete o.lights}if(sp.starts===true&&o.shot==='pov'){o.starts=true;delete o.lights}if(sp.appear===true&&o.shot==='talk'&&o.lady)o.appear=true;return o}
 function sceneBase(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narration:sc.narration};if(FACES[sp.hero])o.hero=sp.hero;if(sp.lady===true||(sp.lady&&typeof sp.lady==='object')){var l=sp.lady===true?{}:sp.lady;o.lady={face:l.face==='ghostsoft'?'ghostsoft':'ghost'};if(l.near===true)o.lady.near=true}if(sp.lights===false)o.lights=false;return sceneSfx(sp,o)}
@@ -625,12 +631,19 @@ function sceneBase(sp,sc){sp=sp||{};if(SHOTS[sp.shot]){var o={shot:sp.shot,narra
 var VOICE={th:{m:'th-TH-NiwatNeural',f:'th-TH-PremwadeeNeural'},en:{m:'en-US-AndrewNeural',f:'en-US-AvaNeural'}};
 function vcode(l){var v=$('clipVoice').value;return v==='c'?'clone':VOICE[l][v==='f'?'f':'m']}
 function buildProject(it,specs){var lang=CH[it.ch].lang==='en'?'en':'th',total=0;
-  var sc=scenes.map(function(x,i){total+=x.narration.length;var o=sceneSpec(specs[i],x);if(i===0)o.title=(it.title||'').slice(0,30);return o});
+  var sc=scenes.map(function(x,i){total+=x.narration.length;var o=(it.ch==='fish'?fishSpec:sceneSpec)(specs[i],x);if(i===0){o.title=(it.title||'').slice(0,30);delete o.card}return o});
   var P={title:it.title||'',lang:lang,voice:vcode(lang),rate:'+0%',zoom:total<=2500,scenes:sc};
   var ci=(specs||[]).findIndex(function(x){return x&&Array.isArray(x.cover)&&x.cover.some(function(t){return typeof t==='string'&&t.trim()})});
   if(ci>-1&&ci<sc.length){P.thumb=ci;P.cover={text:specs[ci].cover.filter(function(t){return typeof t==='string'&&t.trim()}).slice(0,3).map(function(t){return t.trim().slice(0,24)})}}
+  if(it.ch==='fish'){P.look='day';P.cover=P.cover||{};P.cover.art=sc.some(function(x){return /^(miss|graze|pop|follow|weight|hook)$/.test(x.act)})?'fish':'scene'}
   return P}
 function specPrompt(){var list=scenes.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
+  if($('fCh').value==='fish')return 'เลือกภาพของแต่ละฉากในการ์ตูนสอนตกปลา จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\nใช้ได้เฉพาะภาพเหล่านี้ เลือกให้ตรงกับบท ถ้าไม่มีภาพไหนตรง ให้ใช้ f_host:\n'+
+  'f_host=เจ๋งพูดกับคนดูริมน้ำ ใส่ "face":"smile|tired|shock|sad"\nf_catch=เจ๋งอุ้มปลาชะโดที่ตกได้\n'+
+  'f_cut=ผ่าน้ำเห็นใต้น้ำ ต้องใส่ "act": miss=ชะโดกัดน้ำแตกแล้วกบหลุด, graze=ปลางับโดนแค่ขากบ, pop=ตวัดเร็วกบหลุดจากปาก, follow=ปลาตามกบมากัดซ้ำ, weight=ปลาคาบกบดำลงน้ำแล้วค่อยตวัด, swim=ลากกบผ่านกอหญ้า ไม่มีปลา, hook=ปลากัดเต็มๆ แล้วตวัดติด, fry=ฝูงลูกชะโดตัวแดงมีพ่อแม่เฝ้าอยู่ข้างล่าง\n'+
+  'f_lure=กบยางใกล้ๆ บนโต๊ะ ต้องใส่ "act": squish=กดตัวกบให้ยุบเห็นตะขอ, trim=ตัดขากบ, bend=คีมง้างตะขอ\n'+
+  'ฉากที่เป็นหัวข้อสำคัญ ใส่ "card":"ข้อความสั้นไม่เกิน 24 ตัวอักษร" ได้ ไม่ต้องใส่ทุกฉาก และอย่าใช้ภาพเดิมซ้ำติดกัน\nภาพปก: ใส่ "cover":["บรรทัด 1","บรรทัด 2"] ในฉากเดียว บรรทัดละไม่เกิน 10 ตัวอักษร ชวนให้อยากรู้ ไม่เกินจริง\n'+
+  'ตอบเป็น JSON array เท่านั้น ยาว '+scenes.length+' รายการตรงตามลำดับ เช่น {"shot":"f_cut","act":"fry"}';
   return 'ออกแบบภาพและเสียงประกอบของแต่ละฉากในวิดีโอการ์ตูนไทย จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\n'+
   'ถ้าฉากเกี่ยวกับการขับรถ ถนน ป่า ผีผู้หญิง หรือศาล ให้ใช้ shot อย่างใดอย่างหนึ่ง:\n'+
   'drive=มองท้ายรถบนถนนป่า, pass=รถวิ่งมองจากด้านข้าง, pov=มองผ่านกระจกหน้ารถ, cabin=ผู้ชายคนเล่านั่งขับในรถ, mirror=กระจกมองหลัง, shrine=ศาลใต้ต้นไม้ใหญ่ริมทาง, talk=ผู้ชายลงมายืนริมทางข้างรถ, close=โคลสอัพหน้า\n'+
@@ -715,7 +728,7 @@ function renderPl(){var b=$('plList');b.textContent='';var it=editing&&items[edi
     if(on&&it&&(it.stage==='sched'||it.stage==='posted')&&plOf(it).indexOf(p)>-1){var y=el('button','btn sm'+(ok?' ok':''),ok?'\u2713 ลงแล้ว':'ลงที่นี่แล้ว');y.type='button';y.onclick=function(){togglePosted(editing,p);$('fStage').value=items[editing].stage;renderPl()};r.appendChild(y)}
     b.appendChild(r)})}
 function applyLock(){var it=editing&&items[editing],w=!unlocked&&lockWhy(it),L=!!w,q=L&&it.clip.state==='queued',st=CH[$('fCh').value].story;$('lockBox').hidden=!L;if(L){$('lockT').textContent=w[0];$('lockP').textContent=w[1]}$('unlockBtn').hidden=!L||it.clip.state!=='done';
-  $('form').classList.toggle('lk',L);$('fTitle').readOnly=L;$('fNote').readOnly=L;$('fCh').disabled=L;$('noteLbl').textContent=L?'บท (ดูอย่างเดียว)':'บท / โน้ต';
+  nextUi();$('form').classList.toggle('lk',L);$('fTitle').readOnly=L;$('fNote').readOnly=L;$('fCh').disabled=L;$('noteLbl').textContent=L?'บท (ดูอย่างเดียว)':'บท / โน้ต';
   ['scActs','sceneList','voiceWrap','mkClip','impBtn'].forEach(function(k){$(k).hidden=L});$('fStyle').parentNode.hidden=L;if(L){$('sceneTools').hidden=true;$('aiRow').hidden=true}else{if(scenes.length)$('sceneTools').hidden=false}$('clipCancel').hidden=!q&&!(it&&it.clip&&it.clip.state==='queued')}
 $('unlockBtn').onclick=function(){if(!confirm('ทำใหม่ทั้งคลิปใช้เวลาคอมราว 1-1.5 ชั่วโมง และไฟล์เดิมจะถูกแทนที่เมื่อทำเสร็จ\nถ้าอยากแก้แค่ภาพหรือปก บอก Claude จะเร็วกว่ามาก\n\nปลดล็อกเลยไหม'))return;unlocked=true;toggleAi();renderScenes();renderClip();applyLock()};
 function togglePlat(){var aff=$('fCh').value==='hl';$('linkWrap').hidden=!aff;$('cpLink').hidden=!aff;$('shopeeHint').hidden=selPl.indexOf('Shopee Video')<0;toggleAi()}
@@ -862,6 +875,21 @@ $('gBtn').onclick=function(){
     ideas=out.concat(ideas);renderIdeas();$('gMsg').textContent=out.length?'':'ไม่ได้ไอเดียกลับมา ลองกดอีกครั้ง';
   }).catch(function(e){$('gMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
+/* ตอนต่อ: งานใหม่จำงานก่อนหน้าไว้ใน prev แล้ว AI ได้อ่านบทเดิมทุกครั้งที่เขียน */
+var CAST={tuppa:'ตัวละครประจำช่อง: เจ๋ง (คนเล่า ผู้ชาย ผมดำ เสื้อฟ้า แทนตัวเองว่า ผม) ขับรถเก๋งแดงมือสอง ห้ามเปลี่ยนชื่อ นิสัย หรือรถ',fish:'ตัวละครประจำช่อง: เจ๋ง (คนสอน คนเดียวกับช่องเจ๋งเจอผี เสื้อฟ้า ใส่หมวกปีกกับกั๊กตกปลา แทนตัวเองว่า ผม) ห้ามเปลี่ยนชื่อหรือนิสัย',en:'Recurring character: Norm (orange hair, round glasses, teal hoodie, always holding a coffee, deadpan). Never rename or change him.'};
+function script(it){var P=it&&it.proj;return P&&P.scenes&&P.scenes.length?P.scenes.map(function(x){return x.narration}).join('\n'):it&&it.scenes&&it.scenes.length?it.scenes.map(function(x){return x.narration}).join('\n'):(it&&it.note)||''}
+function chain(it){var o=[],n=0,k=it&&it.prev;while(k&&items[k]&&n++<3){o.unshift(items[k]);k=items[k].prev}return o}
+function nextTitle(t){var m=/^(.*?)(EP\.?\s*|ตอนที่\s*|ตอน\s*)(\d+)/i.exec(t||'');return m?m[1]+m[2]+(Number(m[3])+1):(t||'')+' ตอน 2'}
+function contPrompt(it){var c=chain(it),x=CAST[it.ch]?'\n'+CAST[it.ch]:'';if(!c.length)return x;var L=c[c.length-1],s=script(L),en=CH[it.ch].lang==='en';
+  return x+(en?'\n\nThis is a direct sequel. Scripts of the previous episodes:\n':'\n\nคลิปนี้เป็นตอนต่อ บทของตอนก่อนๆ คือ\n')+c.map(function(q){return '=== '+q.title+' ===\n'+script(q).slice(0,6000)}).join('\n')+
+  (en?'\n=== end ===\nRules: open with one short line recalling the last episode, answer exactly what its ending promised, keep every name, fact and event consistent, do not repeat its lessons or scenes, match its tone. Length: about '+s.length+' characters of narration (this overrides any length above).':
+  '\n=== จบบทเดิม ===\nกฎของตอนต่อ: เปิดด้วยประโยคสั้นๆ ทวนตอนก่อน 1 ประโยค แล้วตอบสิ่งที่ท้ายตอนก่อนทิ้งไว้ให้ตรง ชื่อ เหตุการณ์ และข้อมูลต้องไม่ขัดกับบทเดิม ห้ามเล่าหรือสอนเรื่องเดิมซ้ำ น้ำเสียงเหมือนเดิม ความยาวบทพูดราว '+s.length+' ตัวอักษร (ใช้ความยาวนี้แทนที่บอกไว้ข้างบน)')}
+function nextUi(){var it=editing&&items[editing],p=it&&it.prev&&items[it.prev],nx=it&&Object.keys(items).filter(function(k){return items[k].prev===editing})[0];
+  $('nextRow').hidden=!(it&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done');$('nextBtn').textContent=nx?'เปิดตอนต่อ':'ทำตอนต่อ';$('nextMsg').hidden=!!nx;
+  $('prevMsg').hidden=!p;$('prevMsg').textContent=p?'ต่อจาก: '+p.title+' กด "เขียนสคริปต์เต็มด้วย AI" แล้ว AI จะอ่านบทตอนก่อนให้เอง':''}
+$('nextBtn').onclick=function(){var it=items[editing];if(!it)return;var nx=Object.keys(items).filter(function(k){return items[k].prev===editing})[0];if(nx){openModal(nx);return}
+  var L=script(it).split('\n').filter(Boolean),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),en=CH[it.ch].lang==='en',o={ch:it.ch,plat:plOf(it)[0],plats:plOf(it).slice(),title:nextTitle(it.title),note:(en?'Sequel to: ':'ต่อจาก: ')+it.title+'\n'+(en?'The last episode ended with: ':'ท้ายตอนก่อนทิ้งไว้ว่า: ')+L.slice(-2).join(' '),link:'',stage:'draft',ready:false,at:'',prev:editing,created:Date.now()};
+  if(it.style)o.style=it.style;save(id,o);openModal(id);toast('สร้างตอนต่อแล้ว ตั้งชื่อเรื่อง แล้วกดเขียนสคริปต์ด้วย AI')};
 function toggleAi(){var cc=CH[$('fCh').value],tp=!!(cc&&cc.story),hl=$('fCh').value==='hl';$('aiRow').hidden=!(sample&&(tp||hl||$('fCh').value==='mc'));$('aiBtn').textContent=hl?'เขียนบทพูดและแคปชั่นด้วย AI':'เขียนสคริปต์เต็มด้วย AI';$('scRow').hidden=!tp;$('scBtn').hidden=!sample}
 var DEFSTYLE='2D cartoon, soft dark moody palette, thick outlines, spooky but not gory, consistent character design';
 var scenes=[];
@@ -903,6 +931,7 @@ $('aiBtn').onclick=function(){
   :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
     'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยปริศนาที่ยังไม่เฉลย ให้อยากดูตอนต่อไป ฉากเป็นเมืองไทย ใช้รายละเอียดและความเชื่อแบบไทยที่ถูกต้อง'+TALK+'\nตอบเฉพาะสคริปต์');
+  prompt+=contPrompt(editing&&items[editing]?Object.assign({},items[editing],{ch:chk}):{ch:chk});
   sample(prompt,{modelTier:'default',cache:false,onText:function(r){$('fNote').value=r.text}}).then(function(){
     $('aiMsg').textContent='เสร็จแล้ว ตรวจและแก้ก่อนกดบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
