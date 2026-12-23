@@ -215,11 +215,11 @@ def s_cut(w,sc,dur):
 
 def s_lure(w,sc,dur):
     """กบยางใกล้ๆ บนโต๊ะไม้"""
-    W,H=D(w);act=sc.get('act');k=(3.5 if w else 3.0);cx,cy=(W*.54,500) if w else (W*.55,860);r=random.Random(3)
+    W,H=D(w);act=sc.get('act');act='blade' if act=='trim' else act;k=(3.5 if w else 3.0);cx,cy=(W*.54,500) if w else (W*.55,860);r=random.Random(3)
     o=f'<rect width="{W}" height="{H}" fill="#8fd6cf"/><rect width="{W}" height="{H}" fill="url(#dsky)" opacity=".7"/>{bank(W,cy-150*(1 if w else 1.5))}<rect y="{cy+60*k*.5:.0f}" width="{W}" height="{H}" fill="url(#wood)"/><rect y="{cy+60*k*.5:.0f}" width="{W}" height="14" fill="#e6b278"/>'
     o+=''.join(f'<path d="M0 {y} Q{W*.4:.0f} {y+r.randint(-14,14)} {W} {y+r.randint(-10,10)}" stroke="#7a4a22" stroke-width="5" opacity=".5" fill="none"/>' for y in range(int(cy+60*k*.5+60),H,78))+f'<ellipse cx="{cx:.0f}" cy="{cy+58*k:.0f}" rx="{140*k:.0f}" ry="{12*k:.0f}" fill="#3a220e" opacity=".45"/>'
     G2=__import__('fish2');p_=PL(sc);bg=S_(o,W,H) if p_=='lake' else G2.S_(p_,o.replace('#8fd6cf',G2.WAT[p_][0]).replace('url(#dsky)','url(#psky)').replace(bank(W,cy-150*(1 if w else 1.5)),G2.shore(p_,W,int(cy-150*(1 if w else 1.5)))),W,H);g=lambda q:S_(f'<g transform="translate({cx:.0f},{cy}) scale({k})">{q}</g>',W,H);N=7
-    if act=='squish': bodies=[g(frogbody(i/(N-1))) for i in range(N)];hk=g(hook(.12));lg=g(G2.blade());
+    if act=='squish': bodies=[g(frogbody(i/(N-1))) for i in range(N)];hk=g(hook(.12));lg=g(G2.blade(.72 if sc.get('small') else 1.));
     elif act=='bend': hks=[g(hook(i/(N-1)*.75,True)) for i in range(N)];bd=g(frogbody());lg=g(G2.blade(.72))
     elif act=='blade': bd=g(frogbody());hk=g(hook());lA=g(G2.blade(1.25));lB=g(G2.blade(.72))
     else: bd=g(frogbody());hk=g(hook());la=g(legs(1.));lb=g(legs(.62));cut=cx-84*k-56*k

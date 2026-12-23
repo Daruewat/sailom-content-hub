@@ -57,6 +57,7 @@ body.locked .app,body.locked .fab{display:none}
 .pls{display:flex;flex-wrap:wrap;gap:6px}.pl{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;line-height:1.5}button.pl{cursor:pointer;min-height:36px}button.pl:hover{border-color:var(--muted)}.pl.done{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.pl.done::before{content:"\2713\00a0"}
 .plset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}.plset legend{font-size:14px;color:var(--muted);padding:0;margin-bottom:6px}
 .plr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}.plr.off{opacity:.62}.plr input{width:22px;height:22px;accent-color:var(--ac)}.plr b{font-weight:500;font-size:15px}.plr small{grid-column:2;font-size:13px;color:var(--muted)}.plr .btn{grid-row:1/3;grid-column:3}.plr .btn.ok{border-color:var(--ok);color:var(--ok)}
+.fixb{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.fixb p{margin:0}#fixPane{display:flex;flex-direction:column;gap:8px;width:100%;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--soft)}#fixPane[hidden]{display:none}#fixPane .fld{font-size:14px;color:var(--muted)}#fixPane select,#fixPane textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}#fixList{margin:0 0 10px;padding-left:20px;font-size:14px}#fixList li{margin:6px 0}
 .lock{border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}.lock p{margin:0}.modal.lk .lkd{order:2}.modal.lk .mfoot{order:3}.lock b{font-weight:600;font-size:15px}.lock .btn{align-self:flex-start}
 .fld input[readonly],.fld textarea[readonly],.fld select:disabled{opacity:.6;cursor:default}
 /* เวทีโชว์คลิป */
@@ -261,6 +262,17 @@ body.locked .app,body.locked .fab{display:none}
   <form class="modal" id="form">
     <h2 id="mTitle">เพิ่มงาน</h2>
     <img id="mCover" alt="ภาพปก" hidden>
+    <div class="fixb" id="fixRow" hidden>
+      <button class="btn" type="button" id="fixOpen">แจ้งแก้คลิปนี้</button>
+      <p class="hint" id="fixNow" hidden></p>
+      <div id="fixPane" hidden>
+        <label class="fld" for="fixAt">แก้ตรงไหน</label><select id="fixAt"></select>
+        <label class="fld" for="fixTx">เห็นอะไรแปลก เพราะอะไร</label><textarea id="fixTx" rows="3" maxlength="600" placeholder="เช่น กบยางเปลี่ยนจากพู่เป็นใบพัด ดูไม่เหมือนตัวเดียวกัน"></textarea>
+        <div class="acts"><button class="btn pri" type="button" id="fixGo">ให้ AI หาวิธีแก้</button><button class="btn ghost" type="button" id="fixAsk">ส่งให้ Claude แก้</button></div>
+        <p class="hint" id="fixMsg" role="status"></p>
+        <div id="fixPlan" hidden><ul id="fixList"></ul><div class="acts"><button class="btn pri" type="button" id="fixYes">แก้ตามนี้</button><button class="btn" type="button" id="fixNo">ไม่ใช่แบบนี้</button></div></div>
+      </div>
+    </div>
     <div class="lock" id="lockBox" hidden><b id="lockT"></b><p id="lockP"></p><button class="btn sm" type="button" id="unlockBtn">ปลดล็อกเพื่อทำคลิปใหม่</button></div>
     <div class="acts" id="nextRow" hidden><button class="btn pri" type="button" id="nextBtn">ทำตอนต่อ</button><button class="btn" type="button" id="joinBtn" hidden></button><label class="hint" style="padding:4px 10px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="lastEp" style="width:auto;margin:0"> ตอนนี้จบเรื่องแล้ว (อนุมัติครบทุกตอนแล้วรวมเป็นคลิปยาวให้เอง)</label><span class="hint" id="nextMsg" style="padding:4px 10px">AI จะอ่านบทตอนนี้ก่อน แล้วเขียนให้ต่อกัน ตัวละคร เสียง และฉากเหมือนเดิม</span></div>
     <p class="hint" id="prevMsg" hidden></p>
@@ -470,6 +482,7 @@ function card(id,it){
   if(it.stage==='sched'&&plOf(it).length>1)c.appendChild(pills(id,it));
   var st=(it.clip||{}).state;
   if(NEXT[it.stage]&&!(it.stage==='draft'&&(st==='queued'||st==='working'))){var n=el('button','btn sm'+(it.stage==='review'?' pri':''),it.stage==='draft'?'ส่งตรวจ':it.stage==='sched'&&plLeft(it).length>1?'ลงครบทุกที่แล้ว':NEXT[it.stage][1]);n.type='button';n.onclick=function(e){e.stopPropagation();stageAuto=false;move(id,NEXT[it.stage][0])};c.appendChild(n)}
+  if(it.stage==='review'&&fixable(it)){var fx=el('button','btn sm ghost',it.fix&&it.fix.state==='claude'?'รอ Claude แก้':'แจ้งแก้');fx.type='button';fx.onclick=function(e){e.stopPropagation();openModal(id);openFix()};c.appendChild(fx)}
   return c;
 }
 function renderTable(){
@@ -697,7 +710,7 @@ function renderPlan(){
 }
 
 /* ===== สร้างคลิปอัตโนมัติ: Gemini ออกแบบฉาก -> commit ไฟล์โปรเจกต์ -> GitHub Actions เรนเดอร์ -> ลิงก์ดาวน์โหลด ===== */
-function keep(old,o){['yt','fb','prev','last','full','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
+function keep(old,o){['fix','yt','fb','prev','last','full','proj','clip','thumb','thumbV','posted','postedAt','notified'].forEach(function(k){if(old[k]===undefined)return;if(k==='notified'&&old.at!==o.at)return;if(k==='postedAt'&&o.stage!=='posted')return;o[k]=old[k]});return o}
 var KINDS={hero:1,lady:1,rider:1,shop:1,ghost:1},FACES={sleepy:1,smile:1,shock:1,ghost:1,ghostsoft:1},BGS={forest_road:1,road:1,shop:1,dark:1};
 function pick(o,df){return (o&&KINDS[o.kind])?{kind:o.kind,face:FACES[o.face]?o.face:df}:null}
 var SHOTS={call:1,drive:1,pass:1,pov:1,cabin:1,mirror:1,shrine:1,talk:1,close:1},SFX={knock:1,creak:1,steps:1,phone:1,whoosh:1,stinger:1,heartbeat:1,drone:1,dog:1,tokay:1,enginedie:1,starter:1,brake:1,accel:1};
@@ -706,6 +719,7 @@ var FACT={miss:1,graze:1,pop:1,follow:1,weight:1,swim:1,hook:1,fry:1,guard:1,orp
 /* ฉากประกอบได้: ปลา x เหยื่อ x สถานที่ x เหตุการณ์ (studio/fish2.py) */
 var FF={chado:'ปลาชะโด',chon:'ปลาช่อน',kasup:'ปลากระสูบ',krai:'ปลากราย',kod:'ปลากดคัง',duk:'ปลาดุก',nil:'ปลานิล'},FBT={frog:'กบยาง ใบพัดท้าย',jump:'กบกระโดด',takhong:'ตะโขง',shad:'ปลายาง หางกระดก',softworm:'หนอนยาง',plug:'ปลั๊กใหญ่ ลิ้นยาวดำลึก',minnow:'มินนาว',kradi:'กระดี่ แผ่นโลหะหัวตะกั่ว',spoon:'สปูน',popper:'ป๊อปเปอร์',spinner:'สปินเนอร์เบท',baitfish:'ลูกปลาเป็น',shrimp:'กุ้งฝอย',earthworm:'ไส้เดือน',bread:'ขนมปัง'},FP={res:'อ่างเก็บน้ำ มีตอไม้',dam:'เขื่อน น้ำลึกใส',canal:'คลองธรรมชาติ ร่มไม้',river:'แม่น้ำ กอไผ่ หาดทราย',lake:'บึงธรรมชาติ',rain:'คลองหน้าฝน น้ำขุ่น',dawn:'เช้ามืด พระอาทิตย์ขึ้น',pond:'บ่อตกปลา'},FRARE={nil:1,bread:1,earthworm:1,pond:1},FU={roam:1,look:1,nibble:1,bite:1,chase:1,hide:1,gulp:1},FK={cast:1,wait:1,fight:1},own=function(o,k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k)};
 function fishSpec(sp,sc){sp=sp||{};var o={shot:'f_host',narration:sc.narration},d=sc.narration.length*.075+.4;
+  if(sp.act==='trim')sp=Object.assign({},sp,{act:'blade'});   /* กบมีใบพัด ไม่มีพู่ให้ตัด */
   if(sp.shot==='f_cut'&&own(FACT,sp.act)){o.shot='f_cut';o.act=sp.act}else if(sp.shot==='f_lure'&&own(FLURE,sp.act)){o.shot='f_lure';o.act=sp.act}
   else if(sp.shot==='f_under'&&own(FU,sp.act)&&own(FF,sp.fish)){o.shot='f_under';o.act=sp.act;o.fish=sp.fish;if(own(FBT,sp.bait))o.bait=sp.bait;if(o.act==='gulp'){if(/^(nil|kasup|kod)$/.test(sp.fish))o.act='roam';else o.sfx=[{name:'splash',at:+(d*.42).toFixed(1)}]}}
   else if(sp.shot==='f_bait'&&(sp.bait==='box'||own(FBT,sp.bait))){o.shot='f_bait';o.bait=sp.bait}
@@ -713,7 +727,7 @@ function fishSpec(sp,sc){sp=sp||{};var o={shot:'f_host',narration:sc.narration},
   else{if(sp.shot==='f_catch'){o.shot='f_catch';if(own(FF,sp.fish))o.fish=sp.fish}else o.face=/^(smile|tired|shock|sad)$/.test(sp.face)?sp.face:'smile';o.say={who:'host',text:sc.narration}}
   if(own(FP,sp.place)&&sp.place!=='lake')o.place=sp.place;
   if(typeof sp.card==='string'&&sp.card.trim()&&o.shot!=='f_catch')o.card=sp.card.trim().slice(0,28);
-  if(/^(miss|hook)$/.test(o.act)){o.lead=.9;o.sfx=[{name:'splash',at:.5}]}else if(o.act==='trim')o.sfx=[{name:'snip',at:2}];return o}
+  if(/^(miss|hook)$/.test(o.act)){o.lead=.9;o.sfx=[{name:'splash',at:.5}]}return o}
 /* ฉากที่บทต้องการแต่ยังไม่มีภาพ: จดไว้ในงานและในรายการรอวาด */
 var WANT='want-scenes';
 function needOf(sp){var o=[];(Array.isArray(sp)?sp:[]).forEach(function(x){var t=x&&typeof x.need==='string'?str(x.need,60):'';if(t&&!/^(ไม่มี|none|-)$/i.test(t)&&o.indexOf(t)<0)o.push(t)});return o.slice(0,5)}
@@ -739,10 +753,13 @@ function buildProject(it,specs,S,voice){S=S||scenes;var lang=CH[it.ch].lang==='e
   var P={title:it.title||'',lang:lang,voice:voice||vcode(lang),rate:'+0%',zoom:total<=2500,scenes:sc};
   var ci=(specs||[]).findIndex(function(x){return x&&Array.isArray(x.cover)&&x.cover.some(function(t){return typeof t==='string'&&t.trim()})});
   if(ci>-1&&ci<sc.length){P.thumb=ci;P.cover={text:specs[ci].cover.filter(function(t){return typeof t==='string'&&t.trim()}).slice(0,3).map(function(t){return t.trim().slice(0,24)})}}
-  if(it.ch==='fish'){var pc={};(specs||[]).forEach(function(x){if(x&&own(FP,x.place))pc[x.place]=(pc[x.place]||0)+1});var pm=Object.keys(pc).sort(function(a,b){return pc[b]-pc[a]})[0];if(pm)sc.forEach(function(x){if(pm==='lake')delete x.place;else x.place=pm});P.look='day';P.cover=P.cover||{};P.cover.art=sc.some(function(x){return /^(miss|graze|pop|follow|weight|hook)$/.test(x.act)})?'fish':'scene'}
+  if(it.ch==='fish'){var pc={};(specs||[]).forEach(function(x){if(x&&own(FP,x.place))pc[x.place]=(pc[x.place]||0)+1});var pm=Object.keys(pc).sort(function(a,b){return pc[b]-pc[a]})[0];if(pm)sc.forEach(function(x){if(pm==='lake')delete x.place;else x.place=pm});smallBlade(sc);P.look='day';P.cover=P.cover||{};P.cover.art=sc.some(function(x){return /^(miss|graze|pop|follow|weight|hook)$/.test(x.act)})?'fish':'scene'}
   return P}
+/* เปลี่ยนใบพัดเล็กไปแล้ว ฉากกบใกล้ๆ หลังจากนั้นต้องเป็นใบเล็กด้วย */
+function smallBlade(S){var b=false;S.forEach(function(x){if(x.shot!=='f_lure')return;if(x.act==='blade')b=true;else if(b)x.small=true;else delete x.small})}
 function kv(o){return Object.keys(o).map(function(k){return k+'='+o[k]}).join(', ')}
 function specPrompt(ch,S){S=S||scenes;ch=ch||$('fCh').value;var list=S.map(function(x,i){return (i+1)+'. '+x.narration.slice(0,160)}).join('\n');
+  list+=fixNotes(ch);
   if(ch==='fish')return 'เลือกภาพของแต่ละฉากในการ์ตูนสอนตกปลา จากบทพูดนี้ (ตามลำดับ)\n'+list+'\n\nใช้ได้เฉพาะภาพเหล่านี้ เลือกให้ตรงกับบท ถ้าไม่มีภาพไหนตรง ให้ใช้ f_host:\n'+
   'f_host=เจ๋งพูดกับคนดูริมน้ำ ใส่ "face":"smile|tired|shock|sad"\nf_catch=เจ๋งอุ้มปลาที่ตกได้ ใส่ "fish"\n'+
   'f_under=ใต้น้ำ ใส่ "fish" "act" และ "bait": roam=ปลาว่ายหากินเป็นฝูง, hide=ปลาหลบข้างขอนไม้กอหญ้า, gulp=ปลาขึ้นมาฮุบอากาศ (เฉพาะ chon chado krai duk), look=ปลาเข้ามาดูเหยื่อแล้วถอย, nibble=ปลาตอดเหยื่อเบาๆ ทุ่นกระตุก, bite=ปลากินเหยื่อจนทุ่นจมแล้วตวัดติด, chase=ปลาไล่งับเหยื่อปลอมที่กำลังลาก\n'+
@@ -838,7 +855,7 @@ function renderPl(){var b=$('plList');b.textContent='';var it=editing&&items[edi
     if(on&&it&&(it.stage==='sched'||it.stage==='posted')&&plOf(it).indexOf(p)>-1){var y=el('button','btn sm'+(ok?' ok':''),ok?'\u2713 ลงแล้ว':'ลงที่นี่แล้ว');y.type='button';y.onclick=function(){togglePosted(editing,p);$('fStage').value=items[editing].stage;renderPl()};r.appendChild(y)}
     b.appendChild(r)})}
 function applyLock(){var it=editing&&items[editing],w=!unlocked&&lockWhy(it),L=!!w,q=L&&it.clip.state==='queued',st=CH[$('fCh').value].story;$('lockBox').hidden=!L;if(L){$('lockT').textContent=w[0];$('lockP').textContent=w[1]}$('unlockBtn').hidden=!L||it.clip.state!=='done'||!!(it.proj&&it.proj.foot);
-  nextUi();$('form').classList.toggle('lk',L);$('fTitle').readOnly=L;$('fNote').readOnly=L;$('fCh').disabled=L;$('noteLbl').textContent=L?'บท (ดูอย่างเดียว)':'บท / โน้ต';
+  fixUi();nextUi();$('form').classList.toggle('lk',L);$('fTitle').readOnly=L;$('fNote').readOnly=L;$('fCh').disabled=L;$('noteLbl').textContent=L?'บท (ดูอย่างเดียว)':'บท / โน้ต';
   ['scActs','sceneList','voiceWrap','mkClip','impBtn'].forEach(function(k){$(k).hidden=L});$('fStyle').parentNode.hidden=L;if(L){$('sceneTools').hidden=true;$('aiRow').hidden=true}else{if(scenes.length)$('sceneTools').hidden=false}$('clipCancel').hidden=!q&&!(it&&it.clip&&it.clip.state==='queued')}
 $('unlockBtn').onclick=function(){if(!confirm('ทำใหม่ทั้งคลิปใช้เวลาคอมราว 1-1.5 ชั่วโมง และไฟล์เดิมจะถูกแทนที่เมื่อทำเสร็จ\nถ้าอยากแก้แค่ภาพหรือปก บอก Claude จะเร็วกว่ามาก\n\nปลดล็อกเลยไหม'))return;unlocked=true;toggleAi();renderScenes();renderClip();applyLock()};
 function togglePlat(){var yi=editing&&items[editing],yy=yi&&((yi.yt||{}).id||(yi.fb||{}).id);$('ytHint').hidden=!yy;if(yy)$('ytHint').textContent=sent(yi).map(function(q){return q[0]}).join(' / ')+' ถ้าจะเลื่อนเวลา แก้แคปชั่น หรือยกเลิก ให้แก้ใน YouTube Studio หรือในเพจ เพราะแก้ในเว็บนี้แล้วที่นั่นจะไม่เปลี่ยนตาม';var aff=$('fCh').value==='hl';$('linkWrap').hidden=!aff;$('cpLink').hidden=!aff;$('shopeeHint').hidden=selPl.indexOf('Shopee Video')<0;toggleAi()}
@@ -852,7 +869,7 @@ function openModal(id){
   fs.value=it?it.stage:'draft';$('fAt').value=it?(it.at||''):'';$('fReady').checked=it?isReady(it):false;$('calBtn').hidden=false;
   scenes=(it&&it.scenes)?it.scenes.slice():[];$('fStyle').value=(it&&it.style)||CH[fc.value].style||DEFSTYLE;$('scMsg').textContent='แยกจากสคริปต์ในช่องโน้ตด้านบน';renderScenes();renderClip();
   var cv=$('mCover'),has=!!it&&okImg(it.thumb);cv.hidden=!has;if(has)cv.src=it.thumb;else cv.removeAttribute('src');
-  $('delBtn').hidden=!id;fillPlats();applyLock();$('ov').classList.add('on');$('ov').scrollTop=0;if(!id)$('fTitle').focus();else{$('form').tabIndex=-1;$('form').focus({preventScroll:true})}
+  $('delBtn').hidden=!id;fixShut();fillPlats();applyLock();$('ov').classList.add('on');$('ov').scrollTop=0;if(!id)$('fTitle').focus();else{$('form').tabIndex=-1;$('form').focus({preventScroll:true})}
 }
 function closeModal(){$('ov').classList.remove('on');editing=null}
 function copy(text,btn){var old=btn.textContent;
@@ -1050,7 +1067,7 @@ function told(k){var L=epsOf(k),u={};if(!L.length)return '';var o=L.slice(-25).m
 function epPrompt(k,topic,E,arc){
   return 'คุณเขียนบทคลิปการ์ตูนแนวตั้งของช่อง "'+CH[k].name+'"\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+
   (E.length?'\nบทตอนก่อนๆ เรียงจากเก่าไปใหม่:\n'+E.slice(-3).map(function(i){return '=== '+items[i].title+' ===\n'+script(items[i]).slice(0,3000)}).join('\n')+'\n=== จบบทเดิม ===\nห้ามเล่าหรือสอนซ้ำของเดิม\n':'')+
-  told(k)+(arc==='end'?'เขียนตอนจบที่ต่อจากตอนล่าสุด (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค\n':arc==='new'&&E.length?(topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\n':'')+'เรื่องเดิมจบไปแล้ว ให้ขึ้นเรื่องใหม่ที่ไม่ซ้ำเดิม (cont=false)\n':topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
+  told(k)+fixNotes(k)+(arc==='end'?'เขียนตอนจบที่ต่อจากตอนล่าสุด (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค\n':arc==='new'&&E.length?(topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\n':'')+'เรื่องเดิมจบไปแล้ว ให้ขึ้นเรื่องใหม่ที่ไม่ซ้ำเดิม (cont=false)\n':topic?'เจ้าของช่องอยากได้เรื่องนี้: '+topic+'\nถ้าต่อจากตอนล่าสุดได้ให้ต่อ (cont=true) ถ้าเป็นคนละเรื่องให้ขึ้นเรื่องใหม่ (cont=false)\n':E.length?'ถ้าตอนล่าสุดทิ้งคำถามหรือปริศนาไว้ ให้เขียนตอนต่อที่ตอบสิ่งนั้นตรงๆ (cont=true) เปิดด้วยประโยคทวนสั้นๆ 1 ประโยค ถ้าไม่ได้ทิ้งอะไรไว้ ให้ขึ้นเรื่องใหม่ (cont=false)\n':'ขึ้นเรื่องใหม่ (cont=false)\n')+
   '\nความยาว '+(k==='fish'?'11-15':'17-20')+' ประโยค รวม '+(k==='fish'?'800-1000':'950-1150')+' ตัวอักษร ประโยคละ 30-90 ตัวอักษร หนึ่งประโยคต่อหนึ่งภาพ ประโยคแรกต้องทำให้หยุดดู\n'+
   'ภาษา: พูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ไม่ใช้ภาษาเขียนหรือสำนวนแปล อ่านออกเสียงแล้วไม่สะดุด ใช้ ก็เลย พอดี อยู่ดีๆ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค แทนตัวว่า ผม ตลอด คำพูดของตัวละครไม่ต้องใส่เครื่องหมายคำพูด\n'+
   'ตอบเป็น JSON object เท่านั้น: {"cont":true,"title":"ชื่อตอน ไม่เกิน 45 ตัวอักษร","lines":["ประโยคที่ 1"],"cap":"แคปชั่น 1-2 บรรทัด ไม่สปอยล์ พร้อมแฮชแท็ก 4 อัน"}'}
@@ -1058,6 +1075,44 @@ function edPrompt(k,L,E,arc){
   return 'คุณเป็นบรรณาธิการบทของช่อง "'+CH[k].name+'" ตรวจและแก้บทนี้\n'+CAST[k]+'\n'+rule(k,arc)+'\n'+(E.length?'\nบทตอนล่าสุดที่ลงแล้ว:\n'+script(items[E[E.length-1]]).slice(0,3000)+'\n':'')+
   '\nบทที่ต้องตรวจ:\n'+L.map(function(x,i){return (i+1)+'. '+x}).join('\n')+
   '\n\nแก้เฉพาะจุดที่มีปัญหา: ประโยคที่คนไทยไม่พูดกัน เหตุผลไม่ต่อกัน ขัดกับตอนก่อน พูดถึงสิ่งที่ไม่มีภาพ'+(k==='fish'?' และข้อมูลตกปลาที่ผิดหรือไม่แน่ใจ':'')+' จำนวนประโยคเท่าเดิมหรือน้อยกว่าได้ไม่เกิน 2\nตอบเป็น JSON object เท่านั้น: {"lines":["..."],"check":["'+(k==='fish'?'ข้อเท็จจริงในบทที่เจ้าของช่องควรเช็กเองก่อนลง สั้นๆ ไม่เกิน 4 ข้อ':'จุดที่ยังไม่มั่นใจ ไม่มีให้เว้นว่าง')+'"]}'}
+/* แจ้งแก้: บอกจุดกับเหตุผล AI เสนอวิธีแก้ให้ดูก่อน แล้วคอมทำเฉพาะที่เปลี่ยน ถ้า AI แก้เองไม่ได้จดไว้ให้ Claude */
+var FLOG='fix-log',fixPlan=null,fixRun=0;
+function fixNotes(k){var l=((items[FLOG]||{}).list||[]).filter(function(x){return x.ch===k}).slice(-10);return l.length?'\nเจ้าของช่องเคยแจ้งให้แก้เรื่องพวกนี้ อย่าทำพลาดซ้ำ:\n'+l.map(function(x){return '- '+x.t}).join('\n')+'\n':''}
+function fixLog(k,t){var l=((items[FLOG]||{}).list||[]).filter(function(x){return x.t!==t});l.push({ch:k,t:t});save(FLOG,{kind:'cfg',list:l.slice(-60),t:Date.now()})}
+function fixable(it){var P=it&&it.proj;return !!(P&&P.scenes&&P.scenes.length&&!P.foot&&!P.join&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&it.stage!=='posted')}
+function isUp(it){return !!((it.yt||{}).id||(it.fb||{}).id)}
+function fixShut(){fixPlan=null;fixRun++;$('fixPane').hidden=true;$('fixPlan').hidden=true;$('fixMsg').textContent='';$('fixTx').value='';$('fixGo').disabled=false}
+function fixUi(){var it=editing&&items[editing],on=fixable(it),f=on&&it.fix;$('fixRow').hidden=!on;if(!on)return;
+  var w=f&&f.state==='claude';$('fixNow').hidden=!w;if(w)$('fixNow').textContent='แจ้งแก้ไว้แล้ว: '+f.text+' บอก Claude ในแชทว่า "ดูที่แจ้งแก้" ได้เลย';$('fixGo').hidden=!sample||isUp(it)}
+function openFix(){var it=items[editing];if(!fixable(it))return;var s=$('fixAt');s.textContent='';var add=function(v,t){var o=el('option',null,t);o.value=v;s.appendChild(o)};add('','ทั้งคลิป หรือไม่แน่ใจ');it.proj.scenes.forEach(function(x,i){add(String(i+1),'ฉาก '+(i+1)+': '+x.narration.slice(0,48))});add('cover','ภาพปก');
+  $('fixPane').hidden=false;$('fixMsg').textContent=isUp(it)?'คลิปนี้ส่งขึ้น YouTube หรือ Facebook แล้ว ต้องให้ Claude เปลี่ยนไฟล์ที่นั่นด้วย จะได้ไม่ลงซ้ำ':'';$('fixTx').focus()}
+$('fixOpen').onclick=function(){if($('fixPane').hidden)openFix();else fixShut()};
+function fixText(){var t=$('fixTx').value.trim();if(!t)$('fixMsg').textContent='พิมพ์บอกก่อนว่าเห็นอะไรแปลก';return t}
+function fixPrompt(it,at,t){var S=it.proj.scenes,v=specPrompt(it.ch,S),i=v.indexOf('\nภาพปก');v=i>0?v.slice(0,i):v;
+  return 'เจ้าของช่องแจ้งแก้คลิปที่ทำเสร็จแล้ว หาวิธีแก้โดยเปลี่ยนให้น้อยฉากที่สุด\nจุดที่แจ้ง: '+(at==='cover'?'ภาพปก':at?'ฉาก '+at:'ทั้งคลิป')+'\nสิ่งที่แจ้ง: '+t+'\n\nฉากตอนนี้:\n'+S.map(function(x,n){var o=Object.assign({},x);['narration','say','sfx','lead','hold','title','take'].forEach(function(k){delete o[k]});return (n+1)+'. "'+x.narration+'" ภาพ: '+JSON.stringify(o)}).join('\n')+
+  '\nข้อความบนปก: '+JSON.stringify((it.proj.cover||{}).text||[])+'\n\nภาพที่เลือกใช้ได้:\n'+v+
+  '\n\nกติกา: แก้ได้ 4 อย่าง คือ เปลี่ยนประโยคพูด เปลี่ยนภาพของฉากเป็นภาพในรายการ พากย์ประโยคเดิมใหม่ (revoice) และเปลี่ยนข้อความบนปก ถ้าปัญหาอยู่ที่ลายเส้น รูปร่าง สี หรือการขยับของภาพที่วาดไว้แล้ว หรือไม่มีภาพที่ถูกต้องในรายการ ให้ตอบ ok=false ห้ามฝืนแก้ ถ้าเปลี่ยนประโยคหนึ่งแล้วประโยคอื่นขัดกัน ให้แก้ประโยคนั้นด้วย ประโยคใหม่ต้องเป็นภาษาพูด ยาวใกล้ของเดิม'+
+  '\nตอบเป็น JSON object เท่านั้น: {"ok":true,"changes":[{"n":เลขฉาก,"line":"ประโยคใหม่ ใส่เฉพาะเมื่อเปลี่ยน","spec":{"shot":"..."},"show":"ภาพใหม่คืออะไร สั้นๆ","revoice":false}],"cover":["บรรทัด 1","บรรทัด 2"]} ใส่ cover เฉพาะเมื่อเปลี่ยน หรือ {"ok":false,"why":"แก้เองไม่ได้เพราะอะไร สั้นๆ"}'}
+function applyFix(it,R){var P=JSON.parse(JSON.stringify(it.proj)),S=P.scenes,out=[],same=function(a,b){return JSON.stringify(a)===JSON.stringify(b)};
+  (R&&R.ok!==false&&Array.isArray(R.changes)?R.changes:[]).slice(0,S.length).forEach(function(c){var i=(c&&+c.n)-1;if(!(i>=0&&i<S.length)||i%1)return;var o=S[i],n=Object.assign({},o),l=str(c.line,200).replace(/["“”]/g,''),msg=[];
+    if(l.length>7&&l!==o.narration){n.narration=l;if(n.say){if(n.say.who==='host')n.say={who:'host',text:l};else if(l.indexOf(n.say.text)<0)delete n.say}msg.push('พูดใหม่: '+l)}
+    else if(c.revoice===true){n.take=(o.take||0)+1;msg.push('พากย์ประโยคเดิมใหม่')}
+    if(c.spec&&typeof c.spec==='object'&&c.spec.shot){var q=(it.ch==='fish'?fishSpec:sceneSpec)(c.spec,{narration:n.narration});if(o.title)q.title=o.title;if(o.place&&!q.place)q.place=o.place;if(n.take)q.take=n.take;if(o.card&&c.spec.card===undefined&&!q.card&&/^f_/.test(q.shot)&&q.shot!=='f_catch')q.card=o.card;
+      var a=Object.assign({},q),b=Object.assign({},n);['hold','small','sfx','lead'].forEach(function(k){delete a[k];delete b[k]});if(!same(Object.keys(a).sort().map(function(k){return [k,a[k]]}),Object.keys(b).sort().map(function(k){return [k,b[k]]}))){n=q;msg.push('เปลี่ยนภาพ: '+(str(c.show,90)||q.shot))}}
+    if(msg.length){S[i]=n;out.push('ฉาก '+(i+1)+' '+msg.join(' และ '))}});
+  if(it.ch==='fish')smallBlade(S);
+  var cv=(R&&R.ok!==false&&Array.isArray(R.cover)?R.cover:[]).map(function(x){return str(x,24)}).filter(Boolean).slice(0,3);if(cv.length&&!same(cv,(P.cover||{}).text||[])){P.cover=Object.assign({},P.cover,{text:cv});out.push('ปกใหม่: '+cv.join(' / '))}
+  return out.length?{proj:P,list:out}:null}
+function fixSave(id,at,t,why){save(id,Object.assign({},items[id],{fix:{text:t,at:at,why:why||'',state:'claude',t:Date.now()}}));if(editing===id){fixShut();fixUi()}toast('จดไว้แล้ว บอก Claude ในแชทว่า "ดูที่แจ้งแก้"')}
+$('fixAsk').onclick=function(){var t=fixText();if(t)fixSave(editing,$('fixAt').value,t)};
+$('fixNo').onclick=function(){$('fixPlan').hidden=true;fixPlan=null;$('fixMsg').textContent='พิมพ์อธิบายเพิ่มแล้วลองใหม่ หรือกดส่งให้ Claude แก้';$('fixTx').focus()};
+$('fixGo').onclick=function(){var t=fixText(),id=editing,it=items[id],at=$('fixAt').value;if(!t||!fixable(it))return;var run=++fixRun;$('fixPlan').hidden=true;$('fixGo').disabled=true;$('fixMsg').textContent='AI กำลังดูว่าต้องแก้ฉากไหน...';
+  sample.json(fixPrompt(it,at,t)).then(function(R){if(run!==fixRun)return;$('fixGo').disabled=false;var a=applyFix(it,R);
+    if(!a){$('fixMsg').textContent='AI ในเว็บแก้เองไม่ได้'+(R&&str(R.why,160)?' เพราะ'+str(R.why,160).replace(/^เพราะ(ว่า)?/,''):'')+' กด "ส่งให้ Claude แก้" ได้เลย';return}
+    fixPlan={id:id,t:t,at:at,a:a};$('fixMsg').textContent='จะแก้ '+a.list.length+' จุด ส่วนที่เหลือใช้ของเดิม';var u=$('fixList');u.textContent='';a.list.forEach(function(x){u.appendChild(el('li',null,x))});$('fixPlan').hidden=false},
+  function(e){if(run!==fixRun)return;$('fixGo').disabled=false;$('fixMsg').textContent=aiErr(e)})};
+$('fixYes').onclick=function(){var f=fixPlan,it=f&&items[f.id];if(!f)return;if(!fixable(it)||isUp(it)){fixShut();fixUi();toast('งานนี้เปลี่ยนสถานะไปแล้ว ลองใหม่');return}
+  var P=f.a.proj;save(f.id,Object.assign({},it,{proj:P,scenes:P.scenes.map(function(x){return {narration:x.narration,image:'',sec:0}}),stage:'draft',ready:false,fix:{text:f.t,at:f.at,state:'auto',t:Date.now()},clip:Object.assign({state:'queued',t:Date.now()},it.clip.folder?{folder:it.clip.folder}:{})}));fixLog(it.ch,f.t);closeModal();toast('ส่งให้คอมแก้แล้ว เสร็จแล้วจะกลับมารออนุมัติ')};
 /* ทุกแคปชั่นต้องบอกว่าสร้างด้วย AI วางไว้ก่อนแฮชแท็ก */
 function aiCap(c){if(/สร้างด้วย AI/i.test(c))return c;var m=/\n?\s*#[^\s#]/.exec(c),i=m?m.index:c.length;return (c.slice(0,i).trim()+'\n\nภาพและเสียงสร้างด้วย AI\n'+c.slice(i).trim()).trim()}
 function goodLines(r,lo){var L=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return str(x,200).replace(/^\d+[.)]\s+/,'').replace(/["“”]/g,'')}).filter(Boolean),n=L.join('').length;return L.length>=lo&&L.length<=24&&n>=350&&n<=1700?L:null}
