@@ -1,4 +1,4 @@
-"""ฉากช่อง ปลากินยัง: ผิวน้ำผ่าครึ่งเห็นใต้น้ำ กบยาง ปลาชะโด และน้าหมวกปีก (who='angler')
+"""ฉากช่อง ปลากินยัง: ผิวน้ำผ่าครึ่งเห็นใต้น้ำ กบยาง ปลาชะโด และเจ๋งชุดตกปลา (who='angler')
 f_cut  act: miss graze pop follow weight swim hook fry   f_lure act: squish trim bend   f_host   f_catch
 ข้อมูลที่ภาพต้องถูก: กบยางลอยน้ำ ขาอยู่ท้าย ตะขอคู่แนบสองข้างปลายชี้ขึ้น สายผูกที่จมูก  ชะโดโตเต็มวัยมีแถบดำยาวข้างตัว ลูกปลาตัวแดง"""
 import math,random
@@ -235,14 +235,17 @@ def lakebg(W,H,hy):
     r=random.Random(7);return S_(f'<rect width="{W}" height="{H}" fill="url(#dsky)"/>{clouds(W,hy)}{bank(W,hy)}<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#dwat)"/>'+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46)),W,H)
 def s_host(w,sc,dur):
     W,H=D(w);hy=560 if w else 900;bg=lakebg(W,H,hy);x,y,k=(W*.5,520,1.25) if w else (W*.5,840,1.42);m=M.Who('man',x,y,k,W,H+500,sc.get('face','tired'),who='angler',look=0,seed=4);rd=random.Random(2);rf=S_(reeds(300,560,420,rd,11),600,600)
+    tx,ty=(W*.70,690) if w else (90,1210)                                       # ป้ายชื่อ เฉพาะตอนเปิดตัว (ฉากที่ไม่มีการ์ดหรือชื่อเรื่อง)
+    tag=None if sc.get('card') or sc.get('title') else S_(f'<rect x="{tx:.0f}" y="{ty}" width="330" height="128" rx="24" fill="#ffe11a" stroke="{K}" stroke-width="8"/><text x="{tx+165:.0f}" y="{ty+93}" font-size="92" text-anchor="middle" font-family="Kanit" font-weight="900" fill="{K}">เจ๋ง</text>',W,H)
     def draw(F,t,talk):
         put(F,bg);put(F,rf,T(300,560,W*.06-300,hy+260-560,0,1.1,1.1,.03*math.sin(t*1.3)));put(F,rf,T(300,560,W*.95-300,hy+330-560,0,1.2,1.2,-.03*math.sin(t*1.1+1)));m.draw(F,t,talk)
+        if tag and .5<t: u=ease((t-.5)/.3)*(1-ease((t-4.2)/.4));put(F,tag,T(0,0,-160*(1-u)),u)
     return withcard(draw,sc,W,H,w)
 def s_catch(w,sc,dur):
     """อุ้มปลาขวางหน้าอก มือรองใต้ท้อง"""
     W,H=D(w);hy=470 if w else 800;bg=lakebg(W,H,hy);x,y,k=(W*.5,285,.80) if w else (W*.5,412,1.24);m=M.Who('man',x,y,k,W,H+500,'smile',who='angler',seed=6);ck=1.12 if w else 1.08;f=Chado(ck);fy=y+(655 if w else 655)*k;wl=int(y+905*k)
     wf=S_(f'<rect y="{wl}" width="{W}" height="{H}" fill="#0f5f68"/><rect y="{wl}" width="{W}" height="{H-wl}" fill="url(#dwat)" opacity=".55"/>'+''.join(f'<path d="M{a} {b} h{c}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".35"/>' for a,b,c in((120,wl+50,150),(W-420,wl+80,190),(W//2-60,wl+120,130))),W,H);rp=S_('<ellipse cx="400" cy="40" rx="370" ry="26" fill="none" stroke="#e9fffb" stroke-width="8"/>',800,80)
-    arm=lambda sd:S_(f'<g transform="translate({x:.0f},{y}) scale({k})"><path d="M{sd*232} 400 Q{sd*330} 560 {sd*(300)} 700" fill="none" stroke="{K}" stroke-width="104" stroke-linecap="round"/><path d="M{sd*232} 400 Q{sd*330} 560 {sd*300} 700" fill="none" stroke="#e8742c" stroke-width="88" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="{K}" stroke-width="70" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/>'+''.join(f'<path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*(4)} -{70}" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="{K}" stroke-width="32" stroke-linecap="round"/><path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*4} -70" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="#d99c6c" stroke-width="20" stroke-linecap="round"/>' for i in range(4))+'</g>',W,H+500)
+    arm=lambda sd:S_(f'<g transform="translate({x:.0f},{y}) scale({k})"><path d="M{sd*232} 400 Q{sd*330} 560 {sd*(300)} 700" fill="none" stroke="{K}" stroke-width="104" stroke-linecap="round"/><path d="M{sd*232} 400 Q{sd*330} 560 {sd*300} 700" fill="none" stroke="#2f5f9c" stroke-width="88" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="{K}" stroke-width="70" stroke-linecap="round"/><path d="M{sd*300} 716 Q{sd*270} 770 {sd*186} 742" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/>'+''.join(f'<path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*(4)} -{70}" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="{K}" stroke-width="32" stroke-linecap="round"/><path d="M{sd*(196-i*4)} {742-i*2} q{-sd*6} -44 {-sd*4} -70" transform="translate({sd*(i*30-6)},{i*8})" fill="none" stroke="#d99c6c" stroke-width="20" stroke-linecap="round"/>' for i in range(4))+'</g>',W,H+500)
     AL,AR=arm(-1),arm(1)
     ar=S_(f'<path d="M0 0" /><rect x="6" y="6" width="{int(560*ck)}" height="{int(74*ck)}" rx="30" fill="none" stroke="#ff3b2e" stroke-width="11"/>',int(580*ck),int(90*ck))
     def draw(F,t,talk):

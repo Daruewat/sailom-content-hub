@@ -34,7 +34,6 @@ def snake():  # ปลาชะโด หัวหันซ้าย อ้า�
 def splash(s=1): return '<g fill="#e9fffb" stroke="#5cc9c6" stroke-width="6">'+''.join(f'<path d="M{x} 0 q{-w} {-h*.6} {d} {-h} q{w*.4} {h*.5} {w} {h}Z"/>' for x,w,h,d in((-190,60,150,-50),(-110,56,220,-16),(-20,60,130,10),(60,58,200,30),(130,60,130,60)))+''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x,y,r in((-250,-170,13),(-160,-240,10),(200,-190,14),(120,-250,10)))+'<ellipse cx="0" cy="4" rx="260" ry="28"/></g>'
 def angler(mood='smile',full=False):
     m=P.man(0,0,1,1,mood,'hero','',full)
-    for a,b in(('#2f5f9c','#e8742c'),('#234a7c','#a84a14'),('#14111d','#2a1a14'),('#3a4a66','#5a4034')): m=m.replace(a,b)
     vest='<path d="M-214 420 Q-200 330 -110 296 L-60 960 L-250 960Z M214 420 Q200 330 110 296 L60 960 L250 960Z" fill="#3f5b3a" stroke="#10131c" stroke-width="7" stroke-linejoin="round"/><rect x="-196" y="470" width="96" height="86" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/><rect x="100" y="470" width="96" height="86" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/>' if not full else ''
     hat='<path d="M-150 -132 Q-146 -304 0 -306 Q146 -304 150 -132Z" fill="#cdb98a" stroke="#10131c" stroke-width="9"/><path d="M-152 -166 Q0 -134 152 -166 L150 -128 Q0 -98 -150 -128Z" fill="#6b5a35"/><path d="M-148 -142 Q0 -104 148 -142 Q226 -112 236 -76 Q0 -112 -236 -76 Q-226 -112 -148 -142Z" fill="#dccb9f" stroke="#10131c" stroke-width="9" stroke-linejoin="round"/>'
     return m+vest+hat
@@ -86,7 +85,7 @@ def norm():
     o+=f'<g transform="translate(168,330)"><path d="M66 -34 q60 0 54 44 q-6 40 -58 36" fill="none" {st}/><path d="M-70 -72 h140 l-10 150 q-60 18 -120 0Z" fill="#fff" {st}/><ellipse cy="-72" rx="70" ry="17" fill="#6b3a1e" {st}/><path d="M-82 6 q-20 40 14 62 h64 q22 -18 4 -36 q18 -18 -4 -34 q-40 -14 -78 8Z" fill="#ffd0a6" {st}/><path d="M-24 -110 q-22 -28 0 -54 M22 -112 q-20 -30 4 -60" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".85"/></g>'
     return o
 S=[]
-d='ช่อง ปลากินยัง';sub='การ์ตูนสอนตกปลา รู้ไว้ก่อนเหวี่ยงเบ็ด'
+d='ช่อง ปลากินยัง';sub='เจ๋งสอนตกปลา รู้ไว้ก่อนเหวี่ยงเบ็ด'
 a=out(lake(1000,1000,560)+g(800,800,.85,splash())+g(775,570,.86,snake(),62)+g(335,560,1.12,angler()),1000,1000,d,'โปรไฟล์.jpg')
 W,H=2560,1440;b=out(lake(W,H,800)+g(1850,890,.62,splash())+g(1850,735,.50,snake(),40)+g(1535,750,.66,angler())+T(545,745,176,'#ffe11a','ปลากินยัง','#0b3a4f')+T(553,840,47,'#ffffff',sub,'#0b3a4f',700),W,H,d,'ปก YouTube.jpg')
 W,H=1640,624;c=out(lake(W,H,350)+g(1270,470,.62,splash())+g(1275,335,.42,snake(),34)+g(1065,345,.50,angler())+T(290,320,122,'#ffe11a','ปลากินยัง','#0b3a4f')+T(296,388,33,'#ffffff',sub,'#0b3a4f',700),W,H,d,'ปก Facebook.jpg');S+=[(a,b,c)]

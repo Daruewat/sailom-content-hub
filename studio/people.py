@@ -1,6 +1,6 @@
 """ตัวละครชุดเดียวกับภาพปก ใช้ทั้งในคลิปและปก (0,0)=กลางหน้า หน้ากว้างราว 300 หน่วย
 ghost = แพร (ผีผมยาว ชุดขาว สไบครีม) mood: grin ตาแดงยิ้ม / soft เศร้า ร้องไห้ / kind ยิ้มแบบตอนมีชีวิต
-man   = who: hero คนเล่าเสื้อฟ้า / boy บอยเสื้อเขียว / jae เจ๊ร้านข้าวต้ม / angler น้าช่องปลากินยัง  mood: shock tired smile sad"""
+man   = who: hero คนเล่าเสื้อฟ้า / boy บอยเสื้อเขียว / jae เจ๊ร้านข้าวต้ม / angler เจ๋งชุดตกปลา (คนเดียวกับ hero ใส่หมวกกับกั๊ก)  mood: shock tired smile sad"""
 import random
 OL='#07060c'
 DEFS='''<defs>
@@ -68,7 +68,7 @@ def _still(P,x,y,s): return f'<g transform="translate({x:.0f},{y:.0f}) scale({s}
 def ghost(x,y,s,mood='grin',seed=4,full=False): return _still(ghost_parts(mood,seed,full),x,y,s)
 
 def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
-    P={};c={'boy':'#4f7a3a','jae':'#b5303a','angler':'#e8742c'}.get(who,'#2f5f9c');k=''
+    P={};c={'boy':'#4f7a3a','jae':'#b5303a'}.get(who,'#2f5f9c');k=''
     if full:
         k='<path d="M-206 600 L-190 1150 L-40 1150 L0 760 L40 1150 L190 1150 L206 600Z" fill="#1d2433"/><path d="M-60 640 L-40 1150 M60 640 L40 1150" stroke="#2c374d" stroke-width="8"/><path d="M-210 1140 h176 v44 q-90 22 -190 6Z M210 1140 h-176 v44 q90 22 190 6Z" fill="#0d1018"/>'
         P['legs']=k
@@ -108,6 +108,5 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
     for q in P:
         if who=='boy': P[q]=P[q].replace('#14111d','#3a2418').replace('#3a4a66','#7a5238').replace('#2f5f9c','#4f7a3a').replace('#234a7c','#36572a')
         if who=='jae': P[q]=P[q].replace('#2f5f9c','#b5303a').replace('#234a7c','#7f1d27')
-        if who=='angler': P[q]=P[q].replace('#2f5f9c','#e8742c').replace('#234a7c','#a84a14').replace('#14111d','#2a1a14').replace('#3a4a66','#5a4034')
     return P
 def man(x,y,s,look=0,mood='shock',who='hero',pose='',full=False): return _still(man_parts(mood,who,pose,full,look),x,y,s)
