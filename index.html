@@ -125,6 +125,7 @@ body.locked .app,body.locked .fab{display:none}
 .shopadd{display:grid;grid-template-columns:1fr 90px 1fr auto;gap:8px}
 .shopadd{margin-top:12px}.shopadd input,.shopadd textarea,.prod textarea,.prod select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
 .shopadd textarea,.prod textarea{min-height:76px;resize:vertical;font:inherit}.shopadd textarea{grid-column:1/-1}.shopadd .btn{grid-column:1/-1;justify-self:start}
+.unt{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;color:var(--warn)}
 #mk{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 20px}#mk[hidden]{display:none}#mk input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;width:100%;font-size:16px}#mk p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px}@media (max-width:560px){#mk{grid-template-columns:1fr}}
 .prod{padding:16px 18px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 var(--ch2);display:grid;gap:10px}.prod:first-child{border-top:0}.prod h4{font-size:18px;overflow-wrap:anywhere}.prod p{margin:0}.prod .next{font-weight:600}.prod a.btn{color:inherit;text-decoration:none}.prod .acts{align-items:center}.prod select{width:auto;padding:6px 10px}
 .prod .st-todo{color:var(--warn)}.prod .st-done{color:var(--ok)}.prod summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.prod summary::before{content:'';width:0;height:0;border-left:6px solid;border-block:5px solid transparent;margin-right:10px;transition:rotate .15s}.prod details[open]>summary::before{rotate:90deg}
@@ -209,7 +210,7 @@ body.locked .app,body.locked .fab{display:none}
 
   <section id="panePipes" hidden aria-label="สายพานผลิต">
     <div class="pipes" id="pipes"></div>
-    <p class="note">ป้าย "คุณทำเอง" คือขั้นที่ต้องใช้คุณ ขั้นอื่นตั้งใจให้ระบบทำ ตอนนี้ยังไม่ได้เชื่อมระบบอัตโนมัติ</p>
+    <p class="note">ขั้นที่ไม่มีป้าย ระบบทำให้เอง ป้าย "คุณกดโพสต์" คือเว็บเตรียมคลิปกับแคปชั่นและเตือนเวลาให้ แล้วคุณกดลงเอง</p>
   </section>
 
   <section id="paneShop" hidden aria-label="สินค้าห้องเล็กเป๊ะ">
@@ -325,16 +326,16 @@ if(ready){
 var ALLP=['YouTube คลิปยาว','YouTube Shorts','Facebook Reels','Instagram Reels','TikTok'];
 var CH={
   tuppa:{name:'เจ๋งเจอผี',at:'@jengjerphi',bio:'ผมชื่อเจ๋งครับ ไม่ได้อยากเจอผี แต่เจอตลอด',sub:'การ์ตูนผีไทย ตอนสั้นต่อเนื่องและคลิปยาว',color:'var(--ch1)',story:true,lang:'th',plats:ALLP,
-    steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','auto']],
+    steps:[['เขียนสคริปต์เรื่อง (ตอนยาว และซีรีส์ตอนสั้น 1-3 ตอน)','auto'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube, Facebook, IG, TikTok ตามเวลาที่ตั้ง','prep']],
     note:'ก่อนอัปคลิปแรก ตั้งค่ากลุ่มเป้าหมายของช่องเป็น "ไม่ใช่เนื้อหาสำหรับเด็ก" และรีแบรนด์ชื่อกับแบนเนอร์ ตอนจบของคลิปสั้นให้ทิ้งปริศนาแล้วชี้ไปตอนยาว'},
   en:{name:'Nobody Told Norm',at:'@nobodytoldnorm',bio:'What if the moon cracked in half? Norm just wanted a coffee.',sub:'การ์ตูนอังกฤษแนว What If ยาว 15-20 นาที และ Shorts YouTube เท่านั้น',color:'var(--ch4)',story:true,lang:'en',style:'2D flat cartoon, bold outlines, vivid neon accent colors, simple expressive round-headed characters, cinematic lighting',plats:['YouTube คลิปยาว','YouTube Shorts'],
-    steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูนประกอบเรื่อง','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','auto']],
+    steps:[['เขียนสคริปต์ภาษาอังกฤษ','auto'],['เสียงบรรยายภาษาอังกฤษ','auto'],['ภาพการ์ตูน Norm (ยังไม่มีชุดภาพ)','me'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจสำนวนและกดอนุมัติ','me'],['โพสต์ YouTube ตามเวลาที่ตั้ง','prep']],
     note:'แนวอ้างอิง: คำถาม What If สมมติสถานการณ์แล้วเล่าผลที่ตามมาทีละขั้น ตัวละครหลักเป็นมาสคอตของตัวเอง ห้ามใช้ตัวละครลิขสิทธิ์ (เช่น ตัวการ์ตูนดัง) ในชื่อหรือภาพปก และออกแบบมาสคอตใหม่ไม่ให้เหมือนช่องอื่น'},
   hl:{name:'ห้องเล็กเป๊ะ',at:'@honglekpeh',bio:'ห้องเล็กก็จัดให้เป๊ะได้ ของจัดห้องราคาเบา',sub:'นายหน้า Shopee: Facebook Reels, Shopee Video, TikTok คลิปและตะกร้าเดียวกัน',color:'var(--ch2)',plats:['Facebook Reels','Shopee Video','TikTok'],
-    steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['สคริปต์ 5 คลิป แคปชั่น และลิสต์ถ่าย','auto'],['ถ่ายของจริง 6 ช็อตครั้งเดียว','me'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','auto'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
+    steps:[['เลือกสินค้าที่จะทำคลิป','auto'],['สคริปต์ 5 คลิป แคปชั่น และลิสต์ถ่าย','auto'],['ถ่ายของจริง 6 ช็อตครั้งเดียว','me'],['ตัดต่อ ใส่ซับ','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook Reels ตามเวลาที่ตั้ง','prep'],['Shopee Video และ TikTok: เตรียมไฟล์ให้ คุณกดโพสต์และปักตะกร้า','prep']],
     note:'ภาพก่อน-หลังใช้ของจริงที่ถ่ายเอง ไม่ใช้ภาพที่ AI สร้างผลลัพธ์ที่สินค้าทำไม่ได้'},
   fish:{name:'ปลากินยัง',at:'@plakinyang',bio:'เจ๋งสอนตกปลาแบบการ์ตูน รู้ไว้ก่อนเหวี่ยงเบ็ด',sub:'การ์ตูนแอนิเมชันสอนตกปลา ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
-    steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','auto']],
+    steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','prep']],
     note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'},
   mc:{name:'JSL TV',at:'@JSLTV',url:'https://www.youtube.com/@JSLTV',bio:'สอนและรีวิวมอด แมพ มายคราฟ ทำตามได้ทันที',pf:'https://yt3.googleusercontent.com/QeAos2fmvRWjFJPOfKIbbZ45vxWJJu3nX7TKy4YcFgkJAbxIFFYM7qenEcv_AcyjwJP9UQ=s280-c-k-c0x00ffffff-no-rj',bn:'https://yt3.googleusercontent.com/ET4oc-Mj5jEgWg3N7PezZmRoPIDjYaNeEbTEd3VHlkxuWrFVKTww3_jUGlZ-O7LWwIzJ57J6JAI=w1707-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
     steps:[['เลือกหัวข้อและเช็กกับเวอร์ชันล่าสุด','auto'],['เขียนบทและลิสต์อัดหน้าจอ','auto'],['อัดหน้าจอเกมตามลิสต์ ไม่ต้องพูด','me'],['ใส่เสียงโคลน ตัดต่อ ใส่ซับ ทำปก ตัด Shorts','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ตามเวลาที่ตั้ง','me']],
@@ -426,7 +427,7 @@ var heroId=null;
 function renderHero(){var h=$('hero');h.textContent='';
   if(filter!=='all'){h.hidden=true;return}
   var g=function(k){var it=items[k];return (it.stage==='review'?'0':'1')+(it.at||'9')};
-  var ks=Object.keys(items).filter(function(k){var it=items[k];return !it.kind&&it.stage!=='posted'&&(filter==='all'||it.ch===filter)}).sort(function(a,b){return g(a).localeCompare(g(b))||(items[a].created||0)-(items[b].created||0)}).slice(0,9);
+  var ks=Object.keys(items).filter(function(k){var it=items[k];return !it.kind&&it.stage!=='posted'&&(filter==='all'||it.ch===filter)}).sort(function(a,b){return g(a).localeCompare(g(b))||(items[a].created||0)-(items[b].created||0)}),re=ks.filter(function(k){return items[k].stage!=='draft'||items[k].clip});ks=(re.length?re:ks).slice(0,9);
   h.hidden=!ks.length;if(!ks.length)return;if(ks.indexOf(heroId)<0)heroId=ks[0];
   var bg=el('div','bg'),st=el('div','stage'),x=el('div','hin');h.appendChild(bg);h.appendChild(st);h.appendChild(x);
   var sl=ks.map(function(k){var b=el('button','slot');b.type='button';b.setAttribute('aria-label',items[k].title);b.appendChild(poster(items[k]));b.onclick=function(){if(heroId===k)openModal(k);else{heroId=k;show()}};st.appendChild(b);return b});
@@ -609,14 +610,14 @@ function stName(k){for(var i=0;i<STAGES.length;i++)if(STAGES[i][0]===k)return ST
 function move(id,stage){var cur=items[id];var prev=cur.stage,prevReady=cur.ready;
   if(stage==='review'&&!isReady(cur)){/* ปุ่ม "ทำคลิปเสร็จแล้ว" = ยืนยันว่ามีไฟล์คลิปพร้อม */}
   else if((stage==='sched'||stage==='posted')&&!isReady(cur)){toast('ยังไม่ได้ทำคลิป ทำคลิปให้เสร็จก่อนจึงจะโพสต์ได้');openModal(id);return}
-  var it=Object.assign({},cur,{stage:stage,ready:true}),pp=cur.posted;if(stage==='posted'){it.posted={};plOf(it).forEach(function(p){it.posted[p]=(pp||{})[p]||Date.now()})}save(id,it);
-  toast('ย้ายไปขั้น "'+stName(stage)+'" แล้ว',function(){var b=Object.assign({},items[id],{stage:prev});if(prevReady===undefined)delete b.ready;else b.ready=prevReady;if(pp)b.posted=pp;else delete b.posted;save(id,b)})}
+  var it=Object.assign({},cur,{stage:stage,ready:true}),pp=cur.posted,auto='';if(stage==='sched'&&!cur.at){Object.keys(items).filter(function(k){var i=items[k];return k!==id&&!i.kind&&i.ch===cur.ch&&i.stage==='sched'&&!i.at}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)}).forEach(function(k){save(k,Object.assign({},items[k],{at:freeSlot(cur.ch)}))});it.at=auto=freeSlot(cur.ch)}if(stage==='posted'){it.posted={};plOf(it).forEach(function(p){it.posted[p]=(pp||{})[p]||Date.now()})}save(id,it);
+  toast(auto?'อนุมัติแล้ว ตั้งลง '+fmt(auto)+' เปลี่ยนได้ในงาน':'ย้ายไปขั้น "'+stName(stage)+'" แล้ว',function(){var b=Object.assign({},items[id],{stage:prev});if(auto)b.at='';if(prevReady===undefined)delete b.ready;else b.ready=prevReady;if(pp)b.posted=pp;else delete b.posted;save(id,b)})}
 
 /* calendar reminders + auto slots */
 function pad(n){return (n<10?'0':'')+n}
 function icsDt(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'}
 function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
-function evOf(id,it){var d=new Date(it.at);if(isNaN(d))return null;var e=new Date(d.getTime()+15*60000);var ch=CH[it.ch]||{};return {id:id,start:d,end:e,title:'โพสต์ '+(ch.name||'')+' ['+plOf(it).join(', ')+'] '+(it.title||''),desc:(it.note||'').slice(0,900)}}
+function evOf(id,it){var d=new Date(it.at);if(isNaN(d))return null;var e=new Date(d.getTime()+15*60000);var ch=CH[it.ch]||{};return {id:id,start:d,end:e,title:'โพสต์ '+(ch.name||'')+' ['+plOf(it).join(', ')+'] '+(it.title||''),desc:(it.cap||it.note||'').slice(0,900)}}
 function icsOf(evs){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//sailom content hub//TH','CALSCALE:GREGORIAN'];
   evs.forEach(function(v){L.push('BEGIN:VEVENT','UID:'+v.id+'@sailom-hub','DTSTAMP:'+icsDt(new Date()),'DTSTART;TZID=Asia/Bangkok:'+icsDt(v.start),'DTEND;TZID=Asia/Bangkok:'+icsDt(v.end),'SUMMARY:'+icsEsc(v.title),'DESCRIPTION:'+icsEsc(v.desc),
     'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:อีก 30 นาทีต้องโพสต์','END:VALARM','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:ถึงเวลาโพสต์แล้ว','END:VALARM','END:VEVENT')});
@@ -628,6 +629,9 @@ $('calBtn').onclick=function(){var at=$('fAt').value;if(!at){toast('ตั้ง
 /* เวลาเริ่มต้น (เดาไว้ก่อน ปรับได้ ควรดูสถิติจริงแล้วค่อยแก้) */
 var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30'],mc:['17:00']};
 function localIso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+/* คิวลงของช่อง: ต่อท้ายคลิปที่ตั้งไว้ล่าสุด เร็วสุดพรุ่งนี้ ลำดับตอนจะได้ไม่สลับ */
+function freeSlot(ch){var last='';Object.keys(items).forEach(function(k){var it=items[k];if(!it.kind&&it.ch===ch&&it.at>last)last=it.at});var n=new Date(),sl=SLOTS[ch]||['19:00'];
+  for(var d=1;d<400;d++)for(var i=0;i<sl.length;i++){var h=sl[i].split(':'),s=localIso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+d,+h[0],+h[1]));if(s>last)return s}return ''}
 function autoSlots(){
   var taken={};Object.keys(items).forEach(function(k){var it=items[k];if(!it.kind&&it.at)taken[it.ch+'|'+it.at]=1});
   var todo=Object.keys(items).filter(function(k){var it=items[k];return !it.kind&&it.stage==='sched'&&!it.at}).sort(function(a,b){return (items[a].created||0)-(items[b].created||0)});
@@ -662,7 +666,9 @@ function renderPlan(){
   var all=Object.keys(items).filter(function(k){return !items[k].kind&&items[k].stage==='posted'}).length;
   var tot=el('span',null,'โพสต์สะสม ');tot.appendChild(el('i',null,String(all)));chs.appendChild(tot);
   [].slice.call(document.querySelectorAll('#panePlan .pchs')).forEach(function(o){o.remove()});st.after(chs);
-  if(!list.length){var e=el('div','empty');e.appendChild(el('p',null,'ยังไม่มีงานที่ตั้งเวลาไว้'));var b=el('button','btn sm','ไปจัดเวลา');b.type='button';b.onclick=function(){stageAuto=false;stageSel='sched';setTab('queue');render()};e.appendChild(b);box.appendChild(e)}
+  var un=Object.keys(items).filter(function(k){var i=items[k];return !i.kind&&i.stage==='sched'&&!i.at}).length;
+  if(un){var uh=el('div','unt');uh.appendChild(el('span',null,un+' คลิปอนุมัติแล้วแต่ยังไม่มีวันลง'));var ub=el('button','btn sm pri','จัดเวลาให้');ub.type='button';ub.onclick=autoSlots;uh.appendChild(ub);box.appendChild(uh)}
+  if(!list.length&&!un){var e=el('div','empty');e.appendChild(el('p',null,'ยังไม่มีงานที่ตั้งเวลาไว้'));var b=el('button','btn sm','ไปจัดเวลา');b.type='button';b.onclick=function(){stageAuto=false;stageSel='sched';setTab('queue');render()};e.appendChild(b);box.appendChild(e)}
   var cur='';
   list.forEach(function(x){var d=new Date(x.t),k=dayKey(d);
     if(k!==cur){cur=k;var n=list.filter(function(y){return dayKey(new Date(y.t))===k}).length;var h=el('div','pday');h.appendChild(el('span',null,dayLabel(d)));h.appendChild(el('small',null,n+' งาน'));box.appendChild(h)}
@@ -736,7 +742,7 @@ function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg'
   else if(st==='working')m.textContent=(c.pct||0)+'% '+(c.msg||'');
   else if(st==='error')m.textContent='ทำไม่สำเร็จ: '+(c.error||'')+' กดทำใหม่ได้ ถ้ายังไม่ได้ให้บอก Claude';
   else if(st==='done'){m.textContent='คลิปเสร็จแล้ว อยู่ในโฟลเดอร์ clips/'+(c.folder||'')+' บนคอม'+(c.weak&&c.weak.length?' ช่วยฟังฉาก '+c.weak.join(', ')+' อีกที อาจอ่านเพี้ยน':'');var a=el('a','btn sm','ดูคลิป (กดบนคอมเครื่องที่ทำ)');a.href='http://127.0.0.1:8765/item/'+encodeURIComponent(editing);a.target='_blank';a.rel='noopener';b.appendChild(a)}
-  else m.textContent=''}
+  else{var tc=scenes.reduce(function(a,x){return a+x.narration.length},0),mn=Math.round(tc*2.6/60);m.textContent=tc?'คอมน่าจะใช้ราว '+(mn>90?(mn/60).toFixed(1)+' ชั่วโมง บทยาวมาก คลิปสั้นควรไม่เกิน 1,150 ตัวอักษร':mn+' นาที'):''}}
 $('clipCancel').onclick=function(){var it=items[editing];if(!it||!it.clip||it.clip.state!=='queued')return;var n=Object.assign({},it);delete n.clip;save(editing,n);renderClip();applyLock()};
 /* เชื่อมคอม: โปรแกรมบนคอมเปิดหน้านี้พร้อม ?pair=พอร์ต.รหัส แล้วเจ้าของกดยืนยัน ส่งกลับเข้าเครื่องตัวเองเท่านั้น */
 function pairPc(){var q=/[?&]pair=(\d{4,5})\.([\w-]{20,80})(?:&|$)/.exec(location.search);if(!q)return;history.replaceState(null,'',location.pathname);
@@ -759,6 +765,7 @@ $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   if(!scenes.length){msg.textContent='ยังไม่มีฉาก กด "แยกสคริปต์เป็นฉาก" ก่อน';return}
   var old=items[editing]&&items[editing].proj,reuse=sameScript(old);
   if(!sample&&!reuse){msg.textContent='ต้องใส่คีย์ Gemini ก่อน (แท็บไอเดีย)';return}
+  if($('fCh').value==='en'){msg.textContent='ช่องนี้ยังไม่มีชุดภาพการ์ตูน คอมจึงยังทำคลิปให้ไม่ได้';return}
   if(busy)return;busy=true;btn.disabled=true;var id=editing,it=Object.assign({},items[id]||{},{ch:$('fCh').value,title:$('fTitle').value.trim()});
   msg.textContent=reuse?'กำลังเตรียมไฟล์...':'กำลังออกแบบฉากด้วย AI...';
   (reuse?Promise.resolve(null):sample.json(specPrompt())).then(function(specs){
@@ -829,6 +836,7 @@ $('form').addEventListener('submit',function(e){e.preventDefault();
   var id=editing||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var old=items[id]||{};
   var nw=keep(old,{ch:$('fCh').value,plat:selPl[0],plats:selPl.slice(),cap:$('fCap').value,title:$('fTitle').value.trim(),note:$('fNote').value,link:$('fCh').value==='hl'?$('fLink').value.trim():'',stage:$('fStage').value,ready:$('fReady').checked,at:$('fAt').value,scenes:CH[$('fCh').value].story?scenes:[],style:$('fStyle').value,created:old.created||Date.now()});
+  if(nw.stage==='sched'&&!nw.at&&old.stage!=='sched')nw.at=freeSlot(nw.ch);
   if(nw.proj&&nw.proj.foot&&nw.note!==old.note){var np=setLines(old,nw.note);if(!np){toast('บทต้องมี '+old.proj.scenes.length+' บรรทัดเท่าเดิม ช็อตละบรรทัด');return}nw.proj=np}
   if(nw.proj&&nw.proj.foot)nw.proj=Object.assign({},nw.proj,{title:nw.title});
   if(nw.stage==='posted'){var pm={};selPl.forEach(function(p){pm[p]=(old.posted||{})[p]||old.postedAt||Date.now()});nw.posted=pm;nw.postedAt=old.postedAt||Date.now()}
@@ -915,6 +923,7 @@ $('gKeySave').onclick=function(){
 $('gModel').onchange=function(){lsSet(GM,this.value);applyKey()};
 $('gKeyDel').onclick=function(){$('gKey').value='';clearKey();putKey('')};
 function ideaPrompt(ch,topic){
+  if(MK[ch])topic=(topic||'เลือกให้')+'\n'+MK[ch];
   var t=topic?('หัวข้อหรือแนวที่ผู้ใช้ต้องการ: '+topic+'\n'):'';
   if(ch==='tuppa')return 'คุณเป็นนักเขียนเรื่องเล่าสยองขวัญภาษาไทยสำหรับช่องการ์ตูนเรื่องผี คนดูวัยรุ่นขึ้นไป\n'+t+
     'คิดไอเดียเรื่องใหม่ 3 เรื่อง เป็นเรื่องแต่งทั้งหมด ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อคนจริงหรือสถานที่ที่ระบุตัวได้ ไม่มีความรุนแรงแบบกราฟิก เน้นบรรยากาศและความหักมุม\n'+
@@ -1015,11 +1024,11 @@ $('scBtn').onclick=function(){
   if(script.length<200){$('scMsg').textContent='ในช่องโน้ตยังไม่มีสคริปต์เต็ม เขียนสคริปต์ก่อน';return}
   busy=true;btn.disabled=true;$('scMsg').textContent='กำลังแยกฉาก อาจใช้เวลาสักครู่...';
   var style=$('fStyle').value.trim()||DEFSTYLE;
-  var prompt='แยกสคริปต์ต่อไปนี้เป็นฉากสำหรับทำวิดีโอการ์ตูน ไม่เกิน 16 ฉาก เรียงตามเรื่อง ครบทั้งสคริปต์ แต่ละฉากมีเสียงบรรยายประมาณ 20-45 วินาที\n'+
+  var sh=script.length<2600,prompt='แยกสคริปต์ต่อไปนี้เป็นฉากสำหรับทำวิดีโอการ์ตูน เรียงตามเรื่อง ครบทั้งสคริปต์ '+(sh?'ไม่เกิน 22 ฉาก ฉากละ 1 ประโยค (ราว 30-90 ตัวอักษร)':'ไม่เกิน 16 ฉาก แต่ละฉากมีเสียงบรรยายประมาณ 20-45 วินาที')+'\n'+
     'ตอบเป็น JSON array เท่านั้น แต่ละรายการมี narration (ข้อความ'+(CH[$('fCh').value].lang==='en'?'ภาษาอังกฤษ':'ไทย')+'ที่ผู้บรรยายอ่านในฉากนั้น คัดจากสคริปต์ ห้ามเพิ่มเนื้อหาใหม่ และไม่ต้องใส่บรรทัด [ฉาก]), image (คำสั่งสร้างภาพภาษาอังกฤษ 1-2 ประโยค ขึ้นต้นด้วยสไตล์ภาพนี้ทุกฉาก: "'+style+'" และอธิบายหน้าตาตัวละครเดิมซ้ำทุกฉากเพื่อให้สม่ำเสมอ), sec (จำนวนวินาทีโดยประมาณเป็นตัวเลข)\n\nสคริปต์:\n'+script;
   sample.json(prompt,{modelTier:'default'}).then(function(arr){
     var out=(Array.isArray(arr)?arr:[]).filter(function(x){return x&&typeof x.narration==='string'&&typeof x.image==='string'})
-      .slice(0,20).map(function(x){return {narration:x.narration,image:x.image,sec:Number(x.sec)||0}});
+      .slice(0,24).map(function(x){return {narration:x.narration,image:x.image,sec:Number(x.sec)||0}});
     if(out.length){scenes=out;renderScenes();$('scMsg').textContent='ได้ '+out.length+' ฉาก กดบันทึกเพื่อเก็บไว้กับงานนี้'}else $('scMsg').textContent='แยกฉากไม่สำเร็จ ลองกดอีกครั้ง';
   }).catch(function(e){$('scMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});
 };
@@ -1035,12 +1044,12 @@ $('aiBtn').onclick=function(){
   var chk=$('fCh').value,en=CH[chk].lang==='en';
   if(chk==='hl'){var pr='เขียนบทพูดสั้นสำหรับคลิปก่อน-หลังยาว 15 วินาที และแคปชั่น 2 แบบพร้อมแฮชแท็ก 4 อัน สำหรับสินค้า: '+title+'\nข้อมูลที่ให้ใช้ได้เท่านั้น:\n'+(outline||'(ไม่มี)')+'\nห้ามแต่งสเปก ราคา วัสดุ คุณสมบัติ หรือผลลัพธ์ที่ไม่ได้ให้ไว้ ถ้าต้องใส่ข้อมูลที่ไม่มีให้ใช้ [เติมเอง] ตอบเฉพาะบทพูดและแคปชั่น';
     sample(pr,{modelTier:'default',cache:false,onText:function(r){$('fNote').value=outline+'\n\n---\n'+r.text}}).then(function(){$('aiMsg').textContent='เสร็จแล้ว ตรวจก่อนบันทึก'}).catch(function(e){$('fNote').value=keep;$('aiMsg').textContent=aiErr(e)}).then(function(){busy=false;btn.disabled=false});return}
-  var TALK='\nภาษา: เขียนเป็นภาษาพูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ห้ามใช้ภาษาเขียนหรือสำนวนแปล ประโยคสั้น อ่านออกเสียงแล้วไม่สะดุด ใช้คำเชื่อมแบบพูด เช่น ก็เลย พอดี อยู่ดีๆ ตอนนั้นคือ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค ใช้คำแทนตัวคำเดียวตลอดเรื่อง'+
+  var lg=selPl.indexOf('YouTube คลิปยาว')>-1&&selPl.length===1&&!!(editing&&items[editing]&&items[editing].plats),LEN=lg?'ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ)':'เป็นคลิปสั้นแนวตั้ง 1.5-2 นาที บทพูดรวม 950-1,150 ตัวอักษร (สำคัญมาก ห้ามยาวกว่านี้) 15-20 ประโยค หนึ่งประโยคต่อหนึ่งฉาก',TALK=(MK[chk]?'\n'+MK[chk]:'')+'\n\nภาษา: เขียนเป็นภาษาพูดเหมือนคนไทยเล่าให้เพื่อนฟังจริงๆ ห้ามใช้ภาษาเขียนหรือสำนวนแปล ประโยคสั้น อ่านออกเสียงแล้วไม่สะดุด ใช้คำเชื่อมแบบพูด เช่น ก็เลย พอดี อยู่ดีๆ ตอนนั้นคือ ได้ตามจังหวะแต่ไม่ใส่ทุกประโยค ใช้คำแทนตัวคำเดียวตลอดเรื่อง'+
     '\nตัวอย่าง: แบบแข็ง "ทั้งที่บ้านหลังนี้ ไม่มีใครอยู่มาสิบปีแล้ว" ให้เป็น "ทั้งที่บ้านหลังนี้ ไม่มีใครอยู่มาแล้วเกือบสิบปี" / แบบแข็ง "ผมหยุดมอง แล้วม่านก็ค่อยๆ ขยับ" ให้เป็น "ผมก็เลยหยุดมอง แล้วอยู่ดีๆ ม่านมันก็ขยับ" ห้ามลอกประโยคตัวอย่างไปใช้';
   var prompt=en?('Write a full narration script in English for an animated "What If" YouTube video of about 15-18 minutes (roughly 2,400-3,000 words), narrated in the second person. Open with a 20-second hook, then follow the consequences in escalating beats with a twist near the end. Original content, no copyrighted characters or brands, no real people, nothing graphic.\nTitle: '+title+'\nOutline and notes:\n'+(outline||'(none, invent it)')+'\nFormat: open with a 15-second hook, then split into scenes. Start each scene with a line [Scene n: short cartoon image description] followed by the narration. End on an unsettling line. Reply with the script only.')
   :chk==='mc'?('เขียนบทพูดเต็มสำหรับคลิปสอนมายคราฟภาษาไทยของช่อง JSL TV ความยาว 5-8 นาที เป็นภาพอัดหน้าจอเกมจริง ห้ามแต่งคำสั่ง ชื่อเมนู หรือเลขเวอร์ชันที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามแนะนำตัวเกมเถื่อน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยผลลัพธ์ที่คนดูจะได้ภายใน 10 วินาที แล้วแบ่งเป็นช่วง แต่ละช่วงขึ้นต้นด้วยบรรทัด [อัดหน้าจอ: ต้องอัดอะไร] ตามด้วยคำพูด'+TALK+'\nตอบเฉพาะบท')
-  :chk==='fish'?('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนแอนิเมชันสอนตกปลาภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) ให้ความรู้ ภาษาเข้าใจง่าย ห้ามแต่งตัวเลข ขนาด ชื่อรุ่น หรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยฮุก 15 วินาที แบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนหรือแผนภาพสั้นๆ] ตามด้วยคำบรรยาย ปิดด้วยสรุปสิ่งที่ต้องจำ และท้ายสคริปต์ให้มีหัวข้อข้อเท็จจริงที่ต้องตรวจ'+TALK+'\nตอบเฉพาะสคริปต์')
-  :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย ความยาวเสียงบรรยายประมาณ 8-12 นาที (ราว 1,400-1,800 คำ) เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
+  :chk==='fish'?('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนแอนิเมชันสอนตกปลาภาษาไทย '+LEN+' ให้ความรู้ ภาษาเข้าใจง่าย ห้ามแต่งตัวเลข ขนาด ชื่อรุ่น หรือข้อเท็จจริงที่ไม่แน่ใจ ถ้าไม่แน่ใจให้ใส่ [ต้องตรวจ] และห้ามอ้างว่าวิธีไหนได้ปลาแน่นอน\nชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\nรูปแบบ: เปิดด้วยฮุก 15 วินาที แบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนหรือแผนภาพสั้นๆ] ตามด้วยคำบรรยาย ปิดด้วยสรุปสิ่งที่ต้องจำ และท้ายสคริปต์ให้มีหัวข้อข้อเท็จจริงที่ต้องตรวจ'+TALK+'\nตอบเฉพาะสคริปต์')
+  :('เขียนสคริปต์เต็มสำหรับคลิปการ์ตูนเรื่องเล่าสยองขวัญภาษาไทย '+LEN+' เป็นเรื่องแต่ง ไม่อ้างว่าเป็นเรื่องจริง ไม่ใช้ชื่อบุคคลหรือสถานที่จริง ไม่มีความรุนแรงแบบกราฟิก\n'+
     'ชื่อเรื่อง: '+title+'\nโครงเรื่องและโน้ต:\n'+(outline||'(ไม่มี ให้คิดเอง)')+'\n'+
     'รูปแบบ: เปิดด้วยฮุก 15 วินาที แล้วแบ่งเป็นฉาก แต่ละฉากขึ้นต้นด้วยบรรทัด [ฉาก n: คำอธิบายภาพการ์ตูนสั้นๆ] ตามด้วยคำบรรยายที่ผู้บรรยายจะอ่าน ปิดท้ายด้วยปริศนาที่ยังไม่เฉลย ให้อยากดูตอนต่อไป ฉากเป็นเมืองไทย ใช้รายละเอียดและความเชื่อแบบไทยที่ถูกต้อง'+TALK+'\nตอบเฉพาะสคริปต์');
   prompt+=contPrompt(editing&&items[editing]?Object.assign({},items[editing],{ch:chk}):{ch:chk});

@@ -162,6 +162,7 @@ def side():
         try:
             if os.path.exists(TOK): inbox();beat();products();snapshot()
         except (OSError,ValueError,Unlinked): pass
+        except Exception as e: say('งานเบื้องหลังสะดุด ทำต่อ',type(e).__name__,e)   # ห้ามให้ตัวส่งสัญญาณตายเงียบ
 def busy_elsewhere():
     """กันชนกับ 2-make-clip.bat ที่เปิดเอง (ใช้โฟลเดอร์ทำงานเดียวกัน)"""
     if not NT: return False
@@ -367,6 +368,8 @@ def main():
             if not asked: asked=True;say('ยังไม่ได้เชื่อมกับเว็บ กำลังเปิดหน้าให้กดเชื่อม');os.environ.get('HUB_NO_BROWSER') or webbrowser.open(f'http://127.0.0.1:{PORT}/pair')
         except urllib.error.HTTPError as e: say('เว็บตอบกลับผิดปกติ',e.code);wait=min(300,wait*2+30)
         except (OSError,ValueError) as e: say('เน็ตมีปัญหา จะลองใหม่เอง',type(e).__name__);wait=min(300,wait*2+30)
+        except Exception as e:
+            open(J('logs','last.txt'),'a',encoding='utf-8').write(traceback.format_exc());say('สะดุด จะลองใหม่เอง',type(e).__name__,e);wait=min(300,wait*2+30)
         time.sleep(POLL if not wait else wait)
 if __name__=='__main__':
     try: main()
