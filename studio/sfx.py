@@ -56,6 +56,21 @@ def wind(dur, seed="wind"):
     lfo = 0.55 + 0.45 * np.sin(2 * np.pi * 0.11 * t + 1.3) * np.sin(2 * np.pi * 0.047 * t)
     return _norm(x * lfo, 0.6)
 
+def lapping(dur, seed="lap"):                                # น้ำกระเพื่อมเบาๆ
+    r, t = _rng(seed), _t(dur); x = _band(r.standard_normal(len(t)), 200, 1400)
+    return _norm(x * (.35 + .65 * np.abs(np.sin(2 * np.pi * .21 * t) * np.sin(2 * np.pi * .13 * t + 1)) ** 1.5), .6)
+
+def birds(dur, seed="birds"):
+    r = _rng(seed); out = np.zeros(int(dur * SR), np.float32); s = r.uniform(.5, 1.5)
+    while s < dur - 1.2:
+        f0 = r.uniform(2300, 3600); q = s
+        for _ in range(int(r.integers(2, 5))):
+            m = int(r.uniform(.07, .14) * SR); u = np.arange(m) / SR; f = f0 * (1 + r.uniform(-.12, .16) * np.sin(np.pi * u / u[-1])); i = int(q * SR)
+            if i + m < len(out): out[i:i + m] += (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.hanning(m) * r.uniform(.4, 1)).astype(np.float32)
+            q += r.uniform(.12, .22)
+        s = q + r.uniform(1.2, 3.6)
+    return _norm(out, .5)
+
 def rumble(dur, seed="rumble"):                              # distant city/traffic
     r, t = _rng(seed), _t(dur)
     return _norm(_band(r.standard_normal(len(t)), 25, 180) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.07 * t)), 0.6)
@@ -85,6 +100,7 @@ AMBIENCE = {
     "forest": [(crickets, 0.18), (wind, 0.16)],                   # เครื่องดับ กลางป่า
     "silent": [(wind, 0.12)],
     "town": [(rumble, 0.24), (crickets, 0.08)],
+    "lake": [(lapping, 0.16), (birds, 0.10), (wind, 0.05)],         # ริมน้ำกลางวัน
     "none": [],
 }
 
@@ -95,6 +111,17 @@ def ambience(bg, dur):
     return out
 
 # ---------------- one-shot effects ----------------
+def splash():
+    r = _rng("splash"); n = int(1.3 * SR); t = np.arange(n) / SR; x = r.standard_normal(n)
+    y = _band(x, 300, 5200) * np.exp(-t / .16) + .55 * _band(x, 90, 700) * np.exp(-t / .10) * 2.2
+    for _ in range(34):                                      # หยดน้ำตกกลับ
+        s = int(r.uniform(.15, .95) * SR); m = int(.05 * SR); f = r.uniform(600, 1700); u = np.arange(m) / SR
+        if s + m < n: y[s:s + m] += r.uniform(.05, .22) * np.sin(2 * np.pi * (f * u + 5000 * u * u)) * np.exp(-u / .014)
+    return _norm(y * np.minimum(1, t / .004), .9)
+def snip():
+    r = _rng("snip"); n = int(.22 * SR); t = np.arange(n) / SR; x = _band(r.standard_normal(n), 2500, 9000)
+    return _norm(x * (.4 * np.exp(-((t - .05) / .03) ** 2) + np.exp(-np.maximum(0, t - .11) / .012) * (t > .11)), .8)
+
 def knock():
     out = np.zeros(int(1.0 * SR), np.float32)
     r = _rng("knock")
@@ -282,7 +309,7 @@ EFFECTS = {   # name -> (generator, gain)
     "phone": (phone_buzz, 0.55), "ding": (ding, 0.45), "engine": (engine, 0.5),
     "whoosh": (whoosh, 0.45), "stinger": (stinger, 0.6), "heartbeat": (heartbeat, 0.7),
     "drone": (drone, 0.2), "dog": (dog_howl, 0.30), "tokay": (tokay, 0.24), "enginedie": (engine_die, 0.6), "starter": (starter, 0.42),
-    "horn": (horn, 0.32), "enginestart": (engine_start, 0.5), "brake": (brake, 0.35), "accel": (accelerate, 0.42), "bonk": (bonk, 0.45), "bell": (bell, 0.4),
+    "horn": (horn, 0.32), "enginestart": (engine_start, 0.5), "brake": (brake, 0.35), "accel": (accelerate, 0.42), "bonk": (bonk, 0.45), "bell": (bell, 0.4), "splash": (splash, 0.5), "snip": (snip, 0.4),
 }
 _cache = {}
 
@@ -299,7 +326,7 @@ def effect(name, dur=None):
         _cache[name] = gen() * g
     return _cache[name]
 
-DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town"}
+DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake"}
 
 def mix(voice, scenes):
     """voice = float32 ทั้งคลิป; scenes = [(t0, dur, scene)] -> เสียงบรรยากาศ + เอฟเฟกต์ ลดลงอัตโนมัติตอนคนพูด"""

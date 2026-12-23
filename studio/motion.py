@@ -366,10 +366,16 @@ def s_other(w,sc,dur):
     return draw
 SHOTS={'drive':s_drive,'pass':s_pass,'pov':s_pov,'cabin':s_cabin,'mirror':s_mirror,'shrine':s_shrine,'talk':s_talk,'close':s_close,'photo':s_photo,'book':s_book,'call':s_call}
 
+def shots(n):
+    if n in SHOTS: return SHOTS[n]
+    if str(n).startswith('f_'):
+        import fish
+        return fish.SHOTS.get(n,s_other)
+    return s_other
 class Scene:
     """ฉากหนึ่งฉากพร้อมกล้อง: frame(t,talk) -> ภาพ BGR"""
     def __init__(s,sc,w,dur,i=0):
-        s.W,s.H=D(w);s.w=w;s.dur=max(dur,.5);s.i=i;s.d=SHOTS.get(sc.get('shot'),s_other)(w,sc,s.dur);s.F=np.zeros((s.H,s.W,3),np.uint8);s.vig=Sp(f'<rect width="{s.W}" height="{s.H}" fill="url(#vig2)"/>',s.W,s.H)
+        s.W,s.H=D(w);s.w=w;s.dur=max(dur,.5);s.i=i;s.d=shots(sc.get('shot'))(w,sc,s.dur);s.F=np.zeros((s.H,s.W,3),np.uint8);s.vig=Sp(f'<rect width="{s.W}" height="{s.H}" fill="url(#vig2)" opacity="{.3 if str(sc.get("shot")).startswith("f_") else 1}"/>',s.W,s.H)
         s.sting=0. if 'stinger' in str(sc.get('sfx')) else None;s.kind=sc.get('shot')
     def frame(s,t,talk=0.):
         s.d(s.F,t,talk);W,H=s.W,s.H;u=t/s.dur;fx=getattr(s.d,'focus',None);push=getattr(s.d,'push',.05)

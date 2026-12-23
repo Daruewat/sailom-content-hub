@@ -1,5 +1,5 @@
 """ภาพปกคลิป วาดแยกจากภาพในเรื่อง: python studio/cover.py <project.json> <outdir>
-P["cover"]={"art":"mirror|seat|road|face|scene","text":["บรรทัด 1","บรรทัด 2"],"tag":"EP1"}  ไม่ใส่ก็เดาจากชื่อเรื่องและฉากให้
+P["cover"]={"art":"mirror|seat|road|face|fish|scene","text":["บรรทัด 1","บรรทัด 2"],"tag":"EP1"}  ไม่ใส่ก็เดาจากชื่อเรื่องและฉากให้
 หลัก: หนึ่งจุดเด่น + คำ 2-6 คำตัวใหญ่ อ่านออกตอนย่อเหลือ 160 พิกเซล มุมขวาล่างเว้นไว้ให้ป้ายเวลาของ YouTube"""
 import io,json,math,os,random,re,sys
 from html import escape
@@ -37,7 +37,9 @@ def art_road(W,H,w,mood='soft'):
     return o
 def art_face(W,H,w):
     x,y,s=(1360,500,2.15) if w else (540,700,2.4);return woods(W,H,H*.4)+f'<ellipse cx="{x}" cy="{y}" rx="{440*s:.0f}" ry="{400*s:.0f}" fill="url(#red)" opacity=".8"/>'+ghost(x,y,s)
-ART={'mirror':art_mirror,'seat':art_seat,'road':art_road,'face':art_face}
+def art_fish(W,H,w):
+    import fish;return fish.art_cover(W,H,w)
+ART={'mirror':art_mirror,'seat':art_seat,'road':art_road,'face':art_face,'fish':art_fish}
 
 def tw(t,z):
     from PIL import ImageFont

@@ -1,6 +1,6 @@
 """ตัวละครชุดเดียวกับภาพปก ใช้ทั้งในคลิปและปก (0,0)=กลางหน้า หน้ากว้างราว 300 หน่วย
 ghost = แพร (ผีผมยาว ชุดขาว สไบครีม) mood: grin ตาแดงยิ้ม / soft เศร้า ร้องไห้ / kind ยิ้มแบบตอนมีชีวิต
-man   = who: hero คนเล่าเสื้อฟ้า / boy บอยเสื้อเขียว / jae เจ๊ร้านข้าวต้ม  mood: shock tired smile sad"""
+man   = who: hero คนเล่าเสื้อฟ้า / boy บอยเสื้อเขียว / jae เจ๊ร้านข้าวต้ม / angler น้าช่องปลากินยัง  mood: shock tired smile sad"""
 import random
 OL='#07060c'
 DEFS='''<defs>
@@ -68,7 +68,7 @@ def _still(P,x,y,s): return f'<g transform="translate({x:.0f},{y:.0f}) scale({s}
 def ghost(x,y,s,mood='grin',seed=4,full=False): return _still(ghost_parts(mood,seed,full),x,y,s)
 
 def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
-    P={};c={'boy':'#4f7a3a','jae':'#b5303a'}.get(who,'#2f5f9c');k=''
+    P={};c={'boy':'#4f7a3a','jae':'#b5303a','angler':'#e8742c'}.get(who,'#2f5f9c');k=''
     if full:
         k='<path d="M-206 600 L-190 1150 L-40 1150 L0 760 L40 1150 L190 1150 L206 600Z" fill="#1d2433"/><path d="M-60 640 L-40 1150 M60 640 L40 1150" stroke="#2c374d" stroke-width="8"/><path d="M-210 1140 h176 v44 q-90 22 -190 6Z M210 1140 h-176 v44 q90 22 190 6Z" fill="#0d1018"/>'
         P['legs']=k
@@ -77,6 +77,7 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
     t=f'<path d="M-70 150 L-76 250 Q-230 270 -{a} 420 L-{b} {d} L{b} {d} L{a} 420 Q230 270 76 250 L70 150Z" fill="#2f5f9c"/>'
     t+=f'<path d="M-{a-36} 430 Q-{a-50} 540 -{a-34} {d-8} M{a-36} 430 Q{a-50} 540 {a-34} {d-8}" fill="none" stroke="#000" stroke-width="9" opacity=".2" stroke-linecap="round"/><path d="M-70 150 L-74 246 Q0 320 74 246 L70 150Z" fill="#b97f55"/><path d="M-70 156 Q0 236 70 156 L72 206 Q0 262 -72 206Z" fill="#8a5a3c" opacity=".55"/><path d="M-76 250 Q0 330 76 250 L98 268 Q0 372 -98 268Z" fill="#234a7c"/>'
     if who=='jae': t+='<path d="M-150 420 L-120 312 M150 420 L120 312" stroke="#f3efe2" stroke-width="22"/><path d="M-176 420 Q0 446 176 420 L214 960 L-214 960Z" fill="#f3efe2"/><path d="M-96 560 L96 560 L86 690 L-86 690Z" fill="#dcd5c0"/>'
+    if who=='angler': t+='<path d="M-214 420 Q-200 330 -110 296 L-60 960 L-272 960Z M214 420 Q200 330 110 296 L60 960 L272 960Z" fill="#3f5b3a" stroke="#10131c" stroke-width="7" stroke-linejoin="round"/><rect x="-206" y="500" width="100" height="90" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/><rect x="106" y="500" width="100" height="90" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/>'   # เสื้อกั๊กตกปลา
     P['body']=t
     if pose=='pray': P['pray']='<path d="M-226 408 Q-226 600 -58 566" fill="none" stroke="#2f5f9c" stroke-width="78" stroke-linecap="round"/><path d="M226 408 Q226 600 58 566" fill="none" stroke="#2f5f9c" stroke-width="78" stroke-linecap="round"/><path d="M-120 566 Q-50 556 -14 470 M120 566 Q50 556 14 470" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/><path d="M-4 540 Q-52 470 -10 322 L-1 322 L-1 540Z M4 540 Q52 470 10 322 L1 322 L1 540Z" fill="#e7b183" stroke="#07060c" stroke-width="5"/>'
     h='<ellipse cx="-158" cy="6" rx="26" ry="44" fill="#c98d62"/><ellipse cx="158" cy="6" rx="26" ry="44" fill="#c98d62"/><path d="M-160 -8 q-12 14 -2 34 M160 -8 q12 14 2 34" fill="none" stroke="#96613f" stroke-width="6" stroke-linecap="round"/><path d="M0 -206 C122 -206 162 -112 156 -4 C150 104 84 196 0 200 C-84 196 -150 104 -156 -4 C-162 -112 -122 -206 0 -206Z" fill="url(#face)"/><path d="M-12 40 Q0 58 14 40" fill="none" stroke="#7a4632" stroke-width="7" stroke-linecap="round"/>'
@@ -102,9 +103,11 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
     if mood=='shock': P['sweat']=''.join(f'<path d="M{a} {b} q-{h_*.6:.0f} {h_} 0 {h_*1.5:.0f} q{h_*.6:.0f} -{h_*.5:.0f} 0 -{h_*1.5:.0f}Z" fill="#bfe9ff" stroke="#2a4a66" stroke-width="3"/>' for a,b,h_ in((-134,-66,24),(124,-92,28),(134,24,20)))
     t='<path d="M-168 -6 Q-190 -250 0 -262 Q190 -250 168 -6 Q150 -60 138 -104 Q96 -92 70 -138 Q30 -92 -30 -128 Q-70 -86 -128 -104 Q-150 -60 -168 -6Z" fill="#14111d"/><path d="M-120 -190 Q-40 -240 60 -224" fill="none" stroke="#3a4a66" stroke-width="8" stroke-linecap="round" opacity=".8"/>'
     if who=='jae': t='<ellipse cx="20" cy="-292" rx="74" ry="58" fill="#14111d"/><path d="M-10 -300 q30 -26 60 0" fill="none" stroke="#3a4a66" stroke-width="7"/>'+t+'<circle cx="-160" cy="52" r="13" fill="#ffd257"/><circle cx="160" cy="52" r="13" fill="#ffd257"/>'
+    if who=='angler': t+='<path d="M-150 -132 Q-146 -304 0 -306 Q146 -304 150 -132Z" fill="#cdb98a" stroke="#10131c" stroke-width="9"/><path d="M-152 -166 Q0 -134 152 -166 L150 -128 Q0 -98 -150 -128Z" fill="#6b5a35"/><path d="M-148 -142 Q0 -104 148 -142 Q226 -112 236 -76 Q0 -112 -236 -76 Q-226 -112 -148 -142Z" fill="#dccb9f" stroke="#10131c" stroke-width="9" stroke-linejoin="round"/>'
     P['hair']=t;P['brows']=w
     for q in P:
         if who=='boy': P[q]=P[q].replace('#14111d','#3a2418').replace('#3a4a66','#7a5238').replace('#2f5f9c','#4f7a3a').replace('#234a7c','#36572a')
         if who=='jae': P[q]=P[q].replace('#2f5f9c','#b5303a').replace('#234a7c','#7f1d27')
+        if who=='angler': P[q]=P[q].replace('#2f5f9c','#e8742c').replace('#234a7c','#a84a14').replace('#14111d','#2a1a14').replace('#3a4a66','#5a4034')
     return P
 def man(x,y,s,look=0,mood='shock',who='hero',pose='',full=False): return _still(man_parts(mood,who,pose,full,look),x,y,s)
