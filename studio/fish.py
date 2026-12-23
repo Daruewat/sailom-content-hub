@@ -259,7 +259,7 @@ def lakebg(W,H,hy,p='lake'):
     q=lake(W,H,hy);return lambda F,t:put(F,q)
 def lake(W,H,hy):
     r=random.Random(7);return S_(f'<rect width="{W}" height="{H}" fill="url(#dsky)"/>{clouds(W,hy)}{bank(W,hy)}<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#dwat)"/>'+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46)),W,H)
-def PL(sc): return sc.get('place') if sc.get('place') in('pond','rain','dawn','dam') else 'lake'
+def PL(sc): return sc.get('place') if sc.get('place') in('river','canal','res','dam','rain','dawn','pond') else 'lake'
 def s_host(w,sc,dur):
     W,H=D(w);hy=560 if w else 900;bg=lakebg(W,H,hy,PL(sc));x,y,k=(W*.5,520,1.25) if w else (W*.5,840,1.42);m=M.Who('man',x,y,k,W,H+500,sc.get('face','tired'),who='angler',look=0,seed=4);rd=random.Random(2);rf=S_(reeds(300,560,420,rd,11),600,600)
     tx,ty=(W*.70,690) if w else (70,1085)                                       # ป้ายชื่อ เฉพาะตอนเปิดตัว (ฉากที่ไม่มีการ์ดหรือชื่อเรื่อง)
@@ -277,7 +277,7 @@ def s_catch(w,sc,dur):
     ar=S_(f'<path d="M0 0" /><rect x="6" y="6" width="{int(560*ck)}" height="{int(74*ck)}" rx="30" fill="none" stroke="#ff3b2e" stroke-width="11"/>',int(580*ck),int(90*ck))
     def draw(F,t,talk):
         bg(F,t);b=5*math.sin(t*TAU*.5);m.draw(F,t,talk);rot=1.6*math.sin(t*TAU*.45);wg=.35+.9*max(0,math.sin(t*2.1))**6
-        f.draw(F,x+(40 if w else 0),fy+b,rot,0,t*TAU*2.2,wg);put(F,AL,T(x,y+400*k,0,b,rot*.5));put(F,AR,T(x,y+400*k,0,b,rot*.5));put(F,wf)
+        f.draw(F,x+(40 if w else 0)+(44*k if fi=='krai' else 0),fy+b,rot,0,t*TAU*2.2,wg);put(F,AL,T(x,y+400*k,0,b,rot*.5));put(F,AR,T(x,y+400*k,0,b,rot*.5));put(F,wf)
         for j in(0,.5): u=(t*.35+j)%1;put(F,rp,T(400,40,x-400,wl-40,0,(.75+.7*u)*k),.7*(1-u))
         a=dur*.42
         if fi=='chado' and a<t<dur*.86: u=ease((t-a)/.3);put(F,ar,T(290*ck,45*ck,x+(40 if w else 0)-390*ck,fy+b-48*ck,rot),u)
