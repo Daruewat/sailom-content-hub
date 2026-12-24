@@ -400,6 +400,11 @@ const fire=(d,id,v)=>{const e=$(d,id);e.value=v;e.dispatchEvent(new d.window.Eve
   [...w.document.querySelectorAll('#board .card')].find(c=>/ร่างเปล่า/.test(c.textContent)).click();await sleep(40);click(d,'aiBtn');await sleep(120);const q=w.__prompts.at(-1);ok(/950-1,150/.test(q)&&/กบยาง/.test(q),'fishing scripts are short and match the art');click(d,'cancelBtn');
   ['a1','a2','a3','a4'].forEach(k=>delete S[k]);w.eval('__notify()');await sleep(40)}
  d.window.document.querySelectorAll('.stg')[2].click();[...d.window.document.querySelectorAll('#board .card')].find(c=>/ลบฉัน/.test(c.textContent)).click();click(d,'delBtn');await sleep(80);
+ console.log('หน้าไม่เด้งตอนคอมรายงานความคืบหน้า');
+ {const S=d.window.__store,w=d.window,D=w.document;w.closeModal();w.setCh('all');S['zzw']={ch:'fish',plats:['YouTube Shorts'],title:'กำลังทำอยู่',stage:'draft',created:1,clip:{state:'working',pct:5,msg:'a',t:1}};w.__notify();await sleep(40);
+  w.setCh('fish',true);const c=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');S['zzw'].clip.pct=44;S['zzw'].clip.msg='b';w.__notify();await sleep(40);
+  const c2=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');ok(c&&c===c2&&/44%/.test(c.textContent)&&c.querySelector('.pbar i').style.width==='44%','progress updates in place, card not rebuilt');
+  S['zzw'].clip={state:'done',pct:100,t:1};S['zzw'].stage='review';w.__notify();await sleep(40);const c3=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');ok(c3&&c3!==c&&!/44%/.test(c3.textContent),'finished clip redraws');delete S['zzw'];w.__notify();await sleep(40)}
  click(d,'outBtn');await sleep(100);
  ok($(d,'gate').classList.contains('on')&&d.window.document.querySelectorAll('#board .card').length===0,'sign-out shows gate and clears board');
  ok(d.window.__errs.length===0,'no uncaught errors '+d.window.__errs.join('|'));
