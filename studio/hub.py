@@ -28,7 +28,7 @@ def dpapi(b,enc):
 class Unlinked(Exception): pass
 class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
     def __getattr__(s,k): return lambda *a,**q:None
-watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();stats=_NoWatch();keep=_NoWatch();QUIT=threading.Event()
+watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();stats=_NoWatch();keep=_NoWatch();away=_NoWatch();QUIT=threading.Event()
 LK=threading.RLock()
 def locked(f):
     def g(*a,**k):
@@ -297,6 +297,7 @@ def work(i,it):
     if e: say('ตัวช่วยวาดภาพยังไม่พร้อม',e);put(state='error',error='ตัวช่วยวาดภาพยังไม่พร้อม บอก Claude ได้เลย');return
     say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='');watch.tell('เริ่มทำคลิป: '+title)
     def hook(*a,**k):
+        away.tick()
         s=' '.join(map(str,a)).strip();print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)
         p=5+75*int(m[1])/int(m[2]) if m else 82+17*int(d[1])/int(d[2]) if d else None
         if p is None and not s.startswith(('กำลัง','คาดว่า','มีบาง')): return
@@ -323,7 +324,7 @@ def work(i,it):
     def fin():
         cur=doc(api('GET','/items/'+urllib.parse.quote(i,safe='')))[1]
         if cur.get('stage','draft')=='draft': f['stage']='review'
-        c.update(state='done',pct=100,msg='',weak=w,folder=rel(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
+        c.pop('tries',None);c.update(state='done',pct=100,msg='',weak=w,folder=rel(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
     retry(fin);poke();say('เสร็จแล้ว',title);pv=glob.glob(glob.escape(o)+'/*ปกแนวตั้ง.jpg');watch.tell(f'คลิปเสร็จแล้ว: {title}\nใช้เวลา {(time.time()-t)/60:.0f} นาที เข้าเว็บไปตรวจและกดอนุมัติได้เลย',pv[0] if pv else None)
 def poke():
     w=getattr(keep,'WAKE',None)
@@ -336,7 +337,7 @@ def retry(f):
             if e.code==404: say('งานนี้ถูกลบจากเว็บแล้ว');return
             err=e
         except (OSError,Unlinked) as e: err=e
-        say('รอเน็ตเพื่อส่งผล',type(err).__name__);time.sleep(min(300,POLL*(n+1)))
+        away.tick();say('รอเน็ตเพื่อส่งผล',type(err).__name__);time.sleep(min(300,POLL*(n+1)))
 # ---------- หน้าเว็บเล็กในเครื่อง: เชื่อมบัญชี + เปิดดูคลิป (เข้าได้เฉพาะเครื่องนี้) ----------
 class S(http.server.ThreadingHTTPServer): allow_reuse_address=not NT;daemon_threads=True   # บน Windows ค่าเดิมยอมให้เปิดซ้อนได้
 class H(http.server.BaseHTTPRequestHandler):
@@ -411,14 +412,16 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py')) if os.path.exists(f)];me=fresh()
-    try: srv=S(('127.0.0.1',PORT),H)
-    except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py')) if os.path.exists(f)];me=fresh()
+    for n in range(8):                       # ตอนเปิดตัวเองใหม่ พอร์ตเดิมอาจยังปล่อยไม่ทัน
+        try: srv=S(('127.0.0.1',PORT),H);break
+        except OSError: time.sleep(2)
+    else: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');raise SystemExit(3)
     o=J('cache','link.bin')                    # ย้ายชื่อกุญแจ: โปรแกรมรุ่นเก่าที่ค้างอยู่เบื้องหลังจะหากุญแจไม่เจอแล้วหยุดอ่านฐานข้อมูลเอง
     if os.path.exists(o): os.path.exists(TOK) and os.remove(o) or os.path.exists(o) and os.replace(o,TOK)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
-    global watch,yt,fb,shopee,stats,keep
+    global watch,yt,fb,shopee,stats,keep,away
     try:
         sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
     except Exception as e: say('ตัวแจ้งเตือนยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__)
@@ -434,16 +437,21 @@ def main():
     except Exception as e: say('เตรียมเครื่องมือไม่สำเร็จ',e)
     try: import keep as k_;k_.start(sys.modules[__name__]);keep=k_
     except Exception as e: say('ตัวสำรองยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
+    try: import away as a_;a_.start(sys.modules[__name__]);away=a_
+    except Exception as e: say('ตัวดูแลตอนไม่อยู่ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0
     while True:
+        away.tick()
         try:
             token()
             if first:
                 for i,it in query('working'):
-                    if (it.get('clip') or {}).get('pc')==socket.gethostname(): patch(i,{'clip':{**it['clip'],'state':'queued','msg':'ทำต่อจากที่ค้าง'}})
+                    if (it.get('clip') or {}).get('pc')==socket.gethostname(): 
+                        n=(it['clip'].get('tries') or 0)+1      # คลิปที่ทำแล้วล้มทั้งโปรแกรมซ้ำๆ ต้องไม่ขวางคิวตลอดไป
+                        patch(i,{'clip':{**it['clip'],'tries':n,**({'state':'queued','msg':'ทำต่อจากที่ค้าง'} if n<6 else {'state':'error','error':'ทำค้างซ้ำหลายรอบ พักไว้ก่อน บอก Claude ได้เลย'})}})
                 beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่');e=ready_draw();say('ตัวช่วยวาดภาพพร้อม' if not e else 'ตัวช่วยวาดภาพยังไม่พร้อม '+e)
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ก่อนเริ่มงานถัดไป
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();away.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
