@@ -293,8 +293,9 @@ def s_catch(w,sc,dur):
     return draw
 SHOTS={'f_cut':s_cut,'f_lure':s_lure,'f_host':s_host,'f_catch':s_catch}
 def shot(n):
-    if n in SHOTS: return SHOTS[n]
-    import fish2;return fish2.SHOTS.get(n)
+    import fish2,fish3;f=SHOTS.get(n) or fish2.SHOTS.get(n)
+    if not f: return fish3.SHOTS.get(n)
+    return lambda w,sc,dur: fish3.withsrc(f(w,sc,dur),sc,*D(w),w) if sc.get('src') else f(w,sc,dur)
 def art_cover(W,H,w):
     """ปก: ชะโดพุ่งงับกบ น้ำแตก"""
     wy=int(H*(.52 if w else .30));r=random.Random(4);fx,fy,fs,rot=(1500,760,1.22,-128) if w else (560,930,1.2,-62)
