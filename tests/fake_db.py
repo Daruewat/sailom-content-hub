@@ -27,6 +27,23 @@ class H(http.server.BaseHTTPRequestHandler):
             TG.append([m,json.loads(b) if m=='sendMessage' else b.decode('utf-8','replace')[:900]]);return s.r(200,{'result':{}})
         if '/token' in s.path:
             q=urllib.parse.parse_qs(b.decode());return s.r(200,{'id_token':'ID','refresh_token':'RT2','expires_in':'3600'}) if q['refresh_token'][0] in('RT1','RT2') else s.r(400,{})
+        sq=json.loads(b)['structuredQuery'];sel=[f['fieldPath'] for f in sq.get('select',{}).get('fields',[])]
+        if sel:
+            real=s.r
+            def cut(c,o):
+                for x in o:
+                    if 'document' in x:
+                        g={}
+                        for p in sel:
+                            t,_,u=p.partition('.');v0=x['document']['fields'].get(t)
+                            if v0 is None: continue
+                            if not u: g[t]=v0
+                            else:
+                                q=v0.get('mapValue',{}).get('fields',{})
+                                if u in q: g.setdefault(t,{'mapValue':{'fields':{}}})['mapValue']['fields'][u]=q[u]
+                        x['document']={'name':x['document']['name'],'fields':g}
+                real(c,o)
+            s.r=cut
         w=json.loads(b)['structuredQuery']['where']['fieldFilter'];v=w['value'].get('stringValue')
         if w['field']['fieldPath']=='__name__': assert w['value']['referenceValue'].startswith('projects/');return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in sorted(D.items()) if k<'~'] or [{'readTime':'x'}])
         if w['field']['fieldPath'] in('kind','stage'): return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in list(D.items()) if f.get(w['field']['fieldPath'],{}).get('stringValue')==v] or [{'readTime':'x'}])

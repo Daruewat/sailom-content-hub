@@ -70,16 +70,18 @@ def api(method,path,body=None):
     q=urllib.request.Request(DB+path,json.dumps(body).encode() if body is not None else None,{'Authorization':'Bearer '+token(),'Content-Type':'application/json'},method=method)
     return json.load(urllib.request.urlopen(q,timeout=30))
 def doc(d): return d['name'].rsplit('/',1)[1],{k:dec(v) for k,v in d.get('fields',{}).items()}
+LIGHT='kind ch plat plats title note link stage ready at scenes proj clip style created cap prev last full list yt fb fix arc posted postedAt pv days dir do err facts foot got kw msg n name pics price seen shop src state stop t tips to topics v ver want wait pull why'.split()
+def pick(fields): return {'select':{'fields':[{'fieldPath':f} for f in fields]}}      # ไม่ดึงภาพปกมาด้วย โควตาส่งออกฟรีมี 10 GB ต่อเดือน
 def query(state):
     r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':enc(state)}},'limit':20}})
     return [doc(x['document']) for x in r if 'document' in x]
 def patch(i,f,exists=True):
     if not f: raise ValueError('patch ว่าง')      # ไม่มี updateMask = เขียนทับทั้งเอกสาร ห้ามเด็ดขาด
     q=[('updateMask.fieldPaths',k) for k in f]+([('currentDocument.exists',str(exists).lower())] if exists is not None else [])
-    return api('PATCH','/items/'+urllib.parse.quote(i,safe='')+'?'+urllib.parse.urlencode(q),{'fields':{k:enc(v) for k,v in f.items()}})
-def every():
+    return api('PATCH','/items/'+urllib.parse.quote(i,safe='')+'?'+urllib.parse.urlencode(q+[('mask.fieldPaths','kind')]),{'fields':{k:enc(v) for k,v in f.items()}})
+def every(light=False):
     ref=DB.split('/v1/',1)[1]+'/items/~'                    # เอกสารที่ขึ้นต้น ~ คือวิดีโอตัวอย่าง ใหญ่ ไม่ต้องโหลดมาด้วย
-    r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'__name__'},'op':'LESS_THAN','value':{'referenceValue':ref}}}}})
+    r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'__name__'},'op':'LESS_THAN','value':{'referenceValue':ref}}},**(pick(LIGHT) if light else {})}})
     return {k:v for k,v in (doc(x['document']) for x in r if 'document' in x) if v.get('kind')!='cfg'}   # ไม่แตะค่าตั้งส่วนตัว เช่น คีย์ AI
 _snap=0
 @locked
@@ -87,7 +89,7 @@ def snapshot(force=False):
     """สำเนาสิ่งที่อยู่ในเว็บ ไว้ให้ Claude อ่านจากในแชท"""
     global _snap
     if not force and time.time()-_snap<900: return
-    s={k:{a:b for a,b in v.items() if a not in('thumb','thumbV')} for k,v in every().items()};p=J('cache','web-state.json')
+    s={k:{a:b for a,b in v.items() if a not in('thumb','thumbV')} for k,v in every(True).items()};p=J('cache','web-state.json')
     json.dump({'at':time.strftime('%F %T'),'items':s},open(p+'.tmp','w',encoding='utf-8'),ensure_ascii=False,indent=1);os.replace(p+'.tmp',p);_snap=time.time()
 st={'state':'idle','msg':'พร้อมทำงาน','last':0}
 @locked
@@ -205,7 +207,7 @@ def nudge():
         raise
     on=[k for k in('tuppa','fish') if c.get(k) is True and time.time()*1000-(c.get('last_'+k) or 0)>20*36e5]
     if not on: return
-    L=[v for v in every().values() if not v.get('kind') and v.get('stage')!='posted' and (v.get('clip') or {}).get('state') not in(None,'error')]
+    L=[v for v in every(True).values() if not v.get('kind') and v.get('stage')!='posted' and (v.get('clip') or {}).get('state') not in(None,'error')]
     if all(sum(v.get('ch')==k for v in L)>=3 for k in on): return
     open(f,'w').write(time.strftime('%F %T'));say('คลิปใกล้หมด เปิดเว็บให้เติมคลิปเอง')
     if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB)
@@ -266,7 +268,7 @@ def recover():
         if it and ((it.get('clip') or {}).get('state')!='done' or not o or not it.get('proj')): continue
         if it:
             P={**it['proj'],'cover':c};say('ทำภาพปก',it.get('title'));footage(P)
-            try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o),'thumbV':thumb(o,'ตั้ง')})
+            try: dress(o,P);patch(i,{'proj':P,'thumb':thumb(o),'thumbV':thumb(o,'ตั้ง')});poke()
             except urllib.error.URLError: raise
             except Exception as e: say('ทำภาพปกไม่สำเร็จ',e)
         q=pend();q.pop(i,None) if q.get(i)==c else None;pend(q)
@@ -322,7 +324,10 @@ def work(i,it):
         cur=doc(api('GET','/items/'+urllib.parse.quote(i,safe='')))[1]
         if cur.get('stage','draft')=='draft': f['stage']='review'
         c.update(state='done',pct=100,msg='',weak=w,folder=rel(o),took=int(time.time()-t),doneAt=int(time.time()*1000));patch(i,{**f,'clip':c})
-    retry(fin);say('เสร็จแล้ว',title);pv=glob.glob(glob.escape(o)+'/*ปกแนวตั้ง.jpg');watch.tell(f'คลิปเสร็จแล้ว: {title}\nใช้เวลา {(time.time()-t)/60:.0f} นาที เข้าเว็บไปตรวจและกดอนุมัติได้เลย',pv[0] if pv else None)
+    retry(fin);poke();say('เสร็จแล้ว',title);pv=glob.glob(glob.escape(o)+'/*ปกแนวตั้ง.jpg');watch.tell(f'คลิปเสร็จแล้ว: {title}\nใช้เวลา {(time.time()-t)/60:.0f} นาที เข้าเว็บไปตรวจและกดอนุมัติได้เลย',pv[0] if pv else None)
+def poke():
+    w=getattr(keep,'WAKE',None)
+    if hasattr(w,'set'): w.set()      # มีคลิปใหม่ ให้ตัวส่งคลิปขึ้นเว็บทำงานเลย
 def retry(f):
     """ผลลัพธ์ของงานต้องส่งถึงเว็บ เน็ตหลุดก็รอ"""
     for n in range(200):

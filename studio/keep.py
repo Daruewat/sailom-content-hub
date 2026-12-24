@@ -1,7 +1,7 @@
 """สองงานเงียบๆ ของคอม: ย่อคลิปที่เสร็จแล้วส่งเข้าฐานข้อมูลส่วนตัว ให้เปิดดูในเว็บได้จากทุกเครื่อง และสำรองงานออกนอกโฟลเดอร์นี้
 ไม่สำรองรหัสหรือสิทธิ์ใดๆ (cache/*.bin คีย์ AI) ไฟล์เสียงต้นแบบขึ้น OneDrive เฉพาะเมื่อเจ้าของเปิดในเว็บ ไม่ลบไฟล์ของเจ้าของ"""
 import glob,json,os,shutil,subprocess,threading,time,urllib.error
-STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();H=None;_b=0;CAP=3_000_000_000;_bad={}
+STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;_bad={}
 def ff(n): return shutil.which(n) or n
 LOW={'creationflags':0x4000} if os.name=='nt' else {}              # ให้งานทำคลิปได้ใช้เครื่องก่อน
 # ---------- คลิปตัวอย่าง ----------
@@ -16,7 +16,7 @@ def drop(i,a,b):
             if e.code!=404: raise
 def previews(now=None):
     now=now or time.time()
-    r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':H.enc('done')}},'limit':200}})
+    r=H.api('POST',':runQuery',{'structuredQuery':{**H.pick(['stage','title','clip.state','pv','postedAt']),'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':H.enc('done')}},'limit':200}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
         pv=it.get('pv') or {};c=it['clip']
         if it.get('stage')=='posted':
@@ -95,10 +95,13 @@ def backup(now=None):
         out.append(r)
     H.patch('keep-status',{'kind':'stat','t':int(now*1000),'to':out},exists=None);H.say('สำรองงานแล้ว',', '.join(f"{r['kind']} {r.get('mb','-')} MB" for r in out if r['ok']) or 'ไม่สำเร็จ')
 def loop():
-    global _b;ask=0
+    global _b;ask=0;seen=0
     while not STOP.wait(STEP):
         try:
-            while previews() and not STOP.is_set(): pass
+            if WAKE.is_set() or time.time()-seen>1800:          # ดูเมื่อมีคลิปเสร็จใหม่ หรือทุกครึ่งชั่วโมง ไม่ถามฐานข้อมูลทุกนาที
+                WAKE.clear()
+                while previews() and not STOP.is_set(): pass
+                seen=time.time()
             try: a=H.doc(H.api('GET','/items/keep-cfg'))[1].get('t') or 0
             except urllib.error.HTTPError as e:
                 if e.code!=404: raise

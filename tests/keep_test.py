@@ -14,7 +14,7 @@ for d in('studio/__pycache__','voice','cache','clips/ก/เรื่อง'): o
 for f in('make.py','studio/a.py','studio/__pycache__/x.pyc','voice/me.wav','cache/yt.bin','clips/ก/เรื่อง/เรื่อง.srt'): open(R+'/'+f,'w').write('x')
 V=R+'/clips/ก/เรื่อง/เรื่อง แนวตั้ง.mp4';mk=lambda:subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=s=540x960:d=8:r=24','-f','lavfi','-i','sine=d=8','-shortest',V],check=True)
 mk();open(R+'/clips/ก/เรื่อง/เรื่อง แนวนอน.mp4','w').write('y');open(R+'/clips/ก/เรื่อง/.item','w').write('i1')
-keep.H=types.SimpleNamespace(R=R,J=lambda *a:os.path.join(R,*a),api=api,doc=lambda d:d,enc=lambda v:v,patch=lambda i,f,exists=True:DB.setdefault(i,{}).update(f),say=lambda *a:None,home=lambda i:R+'/clips/ก/เรื่อง' if i=='i1' else None,tags=lambda:glob.glob(R+'/clips/*/*/.item'),every=lambda:{k:'v' for k in DB if k<'~'},Unlinked=KeyError)
+keep.H=types.SimpleNamespace(pick=lambda f:{},R=R,J=lambda *a:os.path.join(R,*a),api=api,doc=lambda d:d,enc=lambda v:v,patch=lambda i,f,exists=True:DB.setdefault(i,{}).update(f),say=lambda *a:None,home=lambda i:R+'/clips/ก/เรื่อง' if i=='i1' else None,tags=lambda:glob.glob(R+'/clips/*/*/.item'),every=lambda:{k:'v' for k in DB if k<'~'},Unlinked=KeyError)
 keep.PART=60000;DB['i1']={'title':'เรื่อง','stage':'review','clip':{'state':'done'}}
 ok(keep.previews() is True and DB['i1']['pv']['n']>=2,'preview sent in parts '+str(DB['i1'].get('pv')));b=b''.join(DB[f'~pv-i1-{n}']['b'] for n in range(DB['i1']['pv']['n']));open(T+'/p.mp4','wb').write(b)
 w=subprocess.run(['ffprobe','-v','error','-show_entries','stream=height,codec_name','-of','csv=p=0',T+'/p.mp4'],capture_output=True,text=True).stdout;ok('h264,640' in w and 'aac' in w,'parts join into a playable file')

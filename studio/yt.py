@@ -138,7 +138,7 @@ def recover(now=None):
     now=now or time.time()
     if now-AGAIN[0]<float(os.environ.get('YT_COVER',7200)): return
     AGAIN[0]=now;no=set()
-    r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'yt.thumb'},'op':'EQUAL','value':H.enc('ไม่ได้')}},'limit':40}})
+    r=H.api('POST',':runQuery',{'structuredQuery':{**H.pick(['kind','stage','ch','title','cap','plats','at','clip.state','posted','yt','fb','proj.mode']),'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'yt.thumb'},'op':'EQUAL','value':H.enc('ไม่ได้')}},'limit':40}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
         k=it.get('ch');y=it.get('yt') or {}
         if k in no or k not in on() or not y.get('id') or y.get('thumb')!='ไม่ได้' or not spot(it): continue
@@ -163,7 +163,7 @@ def follow(i,it):
     elif time.time()>ts(y['at'])+1800 and y.get('state')!='error': setyt(i,state='error',msg='ถึงเวลาแล้วแต่ YouTube ยังไม่เปิดสาธารณะ เปิด YouTube Studio ดู');H.watch.tell('YouTube ยังไม่เปิดคลิปนี้: '+it['title'])
 def tick(now=None):
     now=now or time.time()
-    r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'stage'},'op':'EQUAL','value':H.enc('sched')}},'limit':60}})
+    r=H.api('POST',':runQuery',{'structuredQuery':{**H.pick(['kind','stage','ch','title','cap','plats','at','clip.state','posted','yt','fb','proj.mode']),'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'stage'},'op':'EQUAL','value':H.enc('sched')}},'limit':60}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
         k=it.get('ch');y=it.get('yt') or {}
         if k not in on() or not spot(it) or it.get('kind'): continue
