@@ -27,7 +27,8 @@ class H(http.server.BaseHTTPRequestHandler):
             TG.append([m,json.loads(b) if m=='sendMessage' else b.decode('utf-8','replace')[:900]]);return s.r(200,{'result':{}})
         if '/token' in s.path:
             q=urllib.parse.parse_qs(b.decode());return s.r(200,{'id_token':'ID','refresh_token':'RT2','expires_in':'3600'}) if q['refresh_token'][0] in('RT1','RT2') else s.r(400,{})
-        w=json.loads(b)['structuredQuery']['where']['fieldFilter'];v=w['value']['stringValue']
+        w=json.loads(b)['structuredQuery']['where']['fieldFilter'];v=w['value'].get('stringValue')
+        if w['field']['fieldPath']=='__name__': assert w['value']['referenceValue'].startswith('projects/');return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in sorted(D.items()) if k<'~'] or [{'readTime':'x'}])
         if w['field']['fieldPath'] in('kind','stage'): return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in list(D.items()) if f.get(w['field']['fieldPath'],{}).get('stringValue')==v] or [{'readTime':'x'}])
         s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in D.items() if f.get('clip',{}).get('mapValue',{}).get('fields',{}).get('state',{}).get('stringValue')==v] or [{'readTime':'x'}])
     def do_DELETE(s): D.pop(urllib.parse.urlparse(s.path).path.split('/items/')[1],None);s.r(200,{})
