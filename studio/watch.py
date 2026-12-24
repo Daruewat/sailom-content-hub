@@ -74,7 +74,7 @@ def lhm():
     global _lhm
     if time.time()<_lhm: return {}
     try: d=json.load(urllib.request.urlopen(os.environ.get('LHM','http://127.0.0.1:8085/data.json'),timeout=2))
-    except Exception: _lhm=time.time()+300;return {}
+    except Exception: _lhm=time.time()+45;return {}
     o={'fan':[]};num=lambda v:float(re.sub(r'[^\d.]','',v.replace(',','.')) or 0)
     def go(n,cpu):
         t=str(n.get('Text',''));v=str(n.get('Value',''));cpu=cpu or bool(re.search(r'ryzen|intel core|\bcpu\b',t,re.I) and n.get('Children'))
