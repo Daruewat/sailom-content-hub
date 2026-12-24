@@ -28,7 +28,7 @@ def dpapi(b,enc):
 class Unlinked(Exception): pass
 class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
     def __getattr__(s,k): return lambda *a,**q:None
-watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();QUIT=threading.Event()
+watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();QUIT=threading.Event()
 LK=threading.RLock()
 def locked(f):
     def g(*a,**k):
@@ -96,7 +96,7 @@ def beat(state=None,msg=None,force=False):
     if state: force=force or state!=st['state'];st['state']=state
     if msg is not None: st['msg']=msg
     if force or time.time()-st['last']>60:
-        st['last']=time.time();patch(PC,{'kind':'pc','name':socket.gethostname(),'at':int(time.time()*1000),'state':st['state'],'msg':st['msg'],'ver':VER,'yt':yt.on() or [],'fb':fb.on() or []},exists=None)
+        st['last']=time.time();patch(PC,{'kind':'pc','name':socket.gethostname(),'at':int(time.time()*1000),'state':st['state'],'msg':st['msg'],'ver':VER,'yt':yt.on() or [],'fb':fb.on() or [],'shop':bool(shopee.on())},exists=None)
 # ---------- คำสั่งจากแชท ----------
 @locked
 def pend(q=None):
@@ -128,24 +128,56 @@ def inbox():
         os.makedirs(J('inbox',d),exist_ok=True);os.replace(f,J('inbox',d,os.path.basename(f)))
     if n: say(f'อัปเดตเว็บตามที่สั่งในแชท {n} รายการ');snapshot(True)
 # ---------- วิดีโอสินค้าที่ถ่ายเอง: หนึ่งสินค้าหนึ่งโฟลเดอร์ใต้ "สินค้า" ----------
-VIDS=('.mp4','.mov','.m4v','.3gp','.webm','.mkv','.jpg','.jpeg','.png','.webp');_foot=0
+VIDS=('.mp4','.mov','.m4v','.3gp','.webm','.mkv','.jpg','.jpeg','.png','.webp');_foot=0;_live=False
 def shelf(pid):
     for t in glob.glob(J('สินค้า','*','.item')):
         try:
             if open(t).read()==pid: return os.path.dirname(t)
         except OSError: pass
 def shots(d): return sorted(f for f in os.listdir(d) if f.lower().endswith(VIDS))
+def pull(i,it):
+    """ลิงก์อย่างเดียว: ขอข้อมูลกับรูปหลักจาก Shopee แล้วส่งรูปเล็กกลับไปให้เว็บเขียนบท"""
+    try:
+        if not shopee.on(): raise ValueError('ยังไม่ได้เชื่อม Shopee นายหน้าในคอม')
+        x=shopee.look(it.get('link',''));b=shopee.photo(x.pop('img'))
+    except (ValueError,KeyError,TypeError,OSError) as e: patch(i,{'pull':False,'err':str(e)[:160] if isinstance(e,ValueError) else 'ดึงข้อมูลจาก Shopee ไม่ได้ ลองใหม่'});say('ดึงสินค้าจากลิงก์ไม่ได้',type(e).__name__,e);return None
+    from PIL import Image
+    im=Image.open(io.BytesIO(b));im.thumbnail((640,640));o=io.BytesIO();im.save(o,'JPEG',quality=80);x={**x,'pull':False,'err':'','see':base64.b64encode(o.getvalue()).decode(),'pics':1}
+    it.update(x);d=room(i,it);open(os.path.join(d,'p1.jpg'),'wb').write(b);patch(i,{**x,'got':1});it['got']=1;say('ดึงสินค้าจากลิงก์แล้ว',x['title'][:40]);return d
+def room(i,it):
+    d=shelf(i)
+    if not d:
+        n=re.sub(r'[\\/:*?"<>|#%&\s]+',' ',str(it.get('title') or '')).strip(' .')[:50].strip(' .') or i;d=J('สินค้า',n)
+        if os.path.exists(d): d+=f' ({i[-5:]})'
+        os.makedirs(d);open(os.path.join(d,'.item'),'w').write(i);say('สร้างโฟลเดอร์สินค้า',os.path.basename(d))
+    return d
+def photos(i,it,d):
+    """รับรูปที่เจ้าของเลือกในเว็บ เก็บลงโฟลเดอร์สินค้า แล้วลบสำเนาในเว็บ"""
+    from PIL import Image
+    n=min(12,int(it.get('pics') or 0))
+    for k in range(1,n+1):
+        try: v=doc(api('GET',f'/items/img-{i}-{k}'))[1]
+        except urllib.error.HTTPError as e:
+            if e.code==404: return False            # เว็บยังส่งไม่ครบ รอบหน้ามาใหม่
+            raise
+        im=Image.open(io.BytesIO(base64.b64decode(v['pic']))).convert('RGB');im.thumbnail((2000,2000));im.save(os.path.join(d,f'p{k}.jpg'),'JPEG',quality=92)
+    patch(i,{'got':n});it['got']=n;say(f'รับรูปสินค้า {n} รูป',str(it.get('title'))[:40])
+    for k in range(1,n+1):
+        try: api('DELETE',f'/items/img-{i}-{k}')
+        except (OSError,ValueError): pass
+    return True
+@locked
 def products(force=False):
     """สร้างโฟลเดอร์ให้สินค้าใหม่ในเว็บ และรายงานจำนวนไฟล์ที่วางไว้"""
-    global _foot
-    if not force and time.time()-_foot<float(os.environ.get('HUB_FOOT',90)): return
-    _foot=time.time();r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'kind'},'op':'EQUAL','value':enc('product')}},'limit':100}})
+    global _foot,_live
+    if not force and time.time()-_foot<float(os.environ.get('HUB_FOOT',20 if _live else 90)): return
+    _live=False;_foot=time.time();r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'kind'},'op':'EQUAL','value':enc('product')}},'limit':100}})
     for i,it in (doc(x['document']) for x in r if 'document' in x):
-        d=shelf(i)
-        if not d:
-            n=re.sub(r'[\\/:*?"<>|#%&\s]+',' ',str(it.get('title') or '')).strip(' .')[:50].strip(' .') or i;d=J('สินค้า',n)
-            if os.path.exists(d): d+=f' ({i[-5:]})'
-            os.makedirs(d);open(os.path.join(d,'.item'),'w').write(i);say('สร้างโฟลเดอร์สินค้า',os.path.basename(d))
+        if it.get('pull') or (it.get('pics') or 0)>(it.get('got') or 0): _live=True       # มีของรออยู่ ถามถี่ขึ้น
+        if it.get('pull'): pull(i,it);continue
+        if it.get('err') and not it.get('pics'): continue
+        d=room(i,it)
+        if (it.get('pics') or 0)>(it.get('got') or 0): photos(i,it,d)
         n=len(shots(d));b=os.path.basename(d)
         if it.get('foot')!=n or it.get('dir')!=b: patch(i,{'foot':n,'dir':b})
 def footage(P):
@@ -153,6 +185,12 @@ def footage(P):
     os.environ.pop('FOOT_DIR',None)
     if not P.get('foot'): return None
     d=shelf(str(P['foot']))
+    if P.get('pics') and (not d or not shots(d)):
+        for _ in range(6):
+            products(True);d=shelf(str(P['foot']))
+            if d and shots(d): break
+            time.sleep(float(os.environ.get('HUB_WAIT',10)))
+        else: return 'รูปสินค้ายังมาไม่ถึงคอม ลองกดทำใหม่'
     if not d or not shots(d): return 'ยังไม่มีวิดีโอในโฟลเดอร์สินค้า ถ่ายแล้ววางก่อน'
     os.environ['FOOT_DIR']=d
 _auto=0
@@ -313,6 +351,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if p=='/youtube/back': m=yt.arrive(urllib.parse.parse_qs(urllib.parse.urlparse(s.path).query));threading.Thread(target=beat,kwargs={'force':True},daemon=True).start();return s.page(yt.page(m,NONCE))
             return s.page(yt.page(nonce=NONCE))
         if p=='/facebook' and not isinstance(fb,_NoWatch): return s.page(fb.page(nonce=NONCE))
+        if p=='/shopee' and not isinstance(shopee,_NoWatch): return s.page(shopee.page(nonce=NONCE))
         if p.startswith('/item/'):
             o=home(p[6:])
             if o: return s.go('/clips/'+urllib.parse.quote(rel(o))+'/')
@@ -356,6 +395,10 @@ class H(http.server.BaseHTTPRequestHandler):
             q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),8000)).decode())
             if not secrets.compare_digest(q.get('nonce',[''])[0].encode(),NONCE.encode()): return s.page('<p>หน้านี้หมดอายุ <a href="/facebook">เปิดใหม่</a></p>',403)
             m=fb.post(q);threading.Thread(target=beat,kwargs={'force':True},daemon=True).start();return s.page(fb.page(m,NONCE))
+        if s.ok() and s.path=='/shopee' and not isinstance(shopee,_NoWatch):
+            q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),4000)).decode())
+            if not secrets.compare_digest(q.get('nonce',[''])[0].encode(),NONCE.encode()): return s.page('<p>หน้านี้หมดอายุ <a href="/shopee">เปิดใหม่</a></p>',403)
+            m=shopee.post(q);threading.Thread(target=beat,kwargs={'force':True},daemon=True).start();return s.page(shopee.page(m,NONCE))
         if not s.ok() or s.path!='/pair': return s.send_error(403)
         say('ได้รับคำขอเชื่อมจากเว็บ');q=urllib.parse.parse_qs(s.rfile.read(min(int(s.headers.get('Content-Length',0)),20000)).decode())
         if not secrets.compare_digest(q.get('nonce',[''])[0],NONCE) or not q.get('token'): say('รหัสเชื่อมไม่ตรงหรือหมดอายุ');return s.page('<p>ลิงก์เชื่อมหมดอายุ <a href="/pair">ลองใหม่</a></p>',403)
@@ -364,12 +407,12 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py')) if os.path.exists(f)];me=fresh()
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
-    global watch,yt,fb
+    global watch,yt,fb,shopee
     try:
         sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
     except Exception as e: say('ตัวแจ้งเตือนยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__)
@@ -377,6 +420,8 @@ def main():
     except Exception as e: say('ตัวส่ง YouTube ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import fb as f_;f_.start(sys.modules[__name__]);fb=f_
     except Exception as e: say('ตัวส่ง Facebook ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
+    try: import shopee as s_;s_.start(sys.modules[__name__]);shopee=s_
+    except Exception as e: say('ตัวเชื่อม Shopee ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import make;make.tools()
     except Exception as e: say('เตรียมเครื่องมือไม่สำเร็จ',e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0

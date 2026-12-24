@@ -30,6 +30,7 @@ class H(http.server.BaseHTTPRequestHandler):
         w=json.loads(b)['structuredQuery']['where']['fieldFilter'];v=w['value']['stringValue']
         if w['field']['fieldPath'] in('kind','stage'): return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in list(D.items()) if f.get(w['field']['fieldPath'],{}).get('stringValue')==v] or [{'readTime':'x'}])
         s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in D.items() if f.get('clip',{}).get('mapValue',{}).get('fields',{}).get('state',{}).get('stringValue')==v] or [{'readTime':'x'}])
+    def do_DELETE(s): D.pop(urllib.parse.urlparse(s.path).path.split('/items/')[1],None);s.r(200,{})
     def do_PATCH(s):
         u=urllib.parse.urlparse(s.path);q=urllib.parse.parse_qs(u.query);k=u.path.split('/items/')[1];f=json.loads(s.body())['fields'];m=q.get('updateMask.fieldPaths');e=q.get('currentDocument.exists',[None])[0]
         if not m: L.append('NOMASK '+k)

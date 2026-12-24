@@ -72,4 +72,5 @@ def s_clip(w,sc,dur):
             u=min(1,max(0,(t-a)/.28))
             if u: put(F,sp,T(x,y,0,bob*float(np.sin(t*6)),0,.7+.3*ease(u)+.1*float(np.sin(np.pi*u))),ease(u*1.5))
     draw.push=.03;return draw
-SHOTS={'r_clip':s_clip}
+import pics
+SHOTS={'r_clip':s_clip,**pics.SHOTS}
