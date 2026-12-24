@@ -1021,7 +1021,7 @@ function pvUi(){var it=editing&&items[editing],c=(it&&it.clip)||{},n=it&&it.pv&&
   a.hidden=!(it.arc||it.stage==='draft'&&c.state!=='working'&&c.state!=='queued');a.textContent=it.arc?'เอาออกจากคลัง':'เก็บเข้าคลังร่าง';$('pvGo').hidden=!d||it.stage==='posted'||!!pvFor;$('pvGo').disabled=!n;$('pvGo').textContent=n?'ดูคลิป ('+(it.pv.kb/1024).toFixed(1)+' MB)':'คอมกำลังเตรียมคลิปให้ดู';dlUi();$('pvBox').hidden=a.hidden&&$('pvGo').hidden&&$('dlGo').hidden&&!pvFor}
 /* ไฟล์ตัวเต็ม: ขอ -> คอมส่งขึ้นเป็นชิ้น -> โหลดหรือแชร์จากมือถือ คอมลบเองใน 2 วัน */
 var dlFile=null,dlId='',dlBusy=false,dlErr='';
-function dlOk(it){var d=it&&it.dl;return !!(d&&d.n&&Date.now()-d.at<17e7)}
+function dlOk(it){var d=it&&it.dl;return !!(d&&d.n&&Date.now()-d.at<17e7&&d.at>((it.clip||{}).doneAt||0))}
 function dlUi(){var it=editing&&items[editing],b=$('dlGo'),m=$('dlMsg'),ask=it&&((items[KCF]||{}).dl||{})[editing]||0,d=(it&&it.dl)||{},wait=ask>(d.at||0)&&Date.now()-ask<864e5,pc=pcState();if(!it||(it.clip||{}).state!=='done'){b.hidden=$('dlSh').hidden=m.hidden=true;return}
   if(dlId!==editing){dlFile=null;dlId=editing;dlErr=''}b.hidden=false;b.disabled=dlBusy||wait;b.textContent=dlBusy?'กำลังโหลด...':wait?'คอมกำลังเตรียมไฟล์':dlOk(it)?'โหลดตัวเต็ม ('+(d.kb/1024).toFixed(1)+' MB)':'ขอไฟล์ตัวเต็ม';
   $('dlSh').hidden=!(dlFile&&navigator.canShare&&navigator.canShare({files:[dlFile]}));var t=dlErr||(dlFile?'บันทึกลงเครื่องแล้ว ดูในโฟลเดอร์ดาวน์โหลด หรือกดแชร์เข้าแอปที่จะลง':wait?(pc&&pc.on?'ราว 1-3 นาที ปิดหน้านี้แล้วกลับมาโหลดทีหลังได้':'คอมปิดอยู่ จะเตรียมให้เมื่อเปิดคอม'):d.err||'');m.hidden=!t;m.textContent=t}
