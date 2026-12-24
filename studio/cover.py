@@ -66,7 +66,9 @@ def spec(P):
     c['text']=[str(t).strip()[:24] for t in c['text'] if str(t).strip()][:3]
     if c.get('art') not in(*ART,'scene'):
         S=P['scenes'];g=lambda s:s.get('lady') not in(None,False) or any(x.get('kind')=='lady' for x in s.get('chars',[]))
-        L=[s for s in S if g(s)];c['art']='scene' if not L else 'mirror' if any(s.get('shot')=='mirror' for s in L) else 'seat' if any(s.get('shot')=='cabin' for s in L) else 'face'
+        L=[s for s in S if g(s)];G=[i for i,s in enumerate(S) if g(s) and str(s.get('shot')).startswith('g_')]
+        if G and not P.get('thumb'): P['thumb']=G[0]
+        c['art']='scene' if not L or G else 'mirror' if any(s.get('shot')=='mirror' for s in L) else 'seat' if any(s.get('shot')=='cabin' for s in L) else 'face'
     return c
 def label(L,W,H,w,tag):
     n=len(L);mx=800 if w else 980;cap=300 if w else 290
@@ -92,11 +94,11 @@ def scene(P,W,H,w):
 def cover(P,path,w):
     import resvg_py
     from PIL import Image,ImageEnhance
-    W,H=(1920,1080) if w else (1080,1920);c=spec(P);S=P['scenes'];fs=S[min(int(P.get('thumb',0) or 0),len(S)-1)];fs={k:v for k,v in fs.items() if k not in('title','card','price','cta')} if str(fs.get('shot')).startswith(('f_','r_')) and c['art']=='scene' else None;inner='' if fs else scene(P,W,H,w) if c['art']=='scene' else ART[c['art']](W,H,w,*([c['mood']] if c['art']=='road' and c.get('mood') else []))
+    W,H=(1920,1080) if w else (1080,1920);c=spec(P);S=P['scenes'];fs=S[min(int(P.get('thumb',0) or 0),len(S)-1)];fs={k:v for k,v in fs.items() if k not in('title','card','price','cta','src')} if str(fs.get('shot')).startswith(('f_','r_','g_')) and c['art']=='scene' else None;inner='' if fs else scene(P,W,H,w) if c['art']=='scene' else ART[c['art']](W,H,w,*([c['mood']] if c['art']=='road' and c.get('mood') else []))
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{DEFS}{inner}{label(c["text"],W,H,w,c["tag"])}</svg>'
     im=Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Kanit')))).convert('RGBA' if fs else 'RGB')
     if c['art']=='scene' and fs:                                   # ฉากช่องตกปลา: ใช้เฟรมจริงจากคลิปเป็นพื้น
-        import motion;q=motion.Scene(fs,w,6.,0).frame(3.2);bg=Image.fromarray(q[...,::-1].copy());im=Image.alpha_composite(bg.convert('RGBA'),im).convert('RGB')
+        import motion;q=motion.Scene(fs,w,6.,0).frame(3.2);bg=Image.fromarray(q[...,::-1].copy());bg=ImageEnhance.Brightness(bg).enhance(1.35) if str(fs.get('shot')).startswith('g_') else bg;im=Image.alpha_composite(bg.convert('RGBA'),im).convert('RGB')
     elif c['art']=='scene': im=ImageEnhance.Brightness(im).enhance(1.25)
     im=ImageEnhance.Color(im).enhance(1.15)
     for q in(92,85,75,65):
