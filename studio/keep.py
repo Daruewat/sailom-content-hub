@@ -1,7 +1,7 @@
 """สองงานเงียบๆ ของคอม: ย่อคลิปที่เสร็จแล้วส่งเข้าฐานข้อมูลส่วนตัว ให้เปิดดูในเว็บได้จากทุกเครื่อง และสำรองงานออกนอกโฟลเดอร์นี้
 ไม่สำรองรหัสหรือสิทธิ์ใดๆ (cache/*.bin คีย์ AI) ไฟล์เสียงต้นแบบขึ้น OneDrive เฉพาะเมื่อเจ้าของเปิดในเว็บ ไม่ลบไฟล์ของเจ้าของ"""
 import glob,json,os,re,shutil,subprocess,threading,time,urllib.error
-STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;FULL=60_000_000;_bad={}
+STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;FULL=90_000_000;_bad={}
 def ff(n): return shutil.which(n) or n
 LOW={'creationflags':0x4000} if os.name=='nt' else {}              # ให้งานทำคลิปได้ใช้เครื่องก่อน
 # ---------- คลิปตัวอย่าง ----------
