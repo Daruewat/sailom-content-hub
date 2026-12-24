@@ -64,11 +64,45 @@ def ghost_parts(mood='grin',seed=4,full=False):
     if mood in('alive','cross'):
         for k in P: P[k]=P[k].replace('url(#skin)','#f0c49c').replace('#8fa2b5','#dba87f').replace('#8396aa','#d9a57c').replace('#3a4a60','#a06a48').replace('#4d6078','#a8704c').replace('url(#cloth)','#fbf6ea').replace('url(#gown)','#f3ede0').replace('#a9bccd','#e3b48c').replace('#c9d6e2','#f3ede0').replace('#dfe9f2','#e3b48c').replace('#56697f','#b9ae98').replace('#7e92a6','#c9bda4')
     return P
+def helmet(x,y,s,rot=0): return f'<g transform="translate({x:.0f},{y:.0f}) rotate({rot}) scale({s})"><path d="M-172 0 Q-170 -190 0 -196 Q170 -190 172 0Z" fill="#f0b81f" stroke="{OL}" stroke-width="10"/><path d="M-26 -194 Q-34 -90 -30 -2 H30 Q34 -90 26 -194Z" fill="#ffd55a" stroke="{OL}" stroke-width="6"/><path d="M-206 -8 Q0 -46 206 -8 Q214 26 190 30 Q0 -6 -190 30 Q-214 26 -206 -8Z" fill="#f7c738" stroke="{OL}" stroke-width="10" stroke-linejoin="round"/><path d="M92 -168 l-16 40 l26 22 l-14 40" fill="none" stroke="#5a3a08" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-128 -60 Q-120 -130 -70 -160" fill="none" stroke="#fff2b8" stroke-width="12" stroke-linecap="round" opacity=".8"/></g>'
+def chang_parts(mood='grin',seed=4,full=False):
+    """ลุงช่าง: ผีผู้ชายใส่หมวกนิรภัย ชุดหมีสีส้มเปื้อนน้ำมัน ตาเรืองเหลือง (ชิ้นส่วนชื่อเดียวกับ ghost_parts)"""
+    P={};c,cd,ln='#b4562a','#7c3818','#d9d2a0'
+    if full:
+        P['legs']=f'<path d="M-206 640 L-184 1140 L-36 1140 L0 800 L36 1140 L184 1140 L206 640Z" fill="{cd}" stroke="{OL}" stroke-width="7"/><path d="M-196 960 L-46 960 L-42 1000 L-192 1000Z M196 960 L46 960 L42 1000 L192 1000Z" fill="{ln}"/><path d="M-206 1130 h174 v56 q-96 20 -196 4Z M206 1130 h-174 v56 q96 20 196 4Z" fill="#14100e" stroke="{OL}" stroke-width="6"/>'
+        P['arms']=''.join(f'<path d="M{g*214} 392 Q{g*276} 520 {g*272} 660" fill="none" stroke="{c}" stroke-width="84" stroke-linecap="round"/><path d="M{g*232} 588 L{g*314} 580" stroke="{ln}" stroke-width="26"/><path d="M{g*272} 680 L{g*268} 800" stroke="#8ea394" stroke-width="46" stroke-linecap="round"/><path d="M{g*268} 806 l{g*-22} 62 M{g*268} 806 l{g*2} 74 M{g*268} 806 l{g*24} 62" stroke="#8ea394" stroke-width="17" stroke-linecap="round"/>' for g in(-1,1))
+    a,b,d=(236,214,700) if full else (290,320,960)
+    P['body']=f'<path d="M-66 150 L-76 250 Q-230 272 -{a} 420 L-{b} {d} L{b} {d} L{a} 420 Q230 272 76 250 L66 150Z" fill="{c}" stroke="{OL}" stroke-width="7"/><path d="M-66 150 L-74 250 Q0 312 74 250 L66 150Z" fill="#7d9184"/><path d="M-66 160 Q0 236 66 160 L72 214 Q0 262 -72 214Z" fill="#3f5148" opacity=".7"/><path d="M-78 250 L-8 372 L-60 420 L-130 276Z M78 250 L8 372 L60 420 L130 276Z" fill="#cf6c38" stroke="{OL}" stroke-width="6" stroke-linejoin="round"/><path d="M0 372 V{d}" stroke="{OL}" stroke-width="7"/><path d="M-{a-6} 500 H{a-6} V540 H-{a-6}Z" fill="{ln}"/><rect x="60" y="566" width="110" height="86" rx="8" fill="{cd}" stroke="{OL}" stroke-width="6"/><path d="M96 566 v-34 M120 566 v-46" stroke="#c8d0d2" stroke-width="13" stroke-linecap="round"/><path d="M-190 440 q40 -24 70 14 q44 -8 40 34 q-66 24 -104 -10Z M-150 590 q50 -10 60 40 q-30 40 -70 10Z" fill="#2a1a12" opacity=".7"/>'
+    P['head']='<ellipse cx="-154" cy="6" rx="24" ry="44" fill="#7f9386"/><ellipse cx="154" cy="6" rx="24" ry="44" fill="#7f9386"/><path d="M0 -206 C122 -206 158 -112 152 -10 C146 74 112 150 62 196 Q0 226 -62 196 C-112 150 -146 74 -152 -10 C-158 -112 -122 -206 0 -206Z" fill="#a9bcae" stroke="'+OL+'" stroke-width="5"/><path d="M-132 40 Q-98 76 -92 140 M132 40 Q98 76 92 140" fill="none" stroke="#5d7266" stroke-width="18" opacity=".55" stroke-linecap="round"/><path d="M-60 -96 Q0 -82 60 -96 M-50 -74 Q0 -62 50 -74" fill="none" stroke="#6b8074" stroke-width="6" stroke-linecap="round"/><path d="M62 164 q22 -26 46 -34" stroke="#5d7266" stroke-width="6" fill="none"/>'
+    f='<path d="M-16 34 Q-28 62 0 66 Q28 62 16 34" fill="none" stroke="#4d6156" stroke-width="8" stroke-linecap="round"/>';e=l='';soft=mood!='grin'
+    for g in(-1,1):
+        x=g*64
+        if mood in('kind','alive'): z=f'<path d="M{x-38} -8 Q{x} -54 {x+38} -8" fill="none" stroke="#1c1420" stroke-width="13" stroke-linecap="round"/>';e+=z;l+=z
+        else:
+            z=f'<ellipse cx="{x}" cy="-18" rx="60" ry="56" fill="#1a201c" opacity=".92"/>';l+=z+f'<path d="M{x-44} -12 Q{x} 18 {x+44} -12" fill="none" stroke="#7f9386" stroke-width="16" stroke-linecap="round"/>'
+            e+=z+(f'<circle cx="{x}" cy="-16" r="19" fill="#f4f0d0"/><circle cx="{x}" cy="-13" r="10" fill="#20241f"/>' if soft else f'<circle cx="{x}" cy="-16" r="62" fill="url(#warm)"/><circle cx="{x}" cy="-16" r="20" fill="#ffd23c"/><circle cx="{x}" cy="-16" r="6" fill="#2a1200"/>')
+        f+=f'<path d="M{x-g*42} {-62 if not soft else -92} L{x+g*48} {-86 if not soft else -68}" stroke="#39453f" stroke-width="17" stroke-linecap="round"/>'
+    P['face']=f;P['eyes']=e;P['lids']=l
+    st='<path d="M-74 84 Q-40 58 0 78 Q40 58 74 84 Q40 98 0 92 Q-40 98 -74 84Z" fill="#39453f"/>'                # หนวด
+    for n,j in enumerate((0,26,50)): P[f'mouth{n}']=(f'<path d="M-46 112 Q0 {140 if mood in("kind","alive") else 100} 46 112" fill="none" stroke="#2b1a18" stroke-width="11" stroke-linecap="round"/>' if soft and n==0 else f'<path d="M-64 104 Q0 92 64 104 Q58 {140+j} 0 {146+j} Q-58 {140+j} -64 104Z" fill="#120806" stroke="#39453f" stroke-width="6"/>'+''.join(f'<path d="M{k*24-9} 102 h18 l-3 17 h-12Z" fill="#d6cf9e"/>' for k in((-2,-1,1,2) if not soft else (-1,1))))+st
+    P['front']=helmet(0,-84,.98)
+    return P
+def yai_parts(mood='grin',seed=4,full=False):
+    """คุณยาย: ผีผมขาวมวยสูง เสื้อลายหม่น สไบม่วง (แปลงจากโครงผีผมยาว ตัดผมที่ปรกออก)"""
+    P=ghost_parts(mood,seed,full);R={'url(#gown)':'#6a5a4a','url(#cloth)':'#6a5a4a','#d8c48c':'#5d3f78','#fff0bd':'#8f6bb0','#a5843f':'#3a2550','#a9bccd':'#8c7a66','#c9d6e2':'#6a5a4a','#56697f':'#2f261e'}
+    for k in P:
+        for a,b in R.items(): P[k]=P[k].replace(a,b)
+    P['back']='<ellipse cx="0" cy="-262" rx="92" ry="78" fill="#cfd4d8" stroke="#07060c" stroke-width="7"/><path d="M-60 -284 q60 -44 118 0 M-70 -256 q70 -36 140 0" fill="none" stroke="#8d959c" stroke-width="6"/><path d="M-176 40 Q-206 -230 0 -240 Q206 -230 176 40 Q150 90 140 40 L-140 40 Q-150 90 -176 40Z" fill="#aab1b7"/>'
+    P['face']+='<path d="M-134 30 q20 14 26 44 M134 30 q-20 14 -26 44 M-70 60 q-22 26 -24 60 M70 60 q22 26 24 60 M-60 -124 q60 -16 120 0 M-50 -146 q50 -12 100 0" fill="none" stroke="#46566a" stroke-width="7" stroke-linecap="round" opacity=".75"/>'
+    P['front']='<path d="M-166 20 Q-190 -240 0 -250 Q190 -240 166 20 Q150 -110 84 -168 Q30 -196 0 -176 Q-30 -196 -84 -168 Q-150 -110 -166 20Z" fill="#dfe3e6" stroke="#07060c" stroke-width="6"/><path d="M-20 -236 Q-110 -200 -146 -70 M20 -236 Q110 -200 146 -70 M0 -240 V-186" fill="none" stroke="#9aa2a9" stroke-width="6" stroke-linecap="round"/>'
+    return P
+GHOSTS={'chang':chang_parts,'yai':yai_parts}
 def _still(P,x,y,s): return f'<g transform="translate({x:.0f},{y:.0f}) scale({s})">'+''.join(v for k,v in P.items() if k not in('lids','mouth1','mouth2'))+'</g>'
-def ghost(x,y,s,mood='grin',seed=4,full=False): return _still(ghost_parts(mood,seed,full),x,y,s)
+def ghost(x,y,s,mood='grin',seed=4,full=False,who=''): return _still(GHOSTS.get(who,ghost_parts)(mood,seed,full),x,y,s)
 
 def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
-    P={};c={'boy':'#4f7a3a','jae':'#b5303a'}.get(who,'#2f5f9c');k=''
+    P={};pa=who=='pa'  # ป้าเจ้าของหอ
+    c={'boy':'#4f7a3a','jae':'#b5303a'}.get(who,'#2f5f9c');k=''
     if full:
         k='<path d="M-206 600 L-190 1150 L-40 1150 L0 760 L40 1150 L190 1150 L206 600Z" fill="#1d2433"/><path d="M-60 640 L-40 1150 M60 640 L40 1150" stroke="#2c374d" stroke-width="8"/><path d="M-210 1140 h176 v44 q-90 22 -190 6Z M210 1140 h-176 v44 q90 22 190 6Z" fill="#0d1018"/>'
         P['legs']=k
@@ -78,6 +112,7 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
     t+=f'<path d="M-{a-36} 430 Q-{a-50} 540 -{a-34} {d-8} M{a-36} 430 Q{a-50} 540 {a-34} {d-8}" fill="none" stroke="#000" stroke-width="9" opacity=".2" stroke-linecap="round"/><path d="M-70 150 L-74 246 Q0 320 74 246 L70 150Z" fill="#b97f55"/><path d="M-70 156 Q0 236 70 156 L72 206 Q0 262 -72 206Z" fill="#8a5a3c" opacity=".55"/><path d="M-76 250 Q0 330 76 250 L98 268 Q0 372 -98 268Z" fill="#234a7c"/>'
     if who=='jae': t+='<path d="M-150 420 L-120 312 M150 420 L120 312" stroke="#f3efe2" stroke-width="22"/><path d="M-176 420 Q0 446 176 420 L214 960 L-214 960Z" fill="#f3efe2"/><path d="M-96 560 L96 560 L86 690 L-86 690Z" fill="#dcd5c0"/>'
     if who=='angler': t+='<path d="M-214 420 Q-200 330 -110 296 L-60 960 L-272 960Z M214 420 Q200 330 110 296 L60 960 L272 960Z" fill="#3f5b3a" stroke="#10131c" stroke-width="7" stroke-linejoin="round"/><rect x="-206" y="500" width="100" height="90" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/><rect x="106" y="500" width="100" height="90" rx="10" fill="#56774d" stroke="#10131c" stroke-width="6"/>'   # เสื้อกั๊กตกปลา
+    if pa: r=random.Random(9);t+=''.join(f'<g transform="translate({r.randint(-190,190)},{r.randint(390,d-60)})">'+''.join(f'<circle cx="{15*q}" cy="{15*z}" r="13" fill="#ffd9e6"/>' for q,z in((-1,0),(1,0),(0,-1),(0,1)))+'<circle r="9" fill="#f7c738"/></g>' for _ in range(16))
     P['body']=t
     if pose=='pray': P['pray']='<path d="M-226 408 Q-226 600 -58 566" fill="none" stroke="#2f5f9c" stroke-width="78" stroke-linecap="round"/><path d="M226 408 Q226 600 58 566" fill="none" stroke="#2f5f9c" stroke-width="78" stroke-linecap="round"/><path d="M-120 566 Q-50 556 -14 470 M120 566 Q50 556 14 470" fill="none" stroke="#d99c6c" stroke-width="54" stroke-linecap="round"/><path d="M-4 540 Q-52 470 -10 322 L-1 322 L-1 540Z M4 540 Q52 470 10 322 L1 322 L1 540Z" fill="#e7b183" stroke="#07060c" stroke-width="5"/>'
     h='<ellipse cx="-158" cy="6" rx="26" ry="44" fill="#c98d62"/><ellipse cx="158" cy="6" rx="26" ry="44" fill="#c98d62"/><path d="M-160 -8 q-12 14 -2 34 M160 -8 q12 14 2 34" fill="none" stroke="#96613f" stroke-width="6" stroke-linecap="round"/><path d="M0 -206 C122 -206 162 -112 156 -4 C150 104 84 196 0 200 C-84 196 -150 104 -156 -4 C-162 -112 -122 -206 0 -206Z" fill="url(#face)"/><path d="M-12 40 Q0 58 14 40" fill="none" stroke="#7a4632" stroke-width="7" stroke-linecap="round"/>'
@@ -104,6 +139,12 @@ def man_parts(mood='shock',who='hero',pose='',full=False,look=0):
     t='<path d="M-168 -6 Q-190 -250 0 -262 Q190 -250 168 -6 Q150 -60 138 -104 Q96 -92 70 -138 Q30 -92 -30 -128 Q-70 -86 -128 -104 Q-150 -60 -168 -6Z" fill="#14111d"/><path d="M-120 -190 Q-40 -240 60 -224" fill="none" stroke="#3a4a66" stroke-width="8" stroke-linecap="round" opacity=".8"/>'
     if who=='jae': t='<ellipse cx="20" cy="-292" rx="74" ry="58" fill="#14111d"/><path d="M-10 -300 q30 -26 60 0" fill="none" stroke="#3a4a66" stroke-width="7"/>'+t+'<circle cx="-160" cy="52" r="13" fill="#ffd257"/><circle cx="160" cy="52" r="13" fill="#ffd257"/>'
     if who=='angler': t+='<path d="M-150 -132 Q-146 -304 0 -306 Q146 -304 150 -132Z" fill="#cdb98a" stroke="#10131c" stroke-width="9"/><path d="M-152 -166 Q0 -134 152 -166 L150 -128 Q0 -98 -150 -128Z" fill="#6b5a35"/><path d="M-148 -142 Q0 -104 148 -142 Q226 -112 236 -76 Q0 -112 -236 -76 Q-226 -112 -148 -142Z" fill="#dccb9f" stroke="#10131c" stroke-width="9" stroke-linejoin="round"/>'
+    if pa:
+        t='<path d="M-176 30 Q-222 -60 -186 -150 Q-150 -262 0 -270 Q150 -262 186 -150 Q222 -60 176 30 Q160 -40 146 -92 Q60 -150 0 -140 Q-60 -150 -146 -92 Q-160 -40 -176 30Z" fill="#5a4a46" stroke="#07060c" stroke-width="6"/>'+''.join(f'<circle cx="{x}" cy="{y}" r="{q}" fill="#6d5a54" stroke="#3b2f2c" stroke-width="6"/>' for x,y,q in((-176,-20,34),(-190,-86,38),(-164,-158,42),(-106,-216,46),(-34,-244,48),(42,-244,48),(112,-214,46),(166,-156,42),(190,-84,38),(176,-18,34),(-110,-138,36),(-48,-164,38),(20,-168,38),(86,-150,36)))
+        t+=''.join(f'<circle cx="{g*62}" cy="-8" r="58" fill="#dff3ff" fill-opacity=".16" stroke="#8a2f45" stroke-width="10"/>' for g in(-1,1))+'<path d="M-6 -10 Q0 -20 6 -10" fill="none" stroke="#8a2f45" stroke-width="10"/><circle cx="-160" cy="58" r="13" fill="#ffd257"/><circle cx="160" cy="58" r="13" fill="#ffd257"/>'
+        for q in P: P[q]=P[q].replace('#2f5f9c','#b04a78').replace('#234a7c','#7f2f54')
+        if 'legs' in P: P['legs']='<path d="M-206 600 L-196 1130 H196 L206 600Z" fill="#3b5a50" stroke="#07060c" stroke-width="6"/><path d="M-200 960 H200 M-198 1010 H198 M-198 1060 H198" stroke="#d8b65a" stroke-width="16"/><path d="M-150 1130 h120 v44 q-70 20 -130 4Z M150 1130 h-120 v44 q70 20 130 4Z" fill="#7a3b2a"/>'
+        P['head']=P['head']+'<path d="M-104 74 q14 22 12 50 M104 74 q-14 22 -12 50" fill="none" stroke="#8a5540" stroke-width="6" stroke-linecap="round"/>'
     P['hair']=t;P['brows']=w
     for q in P:
         if who=='boy': P[q]=P[q].replace('#14111d','#3a2418').replace('#3a4a66','#7a5238').replace('#2f5f9c','#4f7a3a').replace('#234a7c','#36572a')

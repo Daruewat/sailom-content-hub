@@ -55,7 +55,7 @@ def wob(t,seed,f=1.): return (math.sin(t*TAU*.23*f+seed)+.6*math.sin(t*TAU*.41*f
 class Who:
     """ตัวละครหนึ่งตัวที่ขยับเองได้ พิกัด x,y = กลางหน้า"""
     def __init__(s,kind,x,y,k,W,H,mood,full=False,who='hero',pose='',look=0,seed=1,sway=1.,shake=0.):
-        P=people.ghost_parts(mood,4,full) if kind=='ghost' else people.man_parts(mood,who,pose,full,look)
+        P=people.GHOSTS.get(who,people.ghost_parts)(mood,4,full) if kind=='ghost' else people.man_parts(mood,who,pose,full,look)
         s.P={q:Sp(f'<g transform="translate({x:.1f},{y:.1f}) scale({k})">{v}</g>',W,H) for q,v in P.items() if v}
         s.kind,s.x,s.y,s.k,s.mood,s.sway,s.shake,s.seed=kind,x,y,k,mood,sway,shake,seed;r=random.Random(seed*7+len(mood));s.bl=[];t=r.uniform(.5,1.6)
         while t<40: s.bl.append(t);t+=r.uniform(2.1,4.4)*(1.25 if mood in('shock','grin') else 1);  # คนตกใจกะพริบตาน้อย
@@ -216,7 +216,7 @@ def s_shrine(w,sc,dur):
     lamp=Sp(G(sx,rt-250*s,330*s,'warm',.8),W,H);sh=Sp(shrine(sx,rt-2,s),W,H);fl=Sp(G(sx,rt-240*s,70*s,'warm',.9)+G(sx+78*s,rt-250*s,40*s,'warm',.9),W,H);puff=Sp(f'<circle cx="60" cy="60" r="34" fill="#cfe6ea" opacity=".5" filter="url(#b22)"/>',120,120)
     k=1.75 if w else 1.5;c=Car(0,rt+(sd.rb-rt)*.52,k,True,True,sc.get('driver','hero'),'tired',sc.get('passenger')) if car else None;leave=sc.get('go')=='leave'
     p=None
-    if L: gs=228*(1.75 if w else 1.5)*1.16/1460;px=sx+(270 if w else 215);p=Who('ghost',px,rt+20-1190*gs,gs,W,H,'alive' if L.get('face')=='alive' else GM.get(L.get('face'),'grin'),True,seed=5)
+    if L: gs=228*(1.75 if w else 1.5)*1.16/1460;px=sx+(270 if w else 215);p=Who('ghost',px,rt+20-1190*gs,gs,W,H,'alive' if L.get('face')=='alive' else GM.get(L.get('face'),'grin'),True,seed=5,who=L.get('who',''))
     def cx(t):
         if leave: return W*.3+max(0,t-dur*.25)**2*W*.16*(4/max(dur-1,2))
         a,b=-260*k,W*.46;return a+(b-a)*(1-(1-min(1,t/(dur*1.25)))**1.5)
@@ -233,7 +233,7 @@ def s_pov(w,sc,dur):
     B=H-hy;moving=lit and not starts;gz=None;p=None
     if L:
         nr=L.get('near');t1=(385 if w else 425) if nr else (280 if w else 310);z1=B/t1;z0=z1*(1.55 if nr else 2.1);h=t1*1.9;gs=h/1460;gx,gy=cx-t1*.93,hy+t1;V=(z0-z1)/dur
-        p=Who('ghost',gx,gy-1190*gs,gs,W,H,GM.get(L.get('face'),'grin'),True,seed=3,sway=.8);gl=Sp(G(gx,gy-h*.5,h*.62,'warm',.6)+f'<ellipse cx="{gx:.0f}" cy="{gy:.0f}" rx="{h*.2:.0f}" ry="{h*.025:.0f}" fill="#000" opacity=".5"/>',W,H)
+        p=Who('ghost',gx,gy-1190*gs,gs,W,H,GM.get(L.get('face'),'grin'),True,seed=3,who=L.get('who',''),sway=.8);gl=Sp(G(gx,gy-h*.5,h*.62,'warm',.6)+f'<ellipse cx="{gx:.0f}" cy="{gy:.0f}" rx="{h*.2:.0f}" ry="{h*.025:.0f}" fill="#000" opacity=".5"/>',W,H)
     else: V=1.9
     dy=800 if w else 1370;wx,wy,wr=(1390,1080,290) if w else (720,1660,290)
     o=f'<path d="M0 {dy+60} Q{W/2} {dy-50} {W} {dy+40} L{W} {H+40} L0 {H+40}Z" fill="url(#dash)" stroke="{OL}" stroke-width="8"/><path d="M-40 -40 L{W*.07:.0f} -40 L-40 {H*.4:.0f}Z M{W+40} -40 L{W*.93:.0f} -40 L{W+40} {H*.4:.0f}Z" fill="#0b0e14"/><rect x="-40" y="-40" width="{W+80}" height="70" fill="#0b0e14"/><path d="M{wx-190} {dy+50} Q{wx} {dy-80} {wx+190} {dy+50}Z" fill="#171c26" stroke="{OL}" stroke-width="6"/>'
@@ -265,7 +265,7 @@ def s_cabin(w,sc,dur):
     b1=Sp(o,W,H);seat=Sp(f'<rect x="{mx-265*ms:.0f}" y="{my+130*ms:.0f}" width="{530*ms:.0f}" height="{H}" rx="80" fill="#222b3a" stroke="{OL}" stroke-width="8"/><rect x="{mx-125*ms:.0f}" y="{my-240*ms:.0f}" width="{250*ms:.0f}" height="{300*ms:.0f}" rx="60" fill="#222b3a" stroke="{OL}" stroke-width="8"/>',W,H)
     gw,gt=[Sp(f'<ellipse cx="{mx}" cy="{my+300*ms:.0f}" rx="{560*ms:.0f}" ry="{430*ms:.0f}" fill="url(#{c})" opacity="{a}"/>',W,H) for c,a in(('warm',.42),('teal',.55))]
     m=Who('man',mx,my,ms,W,H,mood,look=1 if L else 0,seed=2,shake=1.2 if L and L.get('face')!='ghostsoft' else 0);p=ga=None
-    if L: gm=GM.get(L.get('face'),'grin');p=Who('ghost',gx,gy,gs,W,H,gm,seed=6,sway=1.1);ga=Sp(G(gx,gy+20,560*gs,'red' if gm=='grin' else 'teal',.75),W,H)
+    if L: gm=GM.get(L.get('face'),'grin');p=Who('ghost',gx,gy,gs,W,H,gm,seed=6,who=L.get('who',''),sway=1.1);ga=Sp(G(gx,gy+20,560*gs,'red' if gm=='grin' else 'teal',.75),W,H)
     belt=Sp(f'<path d="M{mx-205*ms:.0f} {my+300*ms:.0f} L{mx+90*ms:.0f} {my+620*ms:.0f}" stroke="#10141c" stroke-width="{44*ms:.0f}"/>',W,H);dy=930 if w else 1560;wr=300 if w else 350;wy=dy+(80 if w else 60)
     o=f'<ellipse cx="{mx}" cy="{wy}" rx="{wr}" ry="{wr*.62:.0f}" fill="none" stroke="{OL}" stroke-width="54"/><ellipse cx="{mx}" cy="{wy}" rx="{wr}" ry="{wr*.62:.0f}" fill="none" stroke="#2f3746" stroke-width="40"/><path d="M{mx-wr*.7:.0f} {wy-wr*.44:.0f} Q{mx} {wy-wr*.78:.0f} {mx+wr*.7:.0f} {wy-wr*.44:.0f}" fill="none" stroke="#66788f" stroke-width="6" opacity=".7"/>'
     for q in(-1,1): o+=f'<path d="M{mx+q*wr*.86:.0f} {wy-wr*.3:.0f} Q{mx+q*wr*1.12:.0f} {wy+wr*.2:.0f} {mx+q*wr*1.0:.0f} {H+60}" fill="none" stroke="#2f5f9c" stroke-width="{84 if w else 100}" stroke-linecap="round"/>'+f'<rect x="{mx+q*wr*.84-52:.0f}" y="{wy-wr*.36-50:.0f}" width="104" height="104" rx="42" fill="#d99c6c" stroke="{OL}" stroke-width="7"/>'+''.join(f'<path d="M{mx+q*wr*.84-34:.0f} {wy-wr*.36-22+i*24:.0f} h62" stroke="#9a623f" stroke-width="5" stroke-linecap="round"/>' for i in range(3))
@@ -290,7 +290,7 @@ def s_mirror(w,sc,dur):
     o=f'<path d="M0 0 H{mw} V{mh*.1:.0f} H0 Z M0 0 H{mw*.09:.0f} V{mh} H0Z M{mw} 0 H{mw*.91:.0f} V{mh} H{mw}Z" fill="#141a24"/><rect x="20" y="{mh*.58:.0f}" width="{mw-40}" height="{mh}" rx="80" fill="#1b2533" stroke="{OL}" stroke-width="8"/><path d="M70 {mh*.58+18:.0f} H{mw-70}" stroke="#46556a" stroke-width="5"/>'
     if not L: o+=''.join(f'<rect x="{mw/2+q*mw*.24-90:.0f}" y="{mh*.4:.0f}" width="180" height="150" rx="50" fill="#222d3d" stroke="{OL}" stroke-width="8"/>' for q in(-1,1))
     ins=Sp(o,mw,mh);gls=Sp(f'<path d="M60 {mh} L330 0 L420 0 L150 {mh}Z M190 {mh} L460 0 L484 0 L214 {mh}Z" fill="#fff" opacity=".07"/>',mw,mh);p=None;s=1.36 if w else 1.5
-    if L: p=Who('ghost',mw/2,mh/2,s,mw,mh+900,GM.get(L.get('face'),'grin'),seed=4,sway=1.15);ga=Sp(G(mw/2,mh/2,mh*.75,'teal',.6),mw,mh)
+    if L: p=Who('ghost',mw/2,mh/2,s,mw,mh+900,GM.get(L.get('face'),'grin'),seed=4,who=L.get('who',''),sway=1.15);ga=Sp(G(mw/2,mh/2,mh*.75,'teal',.6),mw,mh)
     gx,gy=x+(170 if w else 190),y+mh+16;gar=Sp(C.garland(gx,gy,1 if w or sc.get('focus') else .78),W,H);b=np.zeros((mh,mw,3),np.uint8);rise='stinger' in str(sc.get('sfx'));say=sc.get('say',{}).get('who')
     def draw(F_,t,talk):
         fo.draw(F_,t);put(F_,bg);put(F_,bgl,None,.8+.2*math.sin(t*TAU*.5));put(F_,fr);fi.draw(b,t);put(b,ins)
@@ -300,7 +300,7 @@ def s_mirror(w,sc,dur):
 def s_close(w,sc,dur):
     W,H=D(w);L=L_(sc);x,y,s=(960,430,1.62) if w else (540,760,2.1);fo=Forest(W,H,int(H*.7),6,0,(W/2,W*.3));gm=GM.get(L.get('face'),'grin') if L else '';soft=gm!='grin'
     ga=Sp(f'<rect y="{H*.7-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02060c" opacity=".3"/>',W,H);gl=Sp(G(x,y,520*s,'teal' if soft else 'red',.85) if L else G(x,y+200*s,480*s,'warm',.6),W,H)
-    p=Who('ghost',x,y,s,W,H,gm,seed=4,sway=1.1) if L else Who('man',x,y,s,W,H,HM.get(sc.get('hero'),'shock'),seed=2)
+    p=Who('ghost',x,y,s,W,H,gm,seed=4,who=L.get('who',''),sway=1.1) if L else Who('man',x,y,s,W,H,HM.get(sc.get('hero'),'shock'),seed=2)
     def draw(F_,t,talk): fo.draw(F_,t);put(F_,ga);put(F_,gl,None,.78+.22*math.sin(t*TAU*.42));p.draw(F_,t,talk)
     draw.push=.10;return draw
 def s_talk(w,sc,dur):
@@ -309,7 +309,7 @@ def s_talk(w,sc,dur):
     ck=h/1.68*1.4/228;c=Car(W*(.27 if w else .33)-256*ck,g+18,ck,sc.get('lights',True),False);p=(.47,.68,.87) if w else (.29,.65,.84)
     if not boy: p=(.47,0,.76) if w else (.32,0,.74)
     shd=Sp(''.join(f'<ellipse cx="{W*u:.0f}" cy="{g+42}" rx="{h*.2:.0f}" ry="14" fill="#000" opacity=".5"/>' for u in p[:2] if u),W,H);G_=None;bm=HM.get(boy if isinstance(boy,str) else 'shock')
-    if L: q=.86 if boy else 1;gy=(g-20 if boy else g+30)-1190*s*q;gm=GM.get(L.get('face'),'grin');G_=Who('ghost',W*p[2],gy,s*q,W,H,gm,True,seed=5);ga=Sp(G(W*p[2],gy+500*s,h*.62,'red' if gm=='grin' else 'teal',.95),W,H)
+    if L: q=.86 if boy else 1;gy=(g-20 if boy else g+30)-1190*s*q;gm=GM.get(L.get('face'),'grin');G_=Who('ghost',W*p[2],gy,s*q,W,H,gm,True,seed=5,who=L.get('who',''));ga=Sp(G(W*p[2],gy+500*s,h*.62,'red' if gm=='grin' else 'teal',.95),W,H)
     m=Who('man',W*p[0],g+40-1190*s,s,W,H,HM.get(sc.get('hero'),'shock'),True,look=1,seed=2);b=Who('man',W*p[1],g+44-1190*s,s,W,H,'sad' if bm in('shock','tired','sad') else bm,True,'boy','pray',-1,seed=8) if boy else None;say=sc.get('say',{}).get('who')
     leaf=[Sp('<path d="M0 12 Q14 -4 34 10 Q16 22 0 12Z" fill="#3f8f86"/>',40,30) for _ in range(1)][0]
     def draw(F_,t,talk):

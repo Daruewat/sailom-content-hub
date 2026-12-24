@@ -326,14 +326,14 @@ def effect(name, dur=None):
         _cache[name] = gen() * g
     return _cache[name]
 
-DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "f_under": "lake", "f_bait": "lake", "f_cast": "lake", "r_clip": "none", "r_pic": "none", "r_room": "none", "g_room": "silent", "g_hall": "silent", "g_lift": "silent", "g_store": "silent"}
+DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "f_under": "lake", "f_bait": "lake", "f_cast": "lake", "r_clip": "none", "r_pic": "none", "r_room": "none", "g_room": "silent", "g_hall": "silent", "g_lift": "silent", "g_store": "silent", "g_desk": "silent", "g_panel": "silent", "g_note": "silent"}
 
 def mix(voice, scenes):
     """voice = float32 ทั้งคลิป; scenes = [(t0, dur, scene)] -> เสียงบรรยากาศ + เอฟเฟกต์ ลดลงอัตโนมัติตอนคนพูด"""
     n = len(voice); bed = np.zeros(n, np.float32); fx = np.zeros(n, np.float32); fade = int(.25 * SR); loops = {}
     for t0, dur, sc in scenes:
         name = sc.get("amb") or DEFAULT_AMB.get(sc.get("shot")) or ("town" if sc.get("bg") == "shop" else "forest")
-        if sc.get("lights") is False and "amb" not in sc: name = "forest"
+        if sc.get("lights") is False and "amb" not in sc and not str(sc.get("shot")).startswith("g_"): name = "forest"
         if name not in loops:
             L = ambience(name, 24.0); k = SR; a = L[:-k].copy(); u = np.linspace(0, 1, k, dtype=np.float32); a[:k] = a[:k] * u + L[-k:] * (1 - u); loops[name] = a  # วนไม่สะดุด
         i0 = int(t0 * SR); i1 = min(n, int((t0 + dur) * SR) + fade); idx = np.arange(i0, i1)
