@@ -60,6 +60,28 @@ def wrap(t,cap):
         l=[x for g in chunks(t,m) for x in g]
         if len(l)<=2: return l
         m+=2
+POLISH='highpass=f=75,equalizer=f=260:t=q:w=1.1:g=-2.5,equalizer=f=3300:t=q:w=1.0:g=2.5,highshelf=f=5200:t=s:w=0.7:g=8,aexciter=amount=2:drive=5:blend=0:freq=6200:ceil=15000,deesser=i=0.35:m=0.5:f=0.5,acompressor=threshold=0.09:ratio=2.6:attack=6:release=140:makeup=1.6:knee=4'
+def polish(path,tempo=None):
+    """แต่งเสียงโคลนให้ใสและดังเท่ากันทุกประโยค: ตัดเสียงอู้ เติมย่านใส ลดเสียง ส ซ ที่แหลม บีบให้เรียบ (โมเดลให้เสียงทึบเหนือ 4 kHz)"""
+    t=min(1.25,max(.9,float(tempo or 1)));st=[] if abs(t-1)<.005 else [f'rubberband=tempo={t}:transients=smooth:detector=soft:window=short:formant=preserved',f'atempo={t}']
+    for q in (st or ['']):
+        r=subprocess.run(['ffmpeg','-v','error','-i',path,'-af',','.join(x for x in(q,POLISH) if x),'-f','f32le','-ac','1','-ar',str(sfx.SR),'-'],capture_output=True)
+        if r.returncode==0 and r.stdout: break
+    else: return pcm(path,tempo)
+    x=np.frombuffer(r.stdout,np.float32).copy();n=len(x)//960
+    if n:
+        e=np.sqrt((x[:n*960].reshape(-1,960)**2).mean(1));a=np.sqrt((e[e>e.max()*.12]**2).mean()) if e.max()>0 else 0
+        if a>1e-4: x*=min(3.,max(.4,.115/a))
+    return x
+def loud(x,want=-14.5):
+    """ดังเท่ามาตรฐานของแอปวิดีโอ กันแตกด้วยลิมิตเตอร์"""
+    b=x.astype('<f4').tobytes();A=['-f','f32le','-ac','1','-ar',str(sfx.SR),'-i','-']
+    try:
+        s=subprocess.run(['ffmpeg','-hide_banner',*A,'-af','ebur128','-f','null','-'],input=b,capture_output=True).stderr.decode('utf8','replace').split('Summary')[-1].split();g=want-float(s[s.index('I:')+1])
+        if not -20<g<20: return x
+        r=subprocess.run(['ffmpeg','-v','error',*A,'-af',f'volume={min(12,g):.2f}dB,alimiter=limit=0.84:attack=4:release=60:level=disabled','-f','f32le','-ac','1','-ar',str(sfx.SR),'-'],input=b,capture_output=True);y=np.frombuffer(r.stdout,np.float32)
+        return y[:len(x)].copy() if r.returncode==0 and len(y)>=len(x) else x
+    except (ValueError,IndexError,OSError): return x
 def pcm(path,tempo=None):
     q=['-af',f'atempo={min(1.25,max(.9,float(tempo)))}'] if tempo else []      # คลิปขายของพูดกระชับขึ้น เสียงไม่แหลม
     return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',path,*q,'-f','f32le','-ac','1','-ar',str(sfx.SR),'-']),np.float32).copy()
@@ -105,7 +127,7 @@ def main(proj,out):
         d=os.path.join(tmp,f's{i}');os.makedirs(d);text=sc['narration']
         mp3=os.path.join(os.environ.get('AUDIO_DIR',''),f's{i}.wav')  # เสียงที่เตรียมไว้เอง (โคลน/อัดเอง) มาก่อนเสียงสำเร็จรูป
         if not(os.environ.get('AUDIO_DIR') and os.path.exists(mp3)): mp3=os.path.join(d,'a.mp3');tts(text,voice,rate,mp3)
-        v=pcm(mp3,P.get('tempo'));lead=float(sc.get('lead',0));hold=float(sc.get('hold',PAD))
+        v=(polish if voice=='clone' else pcm)(mp3,P.get('tempo'));lead=float(sc.get('lead',0));hold=float(sc.get('hold',PAD))
         nf=round((lead+len(v)/sfx.SR+hold)*FPS);total=nf/FPS;ns=round(total*sfx.SR)  # ลงเฟรมพอดี เสียงกับภาพไม่เหลื่อมสะสม
         buf=np.zeros(ns,np.float32);a0=int(lead*sfx.SR);v=v[:ns-a0];buf[a0:a0+len(v)]=v;voices.append(buf);times.append((t0,total,sc))
         one=groups(text,lang);ed=[0]+[lead+c for c in cuts(v,one)]+[total]
@@ -113,6 +135,7 @@ def main(proj,out):
         V.append((round(t0*FPS),nf,[(c,ed[j],ed[j+1]) for j,c in enumerate(one)]))
         t0+=total
     voice_all=np.concatenate(voices);mixed=sfx.mix(voice_all,times) if P.get('sfx',True) else voice_all
+    if voice=='clone': mixed=loud(mixed)
     wav=os.path.join(tmp,'mix.wav')
     import wave
     with wave.open(wav,'wb') as f: f.setnchannels(1);f.setsampwidth(2);f.setframerate(sfx.SR);f.writeframes((np.clip(mixed,-1,1)*32000).astype('<i2').tobytes())

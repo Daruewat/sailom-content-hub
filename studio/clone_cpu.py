@@ -50,14 +50,17 @@ def gen(m,text,ref,rt,seed,out):
 def pending(I,best,k): return [i for i,h in enumerate(I) if best.get(h,[0,0])[0]<GOOD and best.get(h,[0,-1])[1]<k]
 def who(proj,ref,txt):
     """คลิปที่เลือกเสียงคนอื่น (P['who']) ใช้ไฟล์ใน voice/<ชื่อ>/ แทนเสียงหลัก ถอดคำพูดต้นแบบครั้งเดียวแล้วจำไว้"""
-    w=(jl(proj) or {}).get('who')
+    global TEMPO,STEPS,GOOD
+    w=(jl(proj) or {}).get('who');R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not w and os.path.isdir(os.path.join(R,'voice','jeng')): w='jeng'          # เสียงเจ๋งชุดใหม่ ถ้ามีใช้แทนไฟล์แรกเริ่ม
     if not w: return ref,txt
     if not re.fullmatch(r'[a-z]{2,20}',str(w)): raise SystemExit('ชื่อเสียงไม่ถูกต้อง')
     import glob
-    R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));L=sorted(f for f in glob.glob(os.path.join(R,'voice',w,'*.*')) if not f.endswith('.txt'))
+    L=sorted(f for f in glob.glob(os.path.join(R,'voice',w,'*.*')) if not f.endswith(('.txt','.json')))
     if not L: raise SystemExit(f'ไม่พบไฟล์เสียงของ {w}')
-    h=hashlib.md5(open(L[0],'rb').read()).hexdigest()[:10];o=os.path.join(R,'cache',f'ref_{h}.wav');t=o[:-4]+'.txt'
-    if not os.path.exists(o): subprocess.run(['ffmpeg','-v','error','-y','-t','20','-i',L[0],'-vn','-ac','1','-ar','48000',o+'.part.wav'],check=True);os.replace(o+'.part.wav',o)
+    h=hashlib.md5(open(L[0],'rb').read()).hexdigest()[:10];o=os.path.join(R,'cache',f'ref_{h}.wav');t=o[:-4]+'.txt';c=jl(os.path.join(R,'voice',w,'voice.json'),{});TEMPO=float(c.get('tempo',TEMPO));STEPS=int(c.get('steps',STEPS));GOOD=float(c.get('good',GOOD));own=os.path.splitext(L[0])[0]+'.txt'
+    if not os.path.exists(o): subprocess.run(['ffmpeg','-v','error','-y','-t','30','-i',L[0],'-vn','-ac','1','-ar','48000',o+'.part.wav'],check=True);os.replace(o+'.part.wav',o)
+    if os.path.exists(own) and os.path.getsize(own): return o,own      # มีบทที่อ่านจริง แม่นกว่าให้เครื่องฟังเอง
     if not os.path.exists(t) or not os.path.getsize(t): subprocess.run([sys.executable,os.path.abspath(__file__),'hear',o,t],check=True)
     return o,t
 def main(a):
