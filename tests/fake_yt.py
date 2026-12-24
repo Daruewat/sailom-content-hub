@@ -21,6 +21,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if s.path=='/token':
             q=dict(urllib.parse.parse_qsl(b.decode()));S['exch'].append(q)
             return s.r(200,{'access_token':'AT','refresh_token':'YTREFRESH','expires_in':3600,'scope':'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly'}) if q.get('client_secret')=='S'*24 else s.r(401,{})
+        if 'thumbnails' in s.path and S.get('nophone'): return s.r(403,{'error':{'errors':[{'reason':'forbidden'}]}})
         if 'thumbnails' in s.path: S['th'].append(len(b));return s.r(200,{})
         if S['fail']: return s.r(403,{'error':{'errors':[{'reason':'quotaExceeded'}]}})
         S['up'].append(json.loads(b));s.r(200,{},{'Location':'http://127.0.0.1:9912/put'})

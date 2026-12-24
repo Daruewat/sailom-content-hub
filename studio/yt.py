@@ -124,14 +124,32 @@ def send(i,it):
     s=(api(tok,'videos',part='status',id=x).get('items') or [{}])[0].get('status',{});pub=s.get('privacyStatus')=='public';w=s.get('publishAt')
     if not pub and not w: setyt(i,id=x,state='error',msg='คลิปอยู่ใน YouTube แล้วแต่ยังไม่ได้ตั้งเวลา เปิด YouTube Studio ดู',t=int(time.time()));return
     setyt(i,id=x,state='sched',msg='',at=it['at'],thumb=False,t=int(time.time()));H.say('อยู่ใน YouTube แล้ว รอเผยแพร่',it['title'],w or 'สาธารณะ');H.watch.tell('ส่งขึ้น YouTube แล้ว รอเผยแพร่ตามเวลา: '+it['title'])
+def cover(i,it,vid,tok,quiet=False):
+    """ใส่ปกจริง ช่องที่ยังไม่ยืนยันเบอร์ YouTube จะไม่ให้ใส่ (403)"""
+    o=H.home(i);p=glob.glob(glob.escape(o)+f'/*ปกแนว{"นอน" if spot(it)==LONG else "ตั้ง"}.jpg') if o else []
+    if not p: return True
+    try: urllib.request.urlopen(urllib.request.Request(f'{API}/upload/youtube/v3/thumbnails/set?videoId='+vid,open(p[0],'rb').read(),{'Authorization':'Bearer '+tok,'Content-Type':'image/jpeg'}),timeout=60).read();return True
+    except urllib.error.HTTPError as e:
+        if not quiet: H.say('ใส่ปกใน YouTube ไม่ได้ ใช้ภาพจากคลิปแทน',e.code,why(e))
+        return 'ไม่ได้'
+AGAIN=[0]
+def recover(now=None):
+    """คลิปที่ใส่ปกไม่ได้ ลองใหม่ทุก 2 ชม. ช่องละคลิปก่อน ผ่านแล้วค่อยใส่ที่เหลือ"""
+    now=now or time.time()
+    if now-AGAIN[0]<float(os.environ.get('YT_COVER',7200)): return
+    AGAIN[0]=now;no=set()
+    r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'yt.thumb'},'op':'EQUAL','value':H.enc('ไม่ได้')}},'limit':40}})
+    for i,it in (H.doc(x['document']) for x in r if 'document' in x):
+        k=it.get('ch');y=it.get('yt') or {}
+        if k in no or k not in on() or not y.get('id') or y.get('thumb')!='ไม่ได้' or not spot(it): continue
+        if cover(i,it,y['id'],token(k),True) is True: setyt(i,thumb=True);H.say('ใส่ปกใน YouTube แล้ว',it['title'])
+        else: no.add(k)
 def follow(i,it):
     y=it['yt'];tok=token(it['ch']);L=api(tok,'videos',part='status,processingDetails',id=y['id']).get('items') or []
     if not L: setyt(i,state='error',msg='คลิปถูกลบจาก YouTube');return
     s=L[0]['status']
     if y.get('thumb') is False and L[0].get('processingDetails',{}).get('processingStatus')=='succeeded':
-        o=H.home(i);p=glob.glob(glob.escape(o)+f'/*ปกแนว{"นอน" if spot(it)==LONG else "ตั้ง"}.jpg') if o else []
-        try: p and urllib.request.urlopen(urllib.request.Request(f'{API}/upload/youtube/v3/thumbnails/set?videoId='+y['id'],open(p[0],'rb').read(),{'Authorization':'Bearer '+tok,'Content-Type':'image/jpeg'}),timeout=60).read();r=True
-        except urllib.error.HTTPError as e: r='ไม่ได้';H.say('ใส่ปกใน YouTube ไม่ได้ ใช้ภาพจากคลิปแทน',e.code,why(e))
+        r=cover(i,it,y['id'],tok)
         setyt(i,thumb=r)
     if s.get('privacyStatus')=='public':
         with H.LK:                                                # Facebook อาจติ๊กพร้อมกัน
@@ -178,8 +196,8 @@ def listen():
 def loop():
     while not STOP.wait(STEP):
         if not on(): continue
-        try: tick()
-        except (OSError,ValueError,H.Unlinked) as e: H.say('YouTube รอรอบหน้า',type(e).__name__,getattr(e,'code',''))
+        try: tick();recover()
+        except (OSError,ValueError,H.Unlinked,Lost) as e: H.say('YouTube รอรอบหน้า',type(e).__name__,getattr(e,'code',''))
         except Exception as e: H.say('ตัวส่ง YouTube สะดุด ทำต่อ',type(e).__name__,e)
 def stop(): STOP.set()
 def start(hub):

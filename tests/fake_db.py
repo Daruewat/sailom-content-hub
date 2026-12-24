@@ -30,6 +30,7 @@ class H(http.server.BaseHTTPRequestHandler):
         w=json.loads(b)['structuredQuery']['where']['fieldFilter'];v=w['value'].get('stringValue')
         if w['field']['fieldPath']=='__name__': assert w['value']['referenceValue'].startswith('projects/');return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in sorted(D.items()) if k<'~'] or [{'readTime':'x'}])
         if w['field']['fieldPath'] in('kind','stage'): return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in list(D.items()) if f.get(w['field']['fieldPath'],{}).get('stringValue')==v] or [{'readTime':'x'}])
+        if w['field']['fieldPath']=='yt.thumb': return s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in list(D.items()) if f.get('yt',{}).get('mapValue',{}).get('fields',{}).get('thumb',{}).get('stringValue')==v] or [{'readTime':'x'}])
         s.r(200,[{'document':{'name':'x/items/'+k,'fields':f}} for k,f in D.items() if f.get('clip',{}).get('mapValue',{}).get('fields',{}).get('state',{}).get('stringValue')==v] or [{'readTime':'x'}])
     def do_DELETE(s): D.pop(urllib.parse.urlparse(s.path).path.split('/items/')[1],None);s.r(200,{})
     def do_PATCH(s):
