@@ -295,7 +295,7 @@ def work(i,it):
     if e: put(state='error',error=e);return
     e=ready_draw()
     if e: say('ตัวช่วยวาดภาพยังไม่พร้อม',e);put(state='error',error='ตัวช่วยวาดภาพยังไม่พร้อม บอก Claude ได้เลย');return
-    say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='');watch.tell('เริ่มทำคลิป: '+title)
+    say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='',id=i);watch.tell('เริ่มทำคลิป: '+title)
     def hook(*a,**k):
         away.tick()
         s=' '.join(map(str,a)).strip();print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)

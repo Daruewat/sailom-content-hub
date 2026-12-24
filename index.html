@@ -1111,7 +1111,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov').cla
 $('fCh').onchange=function(){selPl=[];fillPlats();applyLock()};
 $('cpNote').onclick=function(){copy($('fCap').value||$('fNote').value,this)};
 $('cpLink').onclick=function(){copy($('fLink').value,this)};
-$('delBtn').onclick=function(){if(editing){var eid=editing,cp=items[eid];removeItem(eid);closeModal();toast('ลบงานแล้ว',function(){save(eid,cp)})}};
+$('delBtn').onclick=function(){if(!editing)return;var eid=editing,cp=items[eid],c=cp.clip,w=[];
+  if(c){['yt','fb'].forEach(function(k){if((cp[k]||{}).state==='sched')w.push(k==='yt'?'YouTube':'Facebook')});
+    if(!confirm('ลบงานนี้พร้อมไฟล์คลิปในคอมไหม ไฟล์จะอยู่ในโฟลเดอร์ถังขยะ 7 วัน แล้วลบถาวร'+(w.length?' โพสต์ที่ตั้งเวลาไว้ใน '+w.join(' และ ')+' จะยังลงตามเวลา ต้องไปยกเลิกในแอปนั้นเอง':'')))return}
+  removeItem(eid);if(c)save('rm-'+eid,{kind:'rm',id:eid,title:String(cp.title||'').slice(0,120),pv:(cp.pv||{}).n||0,dl:(cp.dl||{}).n||0,t:Date.now()});closeModal();
+  toast(c?'ลบงานแล้ว คอมจะย้ายไฟล์ลงถังขยะให้':'ลบงานแล้ว',function(){if(c)removeItem('rm-'+eid);save(eid,cp)},c?9000:0)};
 $('form').addEventListener('submit',function(e){e.preventDefault();
   var stg=$('fStage').value;if(stg!=='draft'&&!$('fReady').checked){toast('ติ๊ก "ทำคลิปเสร็จแล้ว" ก่อน หรือเปลี่ยนสถานะกลับเป็น "ร่าง"');return}
   if(editing&&stg==='posted'&&items[editing].stage!=='posted'&&plLeft(items[editing]).some(function(p){return autoOn(items[editing],p)})){toast('คลิปนี้ระบบจะลงเองตามเวลา ไม่ต้องเปลี่ยนเป็น "โพสต์แล้ว"');return}

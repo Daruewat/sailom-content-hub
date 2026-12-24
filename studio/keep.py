@@ -1,5 +1,5 @@
 """สองงานเงียบๆ ของคอม: ย่อคลิปที่เสร็จแล้วส่งเข้าฐานข้อมูลส่วนตัว ให้เปิดดูในเว็บได้จากทุกเครื่อง และสำรองงานออกนอกโฟลเดอร์นี้
-ไม่สำรองรหัสหรือสิทธิ์ใดๆ (cache/*.bin คีย์ AI) ไฟล์เสียงต้นแบบขึ้น OneDrive เฉพาะเมื่อเจ้าของเปิดในเว็บ ไม่ลบไฟล์ของเจ้าของ"""
+ไม่สำรองรหัสหรือสิทธิ์ใดๆ (cache/*.bin คีย์ AI) ไฟล์เสียงต้นแบบขึ้น OneDrive เฉพาะเมื่อเจ้าของเปิดในเว็บ ลบไฟล์เฉพาะงานที่เจ้าของกดลบในเว็บ"""
 import glob,json,os,re,shutil,subprocess,threading,time,urllib.error
 STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;FULL=90_000_000;_bad={}
 def ff(n): return shutil.which(n) or n
@@ -98,6 +98,41 @@ def files(voice):
             if f.endswith(' แนวนอน.mp4') and any(x.endswith(' แนวตั้ง.mp4') for x in L): continue
             n+=os.path.getsize(f)
             if n<CAP: yield f,os.path.join('คลิป',os.path.relpath(f,J('clips')))
+# ---------- ถังขยะ ----------
+BIN='ถังขยะ';HOLD=7*86400;_r=0
+def bins(now=None):
+    """งานที่ลบในเว็บ: ย้ายโฟลเดอร์คลิปไปถังขยะ ครบ 7 วันจึงลบถาวร รวมสำเนาสำรองของคลิปนั้น
+    ทำเฉพาะงานที่เว็บสั่งลบตรงๆ และหายไปจากเว็บจริง ไม่เดาจากการที่หาไม่เจออย่างเดียว"""
+    now=now or time.time();T=H.J(BIN)
+    r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'kind'},'op':'EQUAL','value':H.enc('rm')}},'limit':50}})
+    for k,v in [H.doc(x['document']) for x in r if 'document' in x]:
+        i=v.get('id')
+        if not i or k!='rm-'+i or now-(v.get('t') or 0)/1000<120: continue          # รอให้พ้นช่วงกดเลิกทำ
+        if H.st['state']=='work' and H.st.get('id')==i: continue
+        try: H.api('GET','/items/'+i);alive=True
+        except urllib.error.HTTPError as e:
+            if e.code!=404: raise
+            alive=False
+        if not alive:
+            stuck=False
+            for t in H.tags():
+                with open(t) as f: same=f.read()==i
+                if not same: continue
+                o=os.path.dirname(t);d=os.path.join(T,os.path.basename(o)+time.strftime(' %Y%m%d-%H%M%S',time.localtime(now)));os.makedirs(T,exist_ok=True)
+                try: os.rename(o,d)
+                except OSError: stuck=True;H.say('ย้ายไปถังขยะไม่ได้ มีโปรแกรมเปิดไฟล์อยู่ จะลองใหม่',os.path.basename(o));continue
+                json.dump({'id':i,'rel':H.rel(o),'t':now},open(os.path.join(d,'.trash'),'w',encoding='utf-8'));H.say('ลบในเว็บแล้ว ย้ายไปถังขยะ',os.path.basename(o))
+            if stuck: continue
+            drop(i,0,min(v.get('pv') or 0,60));drop(i,0,min(v.get('dl') or 0,200),'dl')
+        H.api('DELETE','/items/'+k)
+    for m in glob.glob(glob.escape(T)+'/*/.trash'):
+        try: j=json.load(open(m,encoding='utf-8'));old=now-j['t']>HOLD
+        except (OSError,ValueError,KeyError): continue
+        if not old: continue
+        for d,_ in places():
+            b=os.path.normpath(os.path.join(d,'คลิป',j['rel']));root=os.path.join(d,'คลิป')
+            if j['rel'].count('/')==1 and b.startswith(root+os.sep) and not os.path.exists(H.J('clips',j['rel'])): shutil.rmtree(b,ignore_errors=True)
+        shutil.rmtree(os.path.dirname(m),ignore_errors=True);H.say('ลบถาวรจากถังขยะ',j['rel'])
 def backup(now=None):
     now=now or time.time();cfg={}
     try: cfg=H.doc(H.api('GET','/items/keep-cfg'))[1]
@@ -116,9 +151,10 @@ def backup(now=None):
         out.append(r)
     H.patch('keep-status',{'kind':'stat','t':int(now*1000),'to':out},exists=None);H.say('สำรองงานแล้ว',', '.join(f"{r['kind']} {r.get('mb','-')} MB" for r in out if r['ok']) or 'ไม่สำเร็จ')
 def loop():
-    global _b;ask=0;seen=0
+    global _b,_r;ask=0;seen=0
     while not STOP.wait(STEP):
         try:
+            if time.time()-_r>150: _r=time.time();bins()
             if WAKE.is_set() or time.time()-seen>1800:          # ดูเมื่อมีคลิปเสร็จใหม่ หรือทุกครึ่งชั่วโมง ไม่ถามฐานข้อมูลทุกนาที
                 WAKE.clear()
                 while previews() and not STOP.is_set(): pass

@@ -5,6 +5,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 BAD=[];DB={};R=T+'/app'
 def ok(c,m): print('PASS' if c else 'FAIL',m);c or BAD.append(m)
 def api(m,p,b=None):
+    if m=='POST' and '"kind"' in json.dumps(b): return [{'document':(k,v)} for k,v in list(DB.items()) if v.get('kind')=='rm']
     if m=='POST': return [{'document':(k,v)} for k,v in DB.items() if (v.get('clip') or {}).get('state')=='done']
     i=p.split('/items/')[1]
     if m=='DELETE': DB.pop(i,None);return {}
@@ -23,5 +24,13 @@ DB['i1'].update(stage='sched',postedAt=0);now=time.time();keep.full({'i1':now*10
 keep.backup();S=DB['keep-status']['to'];o=T+'/one/SailomClip สำรอง';L=[os.path.relpath(os.path.join(d,f),o) for d,_,F in os.walk(o) for f in F];ok([x['kind'] for x in S]==['personal','same'] and all(x['ok'] for x in S),'two places')
 ok('โปรแกรม/studio/a.py' in L and 'คลิป/ก/เรื่อง/เรื่อง แนวตั้ง.mp4' in L and not any('.bin' in x or 'pyc' in x or 'แนวนอน' in x for x in L),'work kept, no secrets, no duplicates');ok(not any('me.wav' in x for x in L) and os.path.exists(T+'/doc/SailomClip สำรอง/เสียงต้นแบบ/me.wav'),'voice stays on this PC unless allowed')
 DB['keep-cfg']={'voice':True};keep.backup();ok(os.path.exists(o+'/เสียงต้นแบบ/me.wav'),'voice goes up after the owner allows it')
+H=keep.H;H.st={'state':'idle'};H.rel=lambda x:os.path.relpath(x,R+'/clips');C=R+'/clips/ก/เรื่อง';n=time.time();B=lambda:glob.glob(R+'/ถังขยะ/*');I=DB['i1']
+os.makedirs(R+'/clips/ก/อื่น');open(R+'/clips/ก/อื่น/.item','w').write('i2')
+DB['rm-i1']={'kind':'rm','id':'i1','t':n*1000-9e5,'pv':3};keep.bins(n);ok(os.path.exists(C) and 'rm-i1' not in DB,'undone delete touches nothing')
+DB.pop('i1');keep.bins(n);ok(os.path.exists(C),'missing item alone never deletes a file')
+DB['rm-i1']={'kind':'rm','id':'i1','t':n*1000,'pv':3};DB['~pv-i1-2']={};keep.bins(n);ok(os.path.exists(C),'waits for undo')
+H.st={'state':'work','id':'i1'};keep.bins(n+200);ok(os.path.exists(C),'waits while that clip is being made');H.st={'state':'idle'}
+keep.bins(n+200);ok(not os.path.exists(C) and len(B())==1 and glob.glob(B()[0]+'/*แนวตั้ง.mp4') and 'rm-i1' not in DB and '~pv-i1-2' not in DB and os.path.exists(R+'/clips/ก/อื่น/.item'),'clip moved to trash, others untouched')
+keep.bins(n+5*86400);ok(len(B())==1 and os.path.exists(o+'/คลิป/ก/เรื่อง'),'kept for a week');keep.bins(n+8*86400);ok(not B() and not os.path.exists(o+'/คลิป/ก/เรื่อง') and os.path.exists(o+'/ข้อมูลเว็บ'),'then gone for good, backup copy too')
 if BAD: sys.exit(1)
 print('keep OK')
