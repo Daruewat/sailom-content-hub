@@ -44,12 +44,12 @@ def collect(k,now):
     d['days']=[x for x in old.get('days') or [] if x.get('d')!=day][-89:]+[{'d':day,'ys':g('yt','subs') or 0,'yv':g('yt','views') or 0,'fs':g('fb','subs') or 0,'fv':tot('fb')}]
     H.patch('stats-'+k,d,exists=None);return True
 def market(k,now,words):
-    """คลิปที่คนดูเยอะใน 30 วันที่ผ่านมาของแนวเดียวกัน พร้อมขนาดช่อง ดูว่าช่องเล็กทำยอดได้ไหม"""
+    """คลิปที่คนดูเยอะใน 30 วันที่ผ่านมาของแนวเดียวกัน เฉพาะคลิปสั้นไม่เกิน 4 นาทีแบบเดียวกับเรา พร้อมขนาดช่อง ดูว่าช่องเล็กทำยอดได้ไหม"""
     y=H.yt;own=y.on() or []
     if not own: return False
     tok=y.token(own[0]);me={c.get('cid') for c in y.C.get('ch',{}).values()};F={}
     for w in words[:5]:
-        r=y.api(tok,'search',part='snippet',type='video',order='viewCount',q=w,maxResults=25,regionCode='TH',relevanceLanguage='th',safeSearch='moderate',publishedAfter=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(now-30*86400)))
+        r=y.api(tok,'search',part='snippet',type='video',videoDuration='short',order='viewCount',q=w,maxResults=25,regionCode='TH',relevanceLanguage='th',safeSearch='moderate',publishedAfter=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(now-30*86400)))
         for x in r.get('items',[]):
             i=x['id'].get('videoId')
             if i and re.search('[ก-๙]',x['snippet']['title']) and x['snippet']['channelId'] not in me: F.setdefault(i,w)
@@ -64,7 +64,7 @@ def market(k,now,words):
     for x in sorted(L,key=lambda x:-x['v']):                      # ช่องเดียวไม่เกิน 3 คลิป จะได้เห็นหลายแบบ
         n[x['by']]=n.get(x['by'],0)+1
         if n[x['by']]<=3: out.append(x)
-    H.patch('market-'+k,{'kind':'stat','ch':k,'t':int(now*1000),'list':out[:40],'kw':words[:5],'err':''},exists=None);H.say('ดูแนวที่คนนิยมแล้ว',H.CHN[k],len(out[:40]));return True
+    H.patch('market-'+k,{'kind':'stat','ch':k,'t':int(now*1000),'list':out[:40],'kw':words[:5],'v':2,'err':''},exists=None);H.say('ดูแนวที่คนนิยมแล้ว',H.CHN[k],len(out[:40]));return True
 def tick(now=None):
     global _seen
     now=now or time.time();chs=sorted({*(H.yt.on() or []),*(H.fb.on() or [])})
@@ -79,7 +79,7 @@ def tick(now=None):
         if k in KW and now-_n.get(m,0)>=(3600 if force else 6*3600):
             d=one('market-'+k);age=now-((d or {}).get('t') or 0)/1000;L=[str(x)[:60] for x in w.get(k) or [] if str(x).strip()] or KW[k];_n[m]=now
             if age>30*86400 and d and d.get('list'): H.patch('market-'+k,{'list':[]})
-            if age>=20*3600 or d and d.get('kw')!=L[:5]:
+            if age>=20*3600 or d and (d.get('kw')!=L[:5] or d.get('v')!=2):
                 try: market(k,now,L)
                 except urllib.error.HTTPError as e: H.say('ค้นคลิปยอดนิยมไม่ได้',e.code,H.yt.why(e));H.patch('market-'+k,{'kind':'stat','ch':k,'err':'โควตาค้นหาวันนี้หมด' if e.code==403 else f'YouTube ตอบ {e.code}'},exists=None)
 def loop():
