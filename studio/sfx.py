@@ -110,7 +110,34 @@ def ambience(bg, dur):
         out += g * gen(dur, seed=f"{bg}-{gen.__name__}")
     return out
 
+def beat(dur, seed="beat"):
+    """จังหวะเบาๆ คลอคลิปสินค้า แต่งเองทั้งหมด ไม่มีลิขสิทธิ์คนอื่น (วนครบพอดีทุก 23 วิ)"""
+    n = int(dur * SR); out = np.zeros(n + SR * 2, np.float32); r = _rng("beat"); q = 23.0 / 40
+    def add(x, at, g):
+        i = int(at * SR)
+        if i < n: out[i:i + len(x)] += g * x[:len(out) - i]
+    t = _t(.28); kick = (np.sin(2 * np.pi * np.cumsum(48 + 95 * np.exp(-t / .028)) / SR) * np.exp(-t / .10)).astype(np.float32)
+    t = _t(.2); clap = _norm(_band(r.standard_normal(len(t)), 900, 5200) * (np.exp(-t / .045) + .5 * np.exp(-np.abs(t - .012) / .004)), .8)
+    t = _t(.06); hat = _norm(_band(r.standard_normal(len(t)), 6500, 13000) * np.exp(-t / .014), .7); t = _t(1.3)
+    def key(f): return ((np.sin(2 * np.pi * f * t) + .35 * np.sin(4 * np.pi * f * t) * np.exp(-t / .12) + .12 * np.sin(6 * np.pi * f * t) * np.exp(-t / .06)) * np.exp(-t / .42) * np.minimum(1, t / .004)).astype(np.float32)
+    CH = ((174.6, 220.0, 261.6, 329.6), (164.8, 196.0, 246.9, 293.7), (146.8, 174.6, 220.0, 261.6), (130.8, 164.8, 196.0, 246.9), (174.6, 220.0, 261.6, 329.6)); b = 0
+    while b * q < dur:
+        k = b % 40; c = CH[(k // 8) % 5]
+        if k % 2 == 0: add(kick, b * q, .95)
+        if k % 4 == 3: add(kick, (b + .5) * q, .6)
+        if k % 2 == 1: add(clap, b * q, .34)
+        add(hat, b * q, .10); add(hat, (b + .5) * q, .17)
+        if k % 4 == 0: [add(key(f), b * q + j * .012, .20) for j, f in enumerate(c)]
+        if k % 4 == 2: [add(key(f * 2), (b + .5) * q + j * .01, .10) for j, f in enumerate(c[1:3])]
+        if k % 8 in (0, 5): t2 = _t(.5); add((np.sin(2 * np.pi * c[0] / 2 * t2) * np.exp(-t2 / .25) * np.minimum(1, t2 / .006)).astype(np.float32), b * q, .42)
+        b += 1
+    return _norm(out[:n], .8)
+AMBIENCE["beat"] = [(beat, .17)]
 # ---------------- one-shot effects ----------------
+def pop():
+    t = _t(.12); return _norm(np.sin(2 * np.pi * np.cumsum(420 + 900 * np.exp(-t / .02)) / SR) * np.exp(-t / .028) * np.minimum(1, t / .002), .7)
+def swish():
+    r = _rng("swish"); t = _t(.26); return _norm(_band(r.standard_normal(len(t)), 700, 6500) * np.exp(-((t - .08) / .05) ** 2), .7)
 def splash():
     r = _rng("splash"); n = int(1.3 * SR); t = np.arange(n) / SR; x = r.standard_normal(n)
     y = _band(x, 300, 5200) * np.exp(-t / .16) + .55 * _band(x, 90, 700) * np.exp(-t / .10) * 2.2
@@ -305,7 +332,7 @@ def engine_start():
     return _norm(x, .8)
 
 EFFECTS = {   # name -> (generator, gain)
-    "knock": (knock, 0.75), "creak": (creak, 0.55), "steps": (footsteps, 0.5),
+    "pop": (pop, 0.34), "swish": (swish, 0.26), "knock": (knock, 0.75), "creak": (creak, 0.55), "steps": (footsteps, 0.5),
     "phone": (phone_buzz, 0.55), "ding": (ding, 0.45), "engine": (engine, 0.5),
     "whoosh": (whoosh, 0.45), "stinger": (stinger, 0.6), "heartbeat": (heartbeat, 0.7),
     "drone": (drone, 0.2), "dog": (dog_howl, 0.30), "tokay": (tokay, 0.24), "enginedie": (engine_die, 0.6), "starter": (starter, 0.42),
@@ -326,7 +353,7 @@ def effect(name, dur=None):
         _cache[name] = gen() * g
     return _cache[name]
 
-DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "f_under": "lake", "f_bait": "lake", "f_cast": "lake", "r_clip": "none", "r_pic": "none", "r_room": "none", "g_room": "silent", "g_hall": "silent", "g_lift": "silent", "g_store": "silent", "g_desk": "silent", "g_panel": "silent", "g_note": "silent"}
+DEFAULT_AMB = {"drive": "car", "pov": "car", "cabin": "car", "mirror": "silent", "pass": "roadside", "shrine": "roadside", "talk": "forest", "close": "silent", "photo": "town", "book": "town", "call": "town", "f_cut": "lake", "f_lure": "lake", "f_host": "lake", "f_catch": "lake", "f_under": "lake", "f_bait": "lake", "f_cast": "lake", "r_clip": "none", "r_pic": "none", "r_room": "none", "r_ad": "beat", "g_room": "silent", "g_hall": "silent", "g_lift": "silent", "g_store": "silent", "g_desk": "silent", "g_panel": "silent", "g_note": "silent"}
 
 def mix(voice, scenes):
     """voice = float32 ทั้งคลิป; scenes = [(t0, dur, scene)] -> เสียงบรรยากาศ + เอฟเฟกต์ ลดลงอัตโนมัติตอนคนพูด"""

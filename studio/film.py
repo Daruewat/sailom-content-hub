@@ -33,7 +33,9 @@ def shoot(a):
     from html import escape
     cv2.setNumThreads(1);W,H=(1920,1080) if w else (1080,1920)
     e={**sc,**{q:escape(str(sc[q])) for q in('name','status','sign','line1','line2','button','color') if q in sc}};S=M.Scene(e,w,nf/FPS,i);au=np.load(wav) if wav else np.zeros(0,np.float32);mo=mouth(au,nf,sc.get('say'),groups)
-    subs=[(M.Sp(body(cine.text([escape(l) for l in R.wrap(g[0],cap)],'',w)),W,H),g[1],g[2]) for g in groups];tt=M.Sp(body(cine.text([],escape(title),w)),W,H) if title else None
+    ad_=sc.get('shot')=='r_ad'
+    if ad_: import ad
+    subs=[(ad.sub(R.wrap(g[0],36 if w else 22),str(sc.get('key') or ''),w) if ad_ else M.Sp(body(cine.text([escape(l) for l in R.wrap(g[0],cap)],'',w)),W,H),g[1],g[2]) for g in groups];tt=M.Sp(body(cine.text([],escape(title),w)),W,H) if title else None
     p=subprocess.Popen([shutil.which('ffmpeg') or 'ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf',str(crf),'-pix_fmt','yuv420p','-threads','2',seg],stdin=subprocess.PIPE)
     for n in range(nf):
         t=n/FPS;f=S.frame(t,float(mo[n]))

@@ -60,8 +60,9 @@ def wrap(t,cap):
         l=[x for g in chunks(t,m) for x in g]
         if len(l)<=2: return l
         m+=2
-def pcm(path):
-    return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',path,'-f','f32le','-ac','1','-ar',str(sfx.SR),'-']),np.float32).copy()
+def pcm(path,tempo=None):
+    q=['-af',f'atempo={min(1.25,max(.9,float(tempo)))}'] if tempo else []      # คลิปขายของพูดกระชับขึ้น เสียงไม่แหลม
+    return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',path,*q,'-f','f32le','-ac','1','-ar',str(sfx.SR),'-']),np.float32).copy()
 def cuts(v,parts):
     """จุดเปลี่ยนซับ: กะตามความยาวข้อความ แล้วเลื่อนไปช่วงที่เสียงเงียบใกล้ที่สุด"""
     d=len(v)/sfx.SR;h=480;e=np.sqrt((v[:len(v)//h*h].reshape(-1,h)**2).mean(1)+1e-12);q=np.convolve(e,np.ones(9)/9,'same')
@@ -104,7 +105,7 @@ def main(proj,out):
         d=os.path.join(tmp,f's{i}');os.makedirs(d);text=sc['narration']
         mp3=os.path.join(os.environ.get('AUDIO_DIR',''),f's{i}.wav')  # เสียงที่เตรียมไว้เอง (โคลน/อัดเอง) มาก่อนเสียงสำเร็จรูป
         if not(os.environ.get('AUDIO_DIR') and os.path.exists(mp3)): mp3=os.path.join(d,'a.mp3');tts(text,voice,rate,mp3)
-        v=pcm(mp3);lead=float(sc.get('lead',0));hold=float(sc.get('hold',PAD))
+        v=pcm(mp3,P.get('tempo'));lead=float(sc.get('lead',0));hold=float(sc.get('hold',PAD))
         nf=round((lead+len(v)/sfx.SR+hold)*FPS);total=nf/FPS;ns=round(total*sfx.SR)  # ลงเฟรมพอดี เสียงกับภาพไม่เหลื่อมสะสม
         buf=np.zeros(ns,np.float32);a0=int(lead*sfx.SR);v=v[:ns-a0];buf[a0:a0+len(v)]=v;voices.append(buf);times.append((t0,total,sc))
         one=groups(text,lang);ed=[0]+[lead+c for c in cuts(v,one)]+[total]
