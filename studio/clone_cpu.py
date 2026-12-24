@@ -48,7 +48,20 @@ def gen(m,text,ref,rt,seed,out):
     sf.write(out+'.raw.wav',w,m.tts_model.sample_rate)
     subprocess.run(['ffmpeg','-v','error','-y','-i',out+'.raw.wav','-af',f'atempo={TEMPO}',out+'.part.wav'],check=True);os.remove(out+'.raw.wav');os.replace(out+'.part.wav',out);return len(w)/m.tts_model.sample_rate
 def pending(I,best,k): return [i for i,h in enumerate(I) if best.get(h,[0,0])[0]<GOOD and best.get(h,[0,-1])[1]<k]
+def who(proj,ref,txt):
+    """คลิปที่เลือกเสียงคนอื่น (P['who']) ใช้ไฟล์ใน voice/<ชื่อ>/ แทนเสียงหลัก ถอดคำพูดต้นแบบครั้งเดียวแล้วจำไว้"""
+    w=(jl(proj) or {}).get('who')
+    if not w: return ref,txt
+    if not re.fullmatch(r'[a-z]{2,20}',str(w)): raise SystemExit('ชื่อเสียงไม่ถูกต้อง')
+    import glob
+    R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));L=sorted(f for f in glob.glob(os.path.join(R,'voice',w,'*.*')) if not f.endswith('.txt'))
+    if not L: raise SystemExit(f'ไม่พบไฟล์เสียงของ {w}')
+    h=hashlib.md5(open(L[0],'rb').read()).hexdigest()[:10];o=os.path.join(R,'cache',f'ref_{h}.wav');t=o[:-4]+'.txt'
+    if not os.path.exists(o): subprocess.run(['ffmpeg','-v','error','-y','-t','20','-i',L[0],'-vn','-ac','1','-ar','48000',o+'.part.wav'],check=True);os.replace(o+'.part.wav',o)
+    if not os.path.exists(t) or not os.path.getsize(t): subprocess.run([sys.executable,os.path.abspath(__file__),'hear',o,t],check=True)
+    return o,t
 def main(a):
+    if a[0] in('speak','check'): a=list(a);a[2],a[3]=who(a[1],a[2],a[3])
     if a[0]=='hear': open(a[2],'w',encoding='utf-8').write(asr()(a[1]))
     elif a[0]=='bench':
         rt=open(a[2],encoding='utf-8').read();m=load(a[4]);gen(m,'แต่คืนนั้น ผมลืมบีบครับ',a[1],rt,7,a[3]);t=time.time();n=gen(m,'ขับไปซักพัก ผมก็เห็นผู้หญิงใส่ชุดขาว ยืนอยู่ข้างทาง',a[1],rt,7,a[3]);jd({'rtf':(time.time()-t)/n},a[3]+'.json')
