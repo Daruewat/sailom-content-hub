@@ -405,6 +405,11 @@ const fire=(d,id,v)=>{const e=$(d,id);e.value=v;e.dispatchEvent(new d.window.Eve
   w.setCh('fish',true);const c=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');S['zzw'].clip.pct=44;S['zzw'].clip.msg='b';w.__notify();await sleep(40);
   const c2=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');ok(c&&c===c2&&/44%/.test(c.textContent)&&c.querySelector('.pbar i').style.width==='44%','progress updates in place, card not rebuilt');
   S['zzw'].clip={state:'done',pct:100,t:1};S['zzw'].stage='review';w.__notify();await sleep(40);const c3=[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id==='zzw');ok(c3&&c3!==c&&!/44%/.test(c3.textContent),'finished clip redraws');delete S['zzw'];w.__notify();await sleep(40)}
+ {const S=d.window.__store,w=d.window,D=w.document;S['zzp']={kind:'product',ch:'hl',title:'ของทดสอบ',src:'pics',pics:2,created:9e15};S['zzc']={ch:'hl',prod:'zzp',product:'zzp',plats:['Facebook Reels'],title:'คลิปของ',stage:'draft',created:1,proj:{foot:'zzp',no:1,mode:'pics',scenes:[{narration:'เปิด'}]},clip:{state:'working',pct:5,t:1}};
+  click(d,'tabShop');w.__notify();await sleep(40);const a=D.querySelector('#prodList .prod'),q=D.querySelector('[data-ck="zzc"]');S['zzc'].clip.pct=61;w.__notify();await sleep(40);
+  ok(a&&a===D.querySelector('#prodList .prod')&&(!q||/61%/.test(q.textContent)),'shop page stays put while a clip is made '+!!q);ok(w.localStorage.getItem('hub.tab')==='shop','page remembered');
+  if(q){[...D.querySelectorAll('#prodList .cl button')][0].click();ok($(d,'ov').classList.contains('on')&&!$(d,'paneShop').hidden,'open clip stays on shop page');w.closeModal()}
+  click(d,'tabQueue');ok(!w.localStorage.getItem('hub.tab'),'home clears it');delete S['zzp'];delete S['zzc'];w.__notify();await sleep(40)}
  click(d,'outBtn');await sleep(100);
  ok($(d,'gate').classList.contains('on')&&d.window.document.querySelectorAll('#board .card').length===0,'sign-out shows gate and clears board');
  ok(d.window.__errs.length===0,'no uncaught errors '+d.window.__errs.join('|'));

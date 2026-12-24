@@ -448,7 +448,7 @@ function setOff(k,v){var o={};Object.keys(CH).forEach(function(q){o[q]=chOff(q)}
 var lastSig='';
 function sigOf(){return JSON.stringify(Object.keys(items).sort().map(function(k){var i=items[k];if(i.kind==='pc')return [k,i.yt,i.fb,i.shop];if(i.clip&&i.clip.state==='working'){i=Object.assign({},i);i.clip={state:'working'}}return [k,Object.keys(i).sort().map(function(q){return [q,i[q]]})]}))}
 function tick(){document.querySelectorAll('[data-pct]').forEach(function(p){var c=(items[p.dataset.pct]||{}).clip;if(!c)return;var t=p.querySelector('.pst2'),b=p.querySelector('.pbar i');if(t)t.textContent=clipShort(c);if(b)b.style.width=(c.pct||0)+'%'});
-  if(!$('paneShop').hidden&&Object.keys(items).some(function(k){return items[k].ch==='hl'&&(items[k].clip||{}).state==='working'}))renderShop()}
+  document.querySelectorAll('[data-ck]').forEach(function(p){var c=(items[p.dataset.ck]||{}).clip;if(c&&c.state==='working')p.textContent=clipShort(c)})}
 function sync(){var g=sigOf();if(g===lastSig){tick();return}lastSig=g;steady(render)}
 /* วาดใหม่แล้วให้การ์ดที่กำลังมองอยู่ที่เดิมบนจอ */
 function steady(fn){var a=null;if(window.scrollY>0)document.querySelectorAll('#board .card').forEach(function(c){var t=c.getBoundingClientRect();if(!a&&t.bottom>60&&t.top<window.innerHeight)a=[c.dataset.id,t.top]});
@@ -689,9 +689,9 @@ function renderShop(){
     if(L.length){
       if(!pic){var s=box2('s','ลิสต์ถ่าย 6 ช็อต',!foot),ol=el('ol');SHOTL.forEach(function(x){var li=el('li');li.appendChild(el('b',null,x[1]));li.appendChild(document.createTextNode(' '+((it.tips||{})[x[0]]||x[2])));ol.appendChild(li)});s.appendChild(ol);s.appendChild(el('p','note','ถ่ายแนวตั้ง ช็อตละ 8-10 วินาที เรียงตามนี้ มือสั่นได้นิดหน่อย ไม่ต้องพูด'))}
       var c=box2('c','คลิปทั้งหมด '+L.length,true);L.forEach(function(k){var q=items[k],cs=(q.clip||{}).state,b=clipBad(q),w=el('div','cl');w.appendChild(el('b',null,q.title));
-        w.appendChild(el('span','ck','เปิดว่า "'+q.proj.scenes[0].narration+'"'));if(q.clip)w.appendChild(el('span',cs==='done'?'st-done':'st-todo',clipShort(q.clip)+(cs==='error'?': '+(q.clip.error||''):'')));
+        w.appendChild(el('span','ck','เปิดว่า "'+q.proj.scenes[0].narration+'"'));if(q.clip){var ck=el('span',cs==='done'?'st-done':'st-todo',clipShort(q.clip)+(cs==='error'?': '+(q.clip.error||''):''));ck.dataset.ck=k;w.appendChild(ck)}
         if(b.length)w.appendChild(el('span','st-todo','เลข '+b.join(', ')+' ไม่มีในข้อมูลสินค้า แก้บทก่อน'));if(clipClaim(q))w.appendChild(el('span','st-todo','บทพูดเหมือนเคยใช้ของจริง แก้ก่อน'));
-        var x=el('div','acts');x.appendChild(btn(cs==='done'?'เปิดงาน':'ดูและแก้บท','',function(){setTab('queue');openModal(k)}));
+        var x=el('div','acts');x.appendChild(btn(cs==='done'?'เปิดงาน':'ดูและแก้บท','',function(){openModal(k)}));
         if(idle(q)&&q.stage!=='posted'){var rb=btn('เขียนใหม่','',function(){redoClip(k)});rb.disabled=!!shopBusy;x.appendChild(rb);if(foot)x.appendChild(btn(cs==='done'?'ทำใหม่':'ทำคลิปนี้','',function(){sendClips([k])}))}
         w.appendChild(x);c.appendChild(w)})}
     var z=box2('f','ข้อมูลสินค้าที่ AI ใช้ได้',false),ta=el('textarea');ta.value=it.facts||'';ta.maxLength=4000;ta.placeholder='วางจุดเด่น ขนาด วัสดุ จากหน้าสินค้า';ta.setAttribute('aria-label','ข้อมูลสินค้า');ta.onchange=function(){if(!items[id])return;items[id].facts=ta.value.trim();setTimeout(function(){if(items[id]){save(id,Object.assign({},items[id],{facts:ta.value.trim()}));toast('บันทึกข้อมูลแล้ว')}},300)};z.appendChild(ta);
@@ -1382,11 +1382,13 @@ $('aiBtn').onclick=function(){
 };
 
 var PANES={queue:['Queue'],stats:['Stats','Ideas'],plan:['Plan','Table'],shop:['Shop']},TABOF={Queue:'queue',Stats:'stats',Plan:'plan',Shop:'shop'};
-function setTab(t){if(t==='ideas'){t='stats';$('ideaBox').open=true}if(t==='table')t='plan';if(!PANES[t])t='queue';Object.keys(TABOF).forEach(function(x){$('tab'+x).setAttribute('aria-selected',String(TABOF[x]===t))});
+function setTab(t){if(t==='ideas'){t='stats';$('ideaBox').open=true}if(t==='table')t='plan';if(!PANES[t])t='queue';lsSet('hub.tab',t==='queue'?'':t);Object.keys(TABOF).forEach(function(x){$('tab'+x).setAttribute('aria-selected',String(TABOF[x]===t))});
   Object.keys(PANES).forEach(function(k){PANES[k].forEach(function(p){$('pane'+p).hidden=k!==t})});$('addBtn').hidden=t!=='queue';if(t==='stats'){if(!sample)$('ideaBox').open=true;renderStats()}}
 $('qPick').onclick=function(){$('qImg').click()};$('qGo').onclick=qGo;$('qImg').onchange=function(){var fs=[].slice.call($('qImg').files||[]).filter(function(f){return /^image\/(png|jpeg|webp)$/.test(f.type)}).slice(0,Math.max(0,9-QP.length));$('qImg').value='';fs.reduce(function(p,f){return p.then(function(){return shrink(f,1500).then(function(d){QP.push(d);qThumbs()},function(){$('qMsg').textContent='เปิดบางรูปไม่ได้ ข้ามให้แล้ว'})})},Promise.resolve())};
 $('tabQueue').onclick=function(){if($('tabQueue').getAttribute('aria-selected')==='true'&&filter!=='all'){setCh('all');window.scrollTo(0,0)}setTab('queue')};$('tabPlan').onclick=function(){setTab('plan')};$('tabStats').onclick=function(){if(ACH[filter])aCh=filter;setTab('stats')};$('tabShop').onclick=function(){setTab('shop')};$('pShot').onclick=function(){$('pImg').value='';$('pImg').click()};$('pImg').onchange=function(){readShots(this.files)};$('mkAuto').onchange=function(){var o={};o[filter]=this.checked;setAuto(o);toast(this.checked?'เปิดแล้ว ระบบจะเติมคลิปเอง คุณแค่รอตรวจ':'ปิดแล้ว')};$('mkGo').onclick=function(){autoEp(filter)};$('pAdd').onclick=addProduct;
 $('keepGo').onclick=function(){keepAsk()};$('keepV').onchange=function(){keepAsk({voice:this.checked})};$('tQ').oninput=renderTable;$('tCh').onchange=renderTable;$('tSt').onchange=renderTable;$('tCsv').onclick=exportCsv;
+/* เปิดเว็บใหม่แล้วกลับมาหน้าเดิม */
+if(!location.hash&&PANES[lsGet('hub.tab')])setTab(lsGet('hub.tab'));
 render();initDb();initSample();
 })();
 </script>
