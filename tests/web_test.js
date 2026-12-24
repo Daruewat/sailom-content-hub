@@ -416,7 +416,7 @@ const fire=(d,id,v)=>{const e=$(d,id);e.value=v;e.dispatchEvent(new d.window.Eve
   w.setCh('fish',true);w.__notify();await sleep(60);const C=id=>[...D.querySelectorAll('#board .card')].find(x=>x.dataset.id===id);
   ok(C('zza').querySelectorAll('button').length===0,'auto-posted clip has nothing to tap by mistake');const mb=[...C('zzb').querySelectorAll('button')].find(b=>/ลง TikTok แล้ว/.test(b.textContent));ok(!!mb,'only the manual place can be ticked');mb.click();await sleep(40);ok(S['zzb'].stage==='sched'&&S['zzb'].posted.TikTok&&!S['zzb'].posted['YouTube Shorts'],'ticking it leaves YouTube to the PC');
   ok(w.__upd.join()==='posted','only the changed field is sent '+w.__upd);delete S['zza'];delete S['zzb'];if(pc0)S['pc-status']=pc0;else delete S['pc-status'];w.__notify();await sleep(40)}
- d.window.__conf=false;click(d,'outBtn');await sleep(60);ok(!$(d,'gate').classList.contains('on'),'sign-out asks first');d.window.__conf=true;
+ d.window.confirm=()=>false;click(d,'outBtn');await sleep(60);ok(!$(d,'gate').classList.contains('on'),'sign-out asks first');d.window.confirm=()=>true;
  click(d,'outBtn');await sleep(100);
  ok($(d,'gate').classList.contains('on')&&d.window.document.querySelectorAll('#board .card').length===0,'sign-out shows gate and clears board');
  ok(d.window.__errs.length===0,'no uncaught errors '+d.window.__errs.join('|'));
