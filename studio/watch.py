@@ -66,13 +66,51 @@ def gpu():
     x=shutil.which('nvidia-smi')
     if not x: return None
     try:
-        r=subprocess.run([x,'--query-gpu=temperature.gpu,utilization.gpu','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=10,creationflags=0x08000000 if NT else 0).stdout.strip().splitlines()[0].split(',');return int(r[0]),int(r[1])
+        r=subprocess.run([x,'--query-gpu=temperature.gpu,utilization.gpu,power.draw,fan.speed','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=10,creationflags=0x08000000 if NT else 0).stdout.strip().splitlines()[0].split(',');f=lambda x:float(x) if re.fullmatch(r'\s*[\d.]+\s*',x) else None;return int(r[0]),int(r[1]),f(r[2]) if len(r)>2 else None,f(r[3]) if len(r)>3 else None
     except Exception: return None
+_lhm=0
+def lhm():
+    """LibreHardwareMonitor (ฟรี) ถ้าเจ้าของเปิดไว้พร้อม Remote Web Server: ความร้อนซีพียู พัดลมทุกตัว กำลังไฟซีพียู"""
+    global _lhm
+    if time.time()<_lhm: return {}
+    try: d=json.load(urllib.request.urlopen(os.environ.get('LHM','http://127.0.0.1:8085/data.json'),timeout=2))
+    except Exception: _lhm=time.time()+300;return {}
+    o={'fan':[]};num=lambda v:float(re.sub(r'[^\d.]','',v.replace(',','.')) or 0)
+    def go(n,cpu):
+        t=str(n.get('Text',''));v=str(n.get('Value',''));cpu=cpu or bool(re.search(r'ryzen|intel core|\bcpu\b',t,re.I) and n.get('Children'))
+        if v.endswith('RPM') and num(v)>0: o['fan'].append([t[:24],round(num(v))])
+        elif cpu and re.search(r'°?C$',v) and re.search(r'tctl|tdie|package',t,re.I): o['ct']=max(o.get('ct',0),round(num(v)))
+        elif cpu and v.endswith('W') and re.search(r'package',t,re.I): o['cw']=num(v)
+        for c in n.get('Children') or []: go(c,cpu)
+    go(d,False);return o
+def watts(s):
+    """กำลังไฟที่ปลั๊กโดยประมาณ ไม่รวมจอ: ซีพียู + การ์ดจอ + บอร์ด แรม ดิสก์ พัดลม แล้วหารประสิทธิภาพตัวจ่ายไฟ"""
+    cw=s.get('cw') or 15+72*(s.get('cpu') or 0)/100;return round((cw+(s.get('gw') or 12)+25)/.87)
+DAY={};HIST=[];_pub=[0,0]
+def energy(s,now=None):
+    """สะสมหน่วยไฟต่อวัน และเก็บเส้น 24 ชั่วโมง ทุก 10 นาที"""
+    now=now or s['t'];f=P('energy.json')
+    if not DAY and not HIST:
+        try: j=json.load(open(f));DAY.update(j['day']);HIST.extend(j['hist'])
+        except (OSError,ValueError,KeyError,TypeError): pass
+    dt=now-_pub[1] if _pub[1] else 0;_pub[1]=now
+    if 0<dt<=180: k=time.strftime('%Y-%m-%d',time.localtime(now));DAY[k]=round(DAY.get(k,0)+s['w']*dt/3600,3)
+    if not HIST or now-HIST[-1][0]>=600: HIST.append([int(now),round(s.get('cpu') or 0),s.get('ct') or 0,s.get('gt') or 0,s['w']]);HIST[:]=[x for x in HIST if now-x[0]<=86400][-150:]
+    for k in sorted(DAY)[:-70]: DAY.pop(k)
+def publish(s,now=None):
+    """ส่งขึ้นเว็บทุก 3 นาที เปิดดูจากมือถือที่ไหนก็ได้ (อ่านได้เฉพาะบัญชีเจ้าของ)"""
+    now=now or time.time()
+    if now-_pub[0]<180: return
+    _pub[0]=now;json.dump({'day':DAY,'hist':HIST},open(P('energy.json')+'.tmp','w'));os.replace(P('energy.json')+'.tmp',P('energy.json'))
+    r=lambda k,n=0:None if s.get(k) is None else round(s[k],n) if n else round(s[k])
+    up=round((now-PS.boot_time())/3600,1) if PS else None
+    H.patch('pc-health',{'kind':'stat','at':int(now*1000),'cpu':r('cpu'),'ct':r('ct'),'gt':r('gt'),'gu':r('gu'),'gf':r('gf'),'fan':[f'{a}|{b}' for a,b in s.get('fan') or []][:8],'mu':r('mu',1),'mt':r('mt'),'df':r('df'),'w':s['w'],'up':up,'day':DAY,'hist':json.dumps(HIST,separators=(',',':')),'bad':[x[2] for x in checks(s) if x[1]],'tg':bool(C.get('chat'))},exists=None)
 def sample():
-    p=psutil_();s={'t':time.time()};g=gpu()
-    if g: s['gt'],s['gu']=g
-    try: s['ct']=afterburner()
-    except Exception: s['ct']=None
+    p=psutil_();s={'t':time.time()};g=gpu();s.update(lhm())
+    if g: s['gt'],s['gu'],s['gw'],s['gf']=g
+    if not s.get('ct'):
+        try: s['ct']=afterburner()
+        except Exception: s['ct']=None
     d=shutil.disk_usage(H.R);s['df']=d.free/2**30
     if p:
         s['cpu']=p.cpu_percent(None);m=p.virtual_memory();s['mu'],s['mt'],s['mp']=(m.total-m.available)/2**30,m.total/2**30,m.percent;T={};n=p.cpu_count() or 1
@@ -82,16 +120,18 @@ def sample():
             m_=(q.info['name'] or '').replace('.exe','')
             if q.pid and 'Idle' not in m_: T[m_]=T.get(m_,0)+c/n
         s['top']=max(T.items(),key=lambda x:x[1]) if T else None
-    LAST.clear();LAST.update(s);return s
+    s['w']=watts(s);LAST.clear();LAST.update(s);return s
 HOT={'ct':85,'gt':83}
 def heat(v,k): return 'ร้อนเกินไป' if v>=HOT[k]+5 else 'ร้อน' if v>=HOT[k] else 'อุ่น' if v>=70 else 'ปกติ'
 def status():
     s=dict(LAST) or sample();j=H.st;L=[f'คอม {socket.gethostname()} เวลา {time.strftime("%H:%M")}','']
     L.append('กำลังทำคลิป: '+j['msg']+(f'\nคืบหน้า {j["pct"]}%  {j.get("detail","")}' if j.get('pct') else '') if j['state']=='work' else 'ว่างอยู่ พร้อมทำคลิป')
     L.append('')
-    if 'cpu' in s: L.append(f'ซีพียู ทำงาน {s["cpu"]:.0f}%'+(f'  {s["ct"]}°C {heat(s["ct"],"ct")}' if s.get('ct') else '  (ดูความร้อนไม่ได้ ต้องเปิด MSI Afterburner)'))
+    if 'cpu' in s: L.append(f'ซีพียู ทำงาน {s["cpu"]:.0f}%'+(f'  {s["ct"]}°C {heat(s["ct"],"ct")}' if s.get('ct') else '  (ดูความร้อนไม่ได้ ต้องเปิด MSI Afterburner หรือ LibreHardwareMonitor)'))
     if 'gt' in s: L.append(f'การ์ดจอ ทำงาน {s["gu"]}%  {s["gt"]}°C {heat(s["gt"],"gt")}')
     if 'mu' in s: L.append(f'แรม ใช้ {s["mu"]:.0f} จาก {s["mt"]:.0f} GB')
+    if s.get('fan'): L.append('พัดลม '+', '.join(f'{a} {b} รอบ' for a,b in s['fan'][:5]))
+    d=DAY.get(time.strftime('%Y-%m-%d'),0)/1000;L.append(f'กินไฟราว {s["w"]} วัตต์  วันนี้ {d:.2f} หน่วย ราว {d*8:.0f} บาท (หน่วยละ 8)')
     L.append(f'ดิสก์เหลือ {s["df"]:.0f} GB')
     if s.get('top') and s['top'][1]>=5: L.append(f'โปรแกรมที่ใช้หนักสุด: {s["top"][0]} {s["top"][1]:.0f}%')
     b=[x for x in checks(s) if x[1]];L+=['','ควรดูหน่อย: '+', '.join(x[2] for x in b) if b else 'สรุป: '+('ทำงานหนักเพราะกำลังทำคลิป เป็นปกติ' if j['state']=='work' else 'ปกติดี')]
@@ -147,7 +187,9 @@ def watcher():
     if gone>600: tell(f'คอมกลับมาเปิดแล้ว หายไป {gone/60:.0f} นาที' if gone<7200 else f'คอมเปิดแล้ว ปิดไป {gone/3600:.0f} ชั่วโมง')
     while not STOP.wait(STEP):
         try:
-            open(P('alive.txt'),'w').write('1');s=sample()
+            open(P('alive.txt'),'w').write('1');s=sample();energy(s)
+            try: publish(s)
+            except Exception as e: H.say('ส่งสถานะคอมขึ้นเว็บไม่ได้',type(e).__name__)
             if not C.get('chat'): continue
             for m in judge(s)+reminders(): tell(m)
         except Exception as e: H.say('ตัวเฝ้าคอมสะดุด ทำต่อ',type(e).__name__)

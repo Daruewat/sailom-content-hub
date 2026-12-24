@@ -127,7 +127,7 @@ body.locked .app,body.locked .fab{display:none}
 .prw{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:10px 14px 10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;box-shadow:inset 4px 0 0 var(--c)}
 .prw input{width:28px;height:28px;grid-row:span 2;cursor:pointer}.prw .pt{font-weight:500;cursor:pointer}.prw .pm{font-size:14px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
 .prw.done .pt{text-decoration:line-through;color:var(--muted)}.prw.late{background:color-mix(in srgb,var(--bad) 9%,var(--surface))}.prw .late-t{color:var(--bad);font-weight:600}
-.clipbox{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.pcbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;min-width:0;max-width:52%}#pcTx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcbar[hidden]{display:none}#mCover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.hcell{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.hcell span,.hcell small{font-size:13px;color:var(--mut,var(--ink));opacity:.8}.hcell b{font-size:22px;line-height:1.25}.hcell.bad{border-color:#ff6b5c}.hbad{color:#ff8a7d;font-size:15px;margin:6px 0}#pcBox{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:16px;margin:10px 0}#pcBox h2{margin:0;font-size:20px}button.pcbar{font:inherit;font-size:14px;cursor:pointer}.clipbox{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.pcbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;min-width:0;max-width:52%}#pcTx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcbar[hidden]{display:none}#mCover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
 .shopadd{display:grid;grid-template-columns:1fr 90px 1fr auto;gap:8px}
 .qk{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}.qk h3,.qk p{margin:0}.qk>input,.qk select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;font-size:16px}.qth{display:flex;flex-wrap:wrap;gap:8px}.qth:empty{display:none}.qth button{position:relative;border:0;padding:0;background:none;cursor:pointer}.qth img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block}.own{margin:0 0 16px}.own summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted)}
 .shopadd{margin-top:12px}.shopadd input,.shopadd textarea,.prod textarea,.prod select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;font-size:16px}
@@ -176,9 +176,10 @@ body.locked .app,body.locked .fab{display:none}
 <div class="app">
   <header class="top">
     <h1><img src="assets/logo.svg" alt="" width="34" height="34">ศูนย์รวมงาน</h1>
-    <div class="pcbar" id="pcBar" hidden><span class="dot" id="pcDot"></span><span id="pcTx"></span></div>
+    <button type="button" class="pcbar" id="pcBar" aria-expanded="false" aria-controls="pcBox" hidden><span class="dot" id="pcDot"></span><span id="pcTx"></span></button>
     <button class="btn sm ghost" type="button" id="outBtn" hidden>ออกจากระบบ</button>
   </header>
+  <section id="pcBox" aria-label="สถานะคอม" hidden></section>
   <nav class="tabs" role="tablist" aria-label="เมนู">
     <button class="tab" role="tab" type="button" id="tabQueue" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>หน้าแรก</button>
     <button class="tab" role="tab" type="button" id="tabStats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/></svg>วางแผน</button>
@@ -499,7 +500,7 @@ function render(){if(!$('paneStats').hidden)renderStats();
     if(stageSel==='review'||stageSel==='draft'){var nb=el('button','btn sm','เพิ่มงาน');nb.type='button';nb.onclick=function(){openModal()};e.appendChild(nb)}
     board.appendChild(e)}
   list.forEach(function(id){board.appendChild(card(id,items[id]))});
-  renderHero();renderFix();renderKeep();renderHint(counts);renderTable();renderShop();renderPlan();
+  renderHealth();renderHero();renderFix();renderKeep();renderHint(counts);renderTable();renderShop();renderPlan();
 }
 function okImg(t){return /^data:image\/jpeg;base64,/.test(t||'')}
 function dayLeft(at){var d=new Date(at),n=new Date();var k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return k===0?'วันนี้':k===1?'พรุ่งนี้':k>1?'อีก '+k+' วัน':'เลยมา '+(-k)+' วัน'}
@@ -961,7 +962,29 @@ function specPrompt(ch,S){S=S||scenes;ch=ch||$('fCh').value;var list=S.map(funct
   'ตอบเป็น JSON array เท่านั้น ยาว '+S.length+' รายการตรงตามลำดับ เช่น {"shot":"pov","lady":{"face":"ghostsoft"},"sfx":["drone"]}'}
 function pcState(){var p=items['pc-status'];if(!p||p.kind!=='pc')return null;var age=Date.now()-(p.at||0);return {on:age<300000,p:p}}
 function renderPc(){var s=pcState();$('pcBar').hidden=!s;if(!s)return;$('pcDot').className='dot'+(s.on?' ok':'');$('pcTx').textContent=s.on?(s.p.state==='work'?'คอมกำลังทำ: '+(s.p.msg||''):'คอมพร้อมทำคลิป'):'คอมปิดอยู่ งานที่สั่งไว้จะรอจนกว่าจะเปิด 3-start.bat'}
-setInterval(renderPc,60000);
+setInterval(function(){renderPc();if(pcOpen)renderHealth()},60000);
+/* สุขภาพคอม: คอมส่งขึ้นทุก 3 นาที ดูได้จากทุกที่ที่ล็อกอิน */
+var pcOpen=false;
+function rate(){var v=parseFloat(lsGet('hub.rate'));return v>0&&v<50?v:8}
+function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/60000));return m<2?'เมื่อกี้':m<60?m+' นาทีที่แล้ว':m<2880?Math.round(m/60)+' ชั่วโมงที่แล้ว':Math.round(m/1440)+' วันที่แล้ว'}
+function spark(pts,lo,hi,label,unit){var NS='http://www.w3.org/2000/svg',W=320,H=64,g=document.createElementNS(NS,'svg');g.setAttribute('viewBox','0 0 '+W+' '+H);g.setAttribute('role','img');g.setAttribute('aria-label',label);g.style.cssText='width:100%;height:64px;display:block';
+  var t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1,x=function(t){return 4+(W-8)*(t-t0)/Math.max(1,t1-t0)},y=function(v){return H-6-(H-14)*(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)},d='',last=0;
+  pts.forEach(function(p){d+=(d&&p[0]-last<1500?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1);last=p[0]});var b=document.createElementNS(NS,'path');b.setAttribute('d','M4 '+(H-5)+'H'+(W-4));b.setAttribute('stroke','var(--line)');g.appendChild(b);
+  var l=document.createElementNS(NS,'path');l.setAttribute('d',d);l.setAttribute('fill','none');l.setAttribute('stroke','var(--acc,#ffc21a)');l.setAttribute('stroke-width','2');l.setAttribute('vector-effect','non-scaling-stroke');l.setAttribute('stroke-linejoin','round');g.appendChild(l);
+  var w=el('div'),mx=pts.reduce(function(a,p){return Math.max(a,p[1])},0);w.appendChild(el('p','note',label+' สูงสุด '+mx+unit));w.appendChild(g);return w}
+function renderHealth(){var b=$('pcBox'),h=items['pc-health'];b.hidden=!pcOpen;$('pcBar').setAttribute('aria-expanded',String(pcOpen));if(!pcOpen)return;b.textContent='';b.appendChild(el('h2',null,'สถานะคอม'));
+  if(!h){b.appendChild(el('p','note','คอมยังไม่ส่งข้อมูลมา จะขึ้นเองหลังคอมทำคลิปที่ค้างอยู่เสร็จ'));return}
+  var on=Date.now()-h.at<9e5,g=el('div','hgrid'),add=function(n,v,s,bad){if(v==null||v==='')return;var c=el('div','hcell'+(bad?' bad':''));c.appendChild(el('span',null,n));c.appendChild(el('b',null,String(v)));if(s)c.appendChild(el('small',null,s));g.appendChild(c)},lv=function(t,hot){return t>=hot?'ร้อน':t>=70?'อุ่น':'ปกติ'};
+  b.appendChild(el('p',on?'note':'hbad',on?'อัปเดต '+ago(h.at)+(h.up?' เปิดต่อเนื่องมา '+(h.up<48?Math.round(h.up)+' ชั่วโมง':Math.round(h.up/24)+' วัน'):''):'คอมไม่ส่งสัญญาณตั้งแต่ '+ago(h.at)+' อาจไฟดับ เน็ตหลุด หรือปิดอยู่ ตัวเลขข้างล่างเป็นค่าก่อนหน้านั้น'));
+  (h.bad||[]).forEach(function(t){b.appendChild(el('p','hbad','ควรดู: '+t))});
+  add('ซีพียู',h.ct?h.ct+'°C':h.cpu+'%',h.ct?lv(h.ct,85)+' ทำงาน '+h.cpu+'%':'ยังอ่านความร้อนไม่ได้',h.ct>=85);if(h.gt!=null)add('การ์ดจอ',h.gt+'°C',lv(h.gt,83)+(h.gf!=null?' พัดลม '+h.gf+'%':''),h.gt>=83);
+  (h.fan||[]).forEach(function(f){var q=String(f).split('|');add(q[0],q[1],'รอบต่อนาที')});if(h.mu!=null)add('แรม',h.mu+' GB','จาก '+h.mt+' GB');add('ดิสก์เหลือ',h.df+' GB','',h.df<15);b.appendChild(g);
+  var R=rate(),D=h.day||{},pad=function(n){return ('0'+n).slice(-2)},n=new Date(),k=n.getFullYear()+'-'+pad(n.getMonth()+1),td=(D[k+'-'+pad(n.getDate())]||0)/1000,mo=Object.keys(D).filter(function(x){return x.indexOf(k)===0}).reduce(function(a,x){return a+D[x]},0)/1000,g2=g;g=el('div','hgrid');
+  add('กินไฟตอนนี้',on?h.w+' W':'-','โดยประมาณ ไม่รวมจอ');add('วันนี้',(td*R).toFixed(1)+' บาท',td.toFixed(2)+' หน่วย');add('เดือนนี้',(mo*R).toFixed(0)+' บาท',mo.toFixed(1)+' หน่วย นับจากวันที่เริ่มวัด');b.appendChild(g);
+  var H=[];try{H=JSON.parse(h.hist||'[]')}catch(e){}if(H.length>3){var tk=H.some(function(x){return x[2]>0})?2:H.some(function(x){return x[3]>0})?3:0;if(tk)b.appendChild(spark(H.filter(function(x){return x[tk]>0}).map(function(x){return [x[0],x[tk]]}),25,95,(tk===2?'ความร้อนซีพียู':'ความร้อนการ์ดจอ')+' 24 ชั่วโมง','°C'));b.appendChild(spark(H.map(function(x){return [x[0],x[4]]}),0,220,'กินไฟ 24 ชั่วโมง',' W'))}
+  var l=el('label','fld','ค่าไฟต่อหน่วย (บาท)'),i=el('input');i.type='number';i.min='1';i.max='50';i.step='0.1';i.value=R;i.onchange=function(){lsSet('hub.rate',i.value);renderHealth()};l.appendChild(i);b.appendChild(l);
+  b.appendChild(el('p','note',h.tg?'แจ้งเตือนเข้า Telegram เปิดอยู่':'ยังไม่ได้เชื่อม Telegram ตั้งได้ที่คอม เปิด http://127.0.0.1:8765/telegram'))}
+$('pcBar').onclick=function(){pcOpen=!pcOpen;renderHealth()};
 function clipShort(c){if(!c)return '';return c.state==='queued'?'รอคอมทำคลิป':c.state==='working'?'กำลังทำคลิป '+(c.pct||0)+'%':c.state==='error'?'ทำคลิปไม่สำเร็จ':c.state==='done'?'คลิปเสร็จแล้ว':''}
 function renderClip(){var it=editing&&items[editing],c=it&&it.clip,m=$('clipMsg'),b=$('clipLinks'),st=c&&c.state,pc=pcState();if(!m)return;b.textContent='';
   $('clipBar').hidden=st!=='working';$('clipBar').value=(c&&c.pct)||0;$('clipCancel').hidden=st!=='queued';$('mkClip').disabled=busy||st==='queued'||st==='working';
