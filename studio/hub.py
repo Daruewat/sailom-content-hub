@@ -6,7 +6,7 @@ J=lambda *a:os.path.join(R,*a);VER='1.1';PORT=int(os.environ.get('HUB_PORT',8765
 WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');KEY='AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY'  # คีย์ฝั่งเว็บ เปิดเผยได้ สิทธิ์อยู่ที่ rules
 AUTH=os.environ.get('HUB_AUTH','https://securetoken.googleapis.com')+'/v1/token?key='+KEY
 DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sailom-content-hub/databases/(default)/documents'
-TOK=J('cache','link.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
+TOK=J('cache','link2.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
 FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb','thumbV','plats','cap','prev','last','list','yt','fb','fix','arc'}
 CHN={'tuppa':'เจ๋งเจอผี','hl':'ห้องเล็กเป๊ะ','en':'Nobody Told Norm','fish':'ปลากินยัง','mc':'JSL TV'}   # หนึ่งช่องหนึ่งโฟลเดอร์ใต้ clips
 def say(*a):
@@ -409,6 +409,8 @@ def main():
     fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
+    o=J('cache','link.bin')                    # ย้ายชื่อกุญแจ: โปรแกรมรุ่นเก่าที่ค้างอยู่เบื้องหลังจะหากุญแจไม่เจอแล้วหยุดอ่านฐานข้อมูลเอง
+    if os.path.exists(o): os.path.exists(TOK) and os.remove(o) or os.path.exists(o) and os.replace(o,TOK)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
     global watch,yt,fb,shopee,stats,keep
