@@ -28,7 +28,7 @@ def dpapi(b,enc):
 class Unlinked(Exception): pass
 class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
     def __getattr__(s,k): return lambda *a,**q:None
-watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();QUIT=threading.Event()
+watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();stats=_NoWatch();QUIT=threading.Event()
 LK=threading.RLock()
 def locked(f):
     def g(*a,**k):
@@ -407,12 +407,12 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py')) if os.path.exists(f)];me=fresh()
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py')) if os.path.exists(f)];me=fresh()
     try: srv=S(('127.0.0.1',PORT),H)
     except OSError: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');return
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
-    global watch,yt,fb,shopee
+    global watch,yt,fb,shopee,stats
     try:
         sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
     except Exception as e: say('ตัวแจ้งเตือนยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__)
@@ -422,6 +422,8 @@ def main():
     except Exception as e: say('ตัวส่ง Facebook ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import shopee as s_;s_.start(sys.modules[__name__]);shopee=s_
     except Exception as e: say('ตัวเชื่อม Shopee ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
+    try: import stats as t_;t_.start(sys.modules[__name__]);stats=t_
+    except Exception as e: say('ตัวเก็บสถิติยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import make;make.tools()
     except Exception as e: say('เตรียมเครื่องมือไม่สำเร็จ',e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0
@@ -437,7 +439,7 @@ def main():
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
                 else: work(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ตอนว่าง
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             if pend() and not busy_elsewhere(): recover()
             nudge()
             if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')

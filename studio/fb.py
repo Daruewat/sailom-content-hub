@@ -98,7 +98,7 @@ def tick(now=None):
     r=H.api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'stage'},'op':'EQUAL','value':H.enc('sched')}},'limit':60}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
         k=it.get('ch');y=it.get('fb') or {}
-        if k not in on() or PL not in(it.get('plats') or []) or it.get('kind') or k=='hl' and (it.get('proj') or {}).get('mode')!='link': continue   # คลิปปักตะกร้าต้องลงเอง
+        if k not in on() or PL not in(it.get('plats') or []) or it.get('kind') or k=='hl' and (it.get('proj') or {}).get('mode') not in('link','pics'): continue   # คลิปปักตะกร้าต้องลงเอง
         try:
             if y.get('id'):
                 if y.get('state')!='public' and (now>ts(y['at'])-60 or int(now)%1800<STEP): follow(i,it)
