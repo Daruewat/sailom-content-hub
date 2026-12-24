@@ -56,18 +56,18 @@ def s_pic(w,sc,dur):
         L=[str(x)[:34] for x in (sc.get('list') or [])][:3] if lay=='list' else [];C=[]
         if lay=='pair':
             B=load(int(sc.get('img2',n+1) or n+1))
-            C=[(card(A,W*.27,440,800,640),W*.27,440,-1,-3),(card(B,W*.73,440,800,640),W*.73,440,1,3)] if w else [(card(A,W*.44,610,760,560),W*.44,610,-1,-3),(card(B,W*.56,1080,760,560),W*.56,1080,1,3)]
+            C=[(card(A,W*.27,440,800,640),W*.27,440,-1,-3),(card(B,W*.73,440,800,640),W*.73,440,1,3)] if w else [(card(A,W*.42,590,740,480),W*.42,590,-1,-3),(card(B,W*.58,1030,740,480),W*.58,1030,1,3)]
         else:
-            cx,cy,bw,bh=(W*.32,460,980,740) if w and L else (W/2,505,1240,690) if w else (W/2,660,900,640) if L else (W/2,840,940,860);C=[(card(A,cx,cy,bw,bh),cx,cy,0,-1.5)]
+            cx,cy,bw,bh=(W*.32,460,980,700) if w and L else (W/2,470,1240,610) if w else (W/2,625,900,520) if L else (W/2,770,940,770);C=[(card(A,cx,cy,bw,bh),cx,cy,0,-1.5)]
         if lay=='pair' or not L:
             add('card',W/2,110 if w else 300,58 if w else 64,'#0d4a43','#ffffff',.1)
         else: add('card',W*.76 if w else W/2,200 if w else 290,54 if w else 62,'#0d4a43','#ffffff',.1)
-        add('price',W*(.85 if w else .72),700 if w else 1210,100 if w else 118,'#ff5a2c','#ffffff',.4);add('cta',W/2,900 if w else 1345,54 if w else 58,'#ffe11a','#10131c',.6,7)
+        add('price',W*(.85 if w else .72),640 if w else 1105,100 if w else 118,'#ff5a2c','#ffffff',.4);add('cta',W/2,848 if w else 1262,54 if w else 58,'#ffe11a','#10131c',.6,7)
         R=[]
         for i,x in enumerate(L):
             from html import escape
             from cover import tw
-            z=54;bw_=tw(x,z)+150;mx=(W*.36 if w else W-150);z*=min(1,mx*1.0/bw_) if bw_>mx else 1;bw_=tw(x,z)+150;x0=W*.60 if w else (W-bw_)/2;y0=(330 if w else 1040)+i*(130 if w else 112)
+            z=54;bw_=tw(x,z)+150;mx=(W*.36 if w else W-150);z*=min(1,mx*1.0/bw_) if bw_>mx else 1;bw_=tw(x,z)+150;x0=W*.60 if w else (W-bw_)/2;y0=(330 if w else 945)+i*(130 if w else 108)
             R.append((fish.S_(f'<rect x="{x0:.0f}" y="{y0}" width="{bw_:.0f}" height="96" rx="48" fill="#fff" stroke="{ink}" stroke-width="5"/><circle cx="{x0+50:.0f}" cy="{y0+48}" r="29" fill="#12a07f"/><path d="M{x0+36:.0f} {y0+49} l10 11 l19 -22" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="{x0+96:.0f}" y="{y0+66}" font-size="{z:.0f}" font-family="Kanit" font-weight="700" fill="{ink}">{escape(x)}</text>',W,H),x0+bw_/2,y0+48,.35+i*min(.9,dur*.22)))
         def draw(F,t,talk):
             put(F,bk);put(F,dt,T(0,0,-(t*14)%120-120,-(t*7)%120-120))
