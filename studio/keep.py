@@ -1,7 +1,7 @@
 """สองงานเงียบๆ ของคอม: ย่อคลิปที่เสร็จแล้วส่งเข้าฐานข้อมูลส่วนตัว ให้เปิดดูในเว็บได้จากทุกเครื่อง และสำรองงานออกนอกโฟลเดอร์นี้
 ไม่สำรองรหัสหรือสิทธิ์ใดๆ (cache/*.bin คีย์ AI) ไฟล์เสียงต้นแบบขึ้น OneDrive เฉพาะเมื่อเจ้าของเปิดในเว็บ ไม่ลบไฟล์ของเจ้าของ"""
-import glob,json,os,shutil,subprocess,threading,time,urllib.error
-STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;_bad={}
+import glob,json,os,re,shutil,subprocess,threading,time,urllib.error
+STEP=float(os.environ.get('KEEP_STEP',60));EVERY=6*3600;PART=900_000;STOP=threading.Event();WAKE=threading.Event();H=None;_b=0;CAP=3_000_000_000;FULL=60_000_000;_bad={}
 def ff(n): return shutil.which(n) or n
 LOW={'creationflags':0x4000} if os.name=='nt' else {}              # ให้งานทำคลิปได้ใช้เครื่องก่อน
 # ---------- คลิปตัวอย่าง ----------
@@ -9,16 +9,17 @@ def shrink(v,o,tall):
     for crf in(31,36,41):
         subprocess.run([ff('ffmpeg'),'-v','error','-y','-i',v,'-vf',f'scale=-2:{640 if tall else 360}','-r','15','-c:v','libx264','-preset','slow','-crf',str(crf),'-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','40k','-ac','1','-movflags','+faststart',o],check=True,capture_output=True,**LOW)
         if os.path.getsize(o)<9_000_000: return
-def drop(i,a,b):
+def drop(i,a,b,k='pv'):
     for n in range(a,b):
-        try: H.api('DELETE',f'/items/~pv-{i}-{n}')
+        try: H.api('DELETE',f'/items/~{k}-{i}-{n}')
         except urllib.error.HTTPError as e:
             if e.code!=404: raise
 def previews(now=None):
     now=now or time.time()
-    r=H.api('POST',':runQuery',{'structuredQuery':{**H.pick(['stage','title','clip.state','pv','postedAt']),'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':H.enc('done')}},'limit':200}})
+    r=H.api('POST',':runQuery',{'structuredQuery':{**H.pick(['stage','title','clip.state','pv','postedAt','dl']),'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':H.enc('done')}},'limit':200}})
     for i,it in (H.doc(x['document']) for x in r if 'document' in x):
-        pv=it.get('pv') or {};c=it['clip']
+        pv=it.get('pv') or {};d=it.get('dl') or {}
+        if d.get('n') and now*1000-(d.get('at') or 0)>2*864e5: drop(i,0,d['n'],'dl');H.patch(i,{'dl':{'n':0,'at':d['at']}})
         if it.get('stage')=='posted':
             if pv.get('n') and now*1000-(it.get('postedAt') or 0)>3*864e5: drop(i,0,pv['n']);H.patch(i,{'pv':{'n':0,'t':pv.get('t',0)}})
             continue
@@ -32,6 +33,26 @@ def previews(now=None):
         b=open(T,'rb').read();n=-(-len(b)//PART)
         for k in range(n): H.patch(f'~pv-{i}-{k}',{'kind':'pv','b':b[k*PART:(k+1)*PART]},exists=None)
         drop(i,n,pv.get('n') or 0);H.patch(i,{'pv':{'n':n,'t':t,'kb':len(b)//1024}});os.remove(T);H.say('ส่งคลิปให้ดูในเว็บแล้ว',it.get('title'),f'{len(b)/1e6:.1f} MB');return True
+# ---------- ไฟล์ตัวเต็มลงมือถือ ----------
+_sent={}
+def full(ask,now=None):
+    """เจ้าของกดขอจากเว็บ: ส่งไฟล์จริงขึ้นเป็นชิ้น เก็บไว้ 2 วันแล้วลบเอง"""
+    now=now or time.time()
+    for i,t in (ask or {}).items():
+        if not re.fullmatch(r'[\w-]{1,80}',str(i)) or not isinstance(t,(int,float)) or now*1000-t>864e5 or _sent.get(i,0)>=t: continue
+        try: it=H.doc(H.api('GET','/items/'+i))[1]
+        except urllib.error.HTTPError as e:
+            if e.code==404: _sent[i]=t;continue
+            raise
+        d=it.get('dl') or {}
+        if (d.get('at') or 0)>=t: _sent[i]=t;continue
+        p=it.get('plats') or [];wide='YouTube คลิปยาว' in p and not any(x!='YouTube คลิปยาว' for x in p);o=H.home(i)
+        v=o and next(iter(glob.glob(glob.escape(o)+f'/* แนว{"นอน" if wide else "ตั้ง"}.mp4')+glob.glob(glob.escape(o)+'/* แนว*.mp4')),None);err='' if v else 'ไม่พบไฟล์คลิปในคอม'
+        if v and os.path.getsize(v)>FULL: err='ไฟล์ใหญ่เกินส่งผ่านเว็บ เปิดจากคอมแทน'
+        if err: H.patch(i,{'dl':{'n':0,'err':err,'at':int(now*1000)}});drop(i,0,d.get('n') or 0,'dl');_sent[i]=t;continue
+        b=open(v,'rb').read();n=-(-len(b)//PART)
+        for k in range(n): H.patch(f'~dl-{i}-{k}',{'kind':'pv','b':b[k*PART:(k+1)*PART]},exists=None)
+        drop(i,n,d.get('n') or 0,'dl');H.patch(i,{'dl':{'n':n,'kb':len(b)//1024,'at':int(now*1000)}});_sent[i]=t;H.say('ส่งไฟล์ตัวเต็มให้มือถือแล้ว',it.get('title'),f'{len(b)/1e6:.1f} MB')
 # ---------- สำรอง ----------
 def onedrive():
     if os.environ.get('KEEP_ONE'): return os.environ['KEEP_ONE'],'personal'
@@ -102,10 +123,12 @@ def loop():
                 WAKE.clear()
                 while previews() and not STOP.is_set(): pass
                 seen=time.time()
-            try: a=H.doc(H.api('GET','/items/keep-cfg'))[1].get('t') or 0
+            c={}
+            try: c=H.doc(H.api('GET','/items/keep-cfg'))[1];a=c.get('t') or 0
             except urllib.error.HTTPError as e:
                 if e.code!=404: raise
                 a=0
+            full(c.get('dl'))
             if time.time()-_b>EVERY or a!=ask: ask=a;_b=time.time();backup()
         except (OSError,ValueError,H.Unlinked) as e: H.say('ตัวสำรองรอรอบหน้า',type(e).__name__,getattr(e,'code',''))
         except Exception as e: H.say('ตัวสำรองสะดุด ทำต่อ',type(e).__name__,e)

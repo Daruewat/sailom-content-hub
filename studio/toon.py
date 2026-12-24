@@ -65,7 +65,7 @@ def s_room(w,sc,dur):
     I=[]
     if not tidy:
         for j,((v,a,b),x,y,r,k,z) in enumerate(pile(act,w)): I.append((Sp(f'<g transform="scale({k})">{v}</g>',int(a*k)+6,int(b*k)+6),a*k,b*k,x,y,r,z,.05+j*min(.17,dur*.05),j))
-    st=[(Sp(star(z),2*z+6,2*z+6),x*W,y*H,z,q) for x,y,z,q in((.24,.30,34,0),(.86,.24,26,1.1),(.62,.47,30,2.0),(.14,.52,22,2.9))] if tidy else []
+    st=[(Sp(star(z),2*z+6,2*z+6),x*W,y*H,z,q) for x,y,z,q in((.24,.30,34,0),(.86,.24,26,1.1),(.62,.47,30,2.0),(.14,.52,22,2.9))] if tidy and mood=='smile' else []
     def item(F,t,q):
         sp,a,b,x,y,r,z,at,j=q;u=(t-at)/.36
         if u<=0: return

@@ -92,7 +92,7 @@ def s_lift(w,sc,dur):
         if g and act=='open': put(F,ga);g.draw(F,t,talk if say=='lady' else 0)
         if act!='open' or u<1:
             b=F.copy();put(b,dr,T(0,0,x0-u*fw/2,y0));put(b,dr,T(0,0,W/2+u*fw/2,y0));F[y0:yb,X0:X1]=b[y0:yb,X0:X1]
-        j=min(3,int(t/dur*4.2)) if act!='open' else 3;fz=1 if off or (math.sin(t*11)+math.sin(t*27))>-1.4 else .2;put(F,pn);put(F,num[j],T(100,55,W/2-100,y0-163+(6*math.sin(t*20) if j==3 and act!='open' else 0)));off or put(F,li,None,fz)
+        j=min(3,int(t/dur*4.2)) if act!='open' else 3;fz=1 if off or (math.sin(t*11)+math.sin(t*27))>-1.4 else .2;put(F,pn);off or put(F,num[j],T(100,55,W/2-100,y0-163+(6*math.sin(t*20) if j==3 and act!='open' else 0)));off or put(F,li,None,fz)
         if g and act!='open': a=ease((t-dur*.35)/.5);put(F,ga,None,a);g.draw(F,t,talk if say=='lady' else 0,None,a*.95)
         m.draw(F,t,talk if say=='hero' else 0,T(0,0,0,0 if act=='open' else 2*math.sin(t*31)));put(F,dk)
     draw.push=.07;return draw

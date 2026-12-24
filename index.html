@@ -190,6 +190,7 @@ body.locked .app,body.locked .fab{display:none}
     <div class="chips" id="chips" aria-label="เลือกช่อง"></div>
     <div class="chan" id="chan" hidden></div>
     <div id="mk" hidden><input id="mkTopic" type="text" maxlength="200" placeholder="อยากได้เรื่องอะไร (ไม่ใส่ก็ได้ AI คิดเอง)" aria-label="เรื่องที่อยากได้"><button class="btn pri" type="button" id="mkGo">ทำตอนใหม่ให้เลย</button><p id="mkMsg" aria-live="polite"></p><div class="hint" id="mkWant" hidden style="grid-column:1/-1"></div><label class="chk" for="mkAuto"><input id="mkAuto" type="checkbox"> เติมคลิปเองเมื่อเหลือไม่ถึง 3 คลิป (วันละไม่เกิน 1)</label></div>
+    <div class="hintbar" id="fixBar" hidden><span id="fixBarT"></span><span class="hintbtns"><button class="btn sm pri" type="button" id="fixBarB">คัดลอกข้อความ</button></span></div>
     <div class="hero" id="hero" hidden></div>
     <div class="sec"><h2 id="secT">ทุกช่อง</h2><small id="secN"></small></div>
     <div class="stages" id="stages"></div>
@@ -291,7 +292,7 @@ body.locked .app,body.locked .fab{display:none}
   <form class="modal" id="form">
     <h2 id="mTitle">เพิ่มงาน</h2>
     <img id="mCover" alt="ภาพปก" hidden>
-    <div class="pvb" id="pvBox" hidden><video id="pvVid" controls playsinline hidden></video><div class="acts"><button class="btn pri" type="button" id="pvGo">ดูคลิป</button><button class="btn" type="button" id="arcGo" hidden></button></div><p class="hint" id="pvMsg" role="status" hidden></p></div>
+    <div class="pvb" id="pvBox" hidden><video id="pvVid" controls playsinline hidden></video><div class="acts"><button class="btn pri" type="button" id="pvGo">ดูคลิป</button><button class="btn" type="button" id="dlGo" hidden></button><button class="btn" type="button" id="dlSh" hidden>แชร์เข้าแอปอื่น</button><button class="btn" type="button" id="arcGo" hidden></button></div><p class="hint" id="dlMsg" role="status" hidden></p><p class="hint" id="pvMsg" role="status" hidden></p></div>
     <div class="fixb" id="fixRow" hidden>
       <button class="btn" type="button" id="fixOpen">แจ้งแก้คลิปนี้</button>
       <p class="hint" id="fixNow" hidden></p>
@@ -331,7 +332,7 @@ body.locked .app,body.locked .fab{display:none}
       <label class="fld" for="fAt">ตั้งเวลาโพสต์<input id="fAt" type="datetime-local"></label>
     </div>
     <p class="hint" id="ytHint" hidden></p>
-    <p class="hint" id="shopeeHint" hidden>Shopee Video ปักตะกร้าสินค้าได้ในแอป Shopee เท่านั้น ระบบจะเตรียมคลิปกับแคปชั่นให้ แล้วคุณกดโพสต์เอง</p>
+    <p class="hint" id="shopeeHint" hidden>Shopee Video ปักตะกร้าสินค้าได้ในแอป Shopee เท่านั้น กด "ขอไฟล์ตัวเต็ม" ด้านบน แล้วโหลดหรือแชร์เข้าแอป Shopee คัดลอกแคปชั่นจากด้านล่างได้เลย</p>
     <div class="mfoot">
       <div class="acts"><button class="btn sm" type="button" id="cpNote">คัดลอกแคปชั่น</button><button class="btn sm" type="button" id="calBtn">เตือนในปฏิทิน</button><button class="btn sm" type="button" id="cpLink">คัดลอกลิงก์</button><button class="btn sm danger" type="button" id="delBtn">ลบงานนี้</button></div>
       <div class="acts"><button class="btn" type="button" id="cancelBtn">ยกเลิก</button><button class="btn pri" type="submit">บันทึก</button></div>
@@ -497,7 +498,7 @@ function render(){if(!$('paneStats').hidden)renderStats();
     if(stageSel==='review'||stageSel==='draft'){var nb=el('button','btn sm','เพิ่มงาน');nb.type='button';nb.onclick=function(){openModal()};e.appendChild(nb)}
     board.appendChild(e)}
   list.forEach(function(id){board.appendChild(card(id,items[id]))});
-  renderHero();renderKeep();renderHint(counts);renderTable();renderShop();renderPlan();
+  renderHero();renderFix();renderKeep();renderHint(counts);renderTable();renderShop();renderPlan();
 }
 function okImg(t){return /^data:image\/jpeg;base64,/.test(t||'')}
 function dayLeft(at){var d=new Date(at),n=new Date();var k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return k===0?'วันนี้':k===1?'พรุ่งนี้':k>1?'อีก '+k+' วัน':'เลยมา '+(-k)+' วัน'}
@@ -1017,11 +1018,22 @@ function askClose(){if(!dirty()||confirm(LEAVE))closeModal()}
 var pvUrl='',pvFor='';
 function pvOff(){var v=$('pvVid');v.pause&&v.pause();v.removeAttribute('src');v.hidden=true;$('pvMsg').hidden=true;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl='';pvFor=''}
 function pvUi(){var it=editing&&items[editing],c=(it&&it.clip)||{},n=it&&it.pv&&it.pv.n,d=c.state==='done',a=$('arcGo');if(!it){$('pvBox').hidden=true;return}
-  a.hidden=!(it.arc||it.stage==='draft'&&c.state!=='working'&&c.state!=='queued');a.textContent=it.arc?'เอาออกจากคลัง':'เก็บเข้าคลังร่าง';$('pvGo').hidden=!d||it.stage==='posted'||!!pvFor;$('pvGo').disabled=!n;$('pvGo').textContent=n?'ดูคลิป ('+(it.pv.kb/1024).toFixed(1)+' MB)':'คอมกำลังเตรียมคลิปให้ดู';$('pvBox').hidden=a.hidden&&$('pvGo').hidden&&!pvFor}
+  a.hidden=!(it.arc||it.stage==='draft'&&c.state!=='working'&&c.state!=='queued');a.textContent=it.arc?'เอาออกจากคลัง':'เก็บเข้าคลังร่าง';$('pvGo').hidden=!d||it.stage==='posted'||!!pvFor;$('pvGo').disabled=!n;$('pvGo').textContent=n?'ดูคลิป ('+(it.pv.kb/1024).toFixed(1)+' MB)':'คอมกำลังเตรียมคลิปให้ดู';dlUi();$('pvBox').hidden=a.hidden&&$('pvGo').hidden&&$('dlGo').hidden&&!pvFor}
+/* ไฟล์ตัวเต็ม: ขอ -> คอมส่งขึ้นเป็นชิ้น -> โหลดหรือแชร์จากมือถือ คอมลบเองใน 2 วัน */
+var dlFile=null,dlId='',dlBusy=false,dlErr='';
+function dlOk(it){var d=it&&it.dl;return !!(d&&d.n&&Date.now()-d.at<17e7)}
+function dlUi(){var it=editing&&items[editing],b=$('dlGo'),m=$('dlMsg'),ask=it&&((items[KCF]||{}).dl||{})[editing]||0,d=(it&&it.dl)||{},wait=ask>(d.at||0)&&Date.now()-ask<864e5,pc=pcState();if(!it||(it.clip||{}).state!=='done'){b.hidden=$('dlSh').hidden=m.hidden=true;return}
+  if(dlId!==editing){dlFile=null;dlId=editing;dlErr=''}b.hidden=false;b.disabled=dlBusy||wait;b.textContent=dlBusy?'กำลังโหลด...':wait?'คอมกำลังเตรียมไฟล์':dlOk(it)?'โหลดตัวเต็ม ('+(d.kb/1024).toFixed(1)+' MB)':'ขอไฟล์ตัวเต็ม';
+  $('dlSh').hidden=!(dlFile&&navigator.canShare&&navigator.canShare({files:[dlFile]}));var t=dlErr||(dlFile?'บันทึกลงเครื่องแล้ว ดูในโฟลเดอร์ดาวน์โหลด หรือกดแชร์เข้าแอปที่จะลง':wait?(pc&&pc.on?'ราว 1-3 นาที ปิดหน้านี้แล้วกลับมาโหลดทีหลังได้':'คอมปิดอยู่ จะเตรียมให้เมื่อเปิดคอม'):d.err||'');m.hidden=!t;m.textContent=t}
+function fileName(t){return (String(t||'clip').replace(/[^\u0E00-\u0E7FA-Za-z0-9 ._-]/g,'').trim().slice(0,80)||'clip')+'.mp4'}
+function dlSave(f){var a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+function dlGo(){var id=editing,it=items[id];if(!it||dlBusy)return;dlErr='';if(!dlOk(it)){var c=items[KCF]||{},q={};Object.keys(c.dl||{}).forEach(function(k){if(Date.now()-c.dl[k]<864e5)q[k]=c.dl[k]});q[id]=Date.now();save(KCF,Object.assign({kind:'cfg'},c,{dl:q}));dlUi();return}
+  if(dlFile){dlSave(dlFile);return}dlBusy=true;dlUi();
+  Promise.all(Array.from({length:it.dl.n},function(_,k){return FB.bytes('items/~dl-'+id+'-'+k)})).then(function(a){dlBusy=false;if(editing!==id)return;dlFile=new File(a,fileName(it.title),{type:'video/mp4'});dlSave(dlFile);dlUi()},function(){dlBusy=false;if(editing!==id)return;dlErr='โหลดไม่สำเร็จ กดอีกครั้ง';dlUi()})}
 function pvPlay(){var id=editing,it=items[id],n=it&&it.pv&&it.pv.n;if(!n||pvFor)return;pvFor=id;pvUi();var m=$('pvMsg');m.hidden=false;m.textContent='กำลังโหลดคลิป...';
   Promise.all(Array.from({length:n},function(_,k){return FB.bytes('items/~pv-'+id+'-'+k)})).then(function(a){if(editing!==id)return;pvUrl=URL.createObjectURL(new Blob(a,{type:'video/mp4'}));var v=$('pvVid');v.src=pvUrl;v.hidden=false;$('mCover').hidden=true;
     m.textContent='ภาพย่อไว้ดูตรวจ ตัวจริงที่ลงคมชัดกว่านี้'+((it.clip||{}).weak&&it.clip.weak.length?' ช่วยฟังฉาก '+it.clip.weak.join(', ')+' เป็นพิเศษ':'');var p=v.play&&v.play();p&&p.catch&&p.catch(function(){})},function(){if(editing!==id)return;pvFor='';m.textContent='โหลดไม่สำเร็จ กดอีกครั้ง';pvUi()})}
-$('pvGo').onclick=pvPlay;$('arcGo').onclick=function(){var id=editing,it=items[id];if(!it)return;var a=!it.arc;closeModal();save(id,Object.assign({},it,{arc:a}));toast(a?'เก็บเข้าคลังแล้ว':'เอากลับมาแล้ว')};$('arcBtn').onclick=function(){showArc=!showArc;render()};
+$('pvGo').onclick=pvPlay;$('dlGo').onclick=dlGo;$('dlSh').onclick=function(){if(dlFile)navigator.share({files:[dlFile],title:dlFile.name}).catch(function(){})};$('arcGo').onclick=function(){var id=editing,it=items[id];if(!it)return;var a=!it.arc;closeModal();save(id,Object.assign({},it,{arc:a}));toast(a?'เก็บเข้าคลังแล้ว':'เอากลับมาแล้ว')};$('arcBtn').onclick=function(){showArc=!showArc;render()};
 function copy(text,btn){var old=btn.textContent;
   try{navigator.clipboard.writeText(text).then(function(){btn.textContent='คัดลอกแล้ว';setTimeout(function(){btn.textContent=old},1500)},function(){btn.textContent='คัดลอกไม่ได้'})}catch(e){btn.textContent='คัดลอกไม่ได้'}}
 $('addBtn').onclick=function(){openModal(null)};
@@ -1251,7 +1263,7 @@ function fixable(it){var P=it&&it.proj;return !!(P&&P.scenes&&P.scenes.length&&!
 function isUp(it){return !!((it.yt||{}).id||(it.fb||{}).id)}
 function fixShut(){fixPlan=null;fixRun++;$('fixPane').hidden=true;$('fixPlan').hidden=true;$('fixMsg').textContent='';$('fixTx').value='';$('fixGo').disabled=false}
 function fixUi(){var it=editing&&items[editing],on=fixable(it),f=on&&it.fix;$('fixRow').hidden=!on;if(!on)return;
-  var w=f&&f.state==='claude';$('fixNow').hidden=!w;if(w)$('fixNow').textContent='แจ้งแก้ไว้แล้ว: '+f.text+' บอก Claude ในแชทว่า "ดูที่แจ้งแก้" ได้เลย';$('fixGo').hidden=!sample||isUp(it)}
+  var w=f&&f.state==='claude';$('fixNow').hidden=!w;if(w)$('fixNow').textContent='แจ้งแก้ไว้แล้ว: '+f.text+' ไปที่หน้าแรก กด "คัดลอกข้อความ" แล้ววางในแชท Claude';$('fixGo').hidden=!sample||isUp(it)}
 function openFix(){var it=items[editing];if(!fixable(it))return;var s=$('fixAt');s.textContent='';var add=function(v,t){var o=el('option',null,t);o.value=v;s.appendChild(o)};add('','ทั้งคลิป หรือไม่แน่ใจ');it.proj.scenes.forEach(function(x,i){add(String(i+1),'ฉาก '+(i+1)+': '+x.narration.slice(0,48))});add('cover','ภาพปก');
   $('fixPane').hidden=false;$('fixMsg').textContent=isUp(it)?'คลิปนี้ส่งขึ้น YouTube หรือ Facebook แล้ว ต้องให้ Claude เปลี่ยนไฟล์ที่นั่นด้วย จะได้ไม่ลงซ้ำ':'';$('fixTx').focus()}
 $('fixOpen').onclick=function(){if($('fixPane').hidden)openFix();else fixShut()};
@@ -1271,7 +1283,12 @@ function applyFix(it,R){var P=JSON.parse(JSON.stringify(it.proj)),S=P.scenes,out
   if(it.ch==='fish')smallBlade(S);
   var cv=(R&&R.ok!==false&&Array.isArray(R.cover)?R.cover:[]).map(function(x){return str(x,24)}).filter(Boolean).slice(0,3);if(cv.length&&!same(cv,(P.cover||{}).text||[])){P.cover=Object.assign({},P.cover,{text:cv});out.push('ปกใหม่: '+cv.join(' / '))}
   return out.length?{proj:P,list:out}:null}
-function fixSave(id,at,t,why){save(id,Object.assign({},items[id],{fix:{text:t,at:at,why:why||'',state:'claude',t:Date.now()}}));if(editing===id){fixShut();fixUi()}toast('จดไว้แล้ว บอก Claude ในแชทว่า "ดูที่แจ้งแก้"')}
+/* เว็บเรียก Claude เองไม่ได้ จึงเตรียมข้อความให้วางในแชท และค้างไว้บนหน้าแรกจนกว่าจะแก้ */
+function fixAll(){return Object.keys(items).filter(function(k){var i=items[k];return live(i)&&i.fix&&i.fix.state==='claude'}).map(function(k){var i=items[k];return '- "'+i.title+'"'+(i.fix.at==='cover'?' ภาพปก':i.fix.at?' ฉาก '+i.fix.at:'')+': '+i.fix.text})}
+function fixCopy(b){var t='ช่วยแก้ตามที่แจ้งไว้ในเว็บ\n'+fixAll().join('\n');try{navigator.clipboard.writeText(t).then(function(){toast('คัดลอกแล้ว ไปวางในแชท Claude ได้เลย',null,8000)},function(){toast('คัดลอกไม่ได้ พิมพ์ในแชทว่า "ดูที่แจ้งแก้"',null,8000)})}catch(e){toast('พิมพ์ในแชท Claude ว่า "ดูที่แจ้งแก้"',null,8000)}}
+function renderFix(){var L=fixAll();$('fixBar').hidden=!L.length;$('fixBarT').textContent=L.length?'มี '+L.length+' เรื่องรอ Claude แก้ วางข้อความในแชทเพื่อเริ่ม':''}
+$('fixBarB').onclick=function(){fixCopy()};
+function fixSave(id,at,t,why){save(id,Object.assign({},items[id],{fix:{text:t,at:at,why:why||'',state:'claude',t:Date.now()}}));if(editing===id){fixShut();fixUi()}fixCopy()}
 $('fixAsk').onclick=function(){var t=fixText();if(t)fixSave(editing,$('fixAt').value,t)};
 $('fixNo').onclick=function(){$('fixPlan').hidden=true;fixPlan=null;$('fixMsg').textContent='พิมพ์อธิบายเพิ่มแล้วลองใหม่ หรือกดส่งให้ Claude แก้';$('fixTx').focus()};
 $('fixGo').onclick=function(){var t=fixText(),id=editing,it=items[id],at=$('fixAt').value;if(!t||!fixable(it))return;var run=++fixRun;$('fixPlan').hidden=true;$('fixGo').disabled=true;$('fixMsg').textContent='AI กำลังดูว่าต้องแก้ฉากไหน...';

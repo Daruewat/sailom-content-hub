@@ -70,7 +70,7 @@ def api(method,path,body=None):
     q=urllib.request.Request(DB+path,json.dumps(body).encode() if body is not None else None,{'Authorization':'Bearer '+token(),'Content-Type':'application/json'},method=method)
     return json.load(urllib.request.urlopen(q,timeout=30))
 def doc(d): return d['name'].rsplit('/',1)[1],{k:dec(v) for k,v in d.get('fields',{}).items()}
-LIGHT='kind fit fitwhy check ch plat plats title note link stage ready at scenes proj clip style created cap prev last full list yt fb fix arc posted postedAt pv days dir do err facts foot got kw msg n name pics price seen shop src state stop t tips to topics v ver want wait pull why'.split()
+LIGHT='kind dl fit fitwhy check ch plat plats title note link stage ready at scenes proj clip style created cap prev last full list yt fb fix arc posted postedAt pv days dir do err facts foot got kw msg n name pics price seen shop src state stop t tips to topics v ver want wait pull why'.split()
 def pick(fields): return {'select':{'fields':[{'fieldPath':f} for f in fields]}}      # ไม่ดึงภาพปกมาด้วย โควตาส่งออกฟรีมี 10 GB ต่อเดือน
 def query(state):
     r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'clip.state'},'op':'EQUAL','value':enc(state)}},'limit':20}})
