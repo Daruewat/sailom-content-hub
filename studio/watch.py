@@ -101,7 +101,9 @@ def publish(s,now=None):
     """ส่งขึ้นเว็บทุก 3 นาที เปิดดูจากมือถือที่ไหนก็ได้ (อ่านได้เฉพาะบัญชีเจ้าของ)"""
     now=now or time.time()
     if now-_pub[0]<180: return
-    _pub[0]=now;json.dump({'day':DAY,'hist':HIST},open(P('energy.json')+'.tmp','w'));os.replace(P('energy.json')+'.tmp',P('energy.json'))
+    _pub[0]=now
+    with open(P('energy.json')+'.tmp','w') as f: json.dump({'day':DAY,'hist':HIST},f);f.flush();os.fsync(f.fileno())      # ไฟดับกลางคันไฟล์ต้องไม่หาย
+    os.replace(P('energy.json')+'.tmp',P('energy.json'))
     r=lambda k,n=0:None if s.get(k) is None else round(s[k],n) if n else round(s[k])
     up=round((now-PS.boot_time())/3600,1) if PS else None
     H.patch('pc-health',{'kind':'stat','at':int(now*1000),'cpu':r('cpu'),'ct':r('ct'),'gt':r('gt'),'gu':r('gu'),'gf':r('gf'),'fan':[f'{a}|{b}' for a,b in s.get('fan') or []][:8],'mu':r('mu',1),'mt':r('mt'),'df':r('df'),'w':s['w'],'up':up,'day':DAY,'hist':json.dumps(HIST,separators=(',',':')),'bad':[x[2] for x in checks(s) if x[1]],'tg':bool(C.get('chat')),'away':(lambda f:f() if f else {})(getattr(getattr(H,'away',None),'info',None)) or {}},exists=None)
