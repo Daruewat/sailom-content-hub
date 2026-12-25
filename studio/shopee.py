@@ -47,6 +47,15 @@ def look(link):
     if not n: raise ValueError('สินค้านี้ไม่อยู่ในโปรแกรมนายหน้า หรือถูกปิดการขาย')
     n=n[0];lo,hi=(float(n.get(k) or 0) for k in('priceMin','priceMax'));f=lambda v:f'{v:.2f}'.rstrip('0').rstrip('.')
     return {'title':str(n['productName'])[:120],'price':f(lo) if lo and (not hi or abs(hi-lo)<.01) else '','range':f'{f(lo)}-{f(hi)}' if lo and hi and hi-lo>=.01 else '','link':n.get('offerLink') or link,'shop':str(n.get('shopName') or '')[:80],'rate':str(n.get('commissionRate') or ''),'img':n.get('imageUrl') or ''}
+def find(kw,seen=()):
+    """ค้นสินค้านายหน้าตามคำ เลือกตัวที่คนซื้อเยอะ คะแนนดี ราคาตัดสินใจง่าย และยังไม่เคยทำ"""
+    k=json.dumps(re.sub(r'[\r\n"\\]+',' ',str(kw))[:60],ensure_ascii=False);L=[]
+    for n in gql(f'{{productOfferV2(keyword:{k},sortType:2,page:1,limit:30){{nodes{{itemId shopId productName priceMin priceMax sales ratingStar commissionRate productLink}}}}}}')['productOfferV2']['nodes']:
+        v=lambda a:float(n.get(a) or 0);i=f'{n.get("shopId")}.{n.get("itemId")}'
+        if i in seen or not re.fullmatch(r'\d+\.\d+',i) or v('sales')<100 or v('ratingStar')<4.6 or not 39<=v('priceMin')<=700 or v('commissionRate')<.02: continue
+        L.append((v('sales')**.35*(v('ratingStar')-4)*(min(v('commissionRate'),.2)+.05),i,n))
+    if not L: return None
+    _,i,n=max(L,key=lambda x:x[0]);a,b=i.split('.');return {'id':i,'title':str(n['productName'])[:120],'link':f'https://shopee.co.th/product/{a}/{b}','sold':int(float(n.get('sales') or 0)),'star':f'{float(n["ratingStar"]):.1f}'}
 def page(msg='',nonce=''):
     from yt import BT,IN
     m=f'<p style="color:#ffc21a">{html.escape(msg)}</p>' if msg else '';n=f'<input type=hidden name=nonce value="{nonce}">';F='<form method=post action=/shopee style="margin:12px 0">'

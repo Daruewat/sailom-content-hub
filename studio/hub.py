@@ -195,22 +195,61 @@ def footage(P):
     if not d or not shots(d): return 'ยังไม่มีวิดีโอในโฟลเดอร์สินค้า ถ่ายแล้ววางก่อน'
     os.environ['FOOT_DIR']=d
 _auto=0
+_miss=[0]
+def cover(I,k,now=None):
+    """มีคลิปพอไปอีกกี่วัน นับแบบเดียวกับ cover ในเว็บ"""
+    day=lambda s:int(time.mktime(time.strptime(s,'%Y-%m-%d'))//1);d0=day(time.strftime('%Y-%m-%d',time.localtime(now)));far=wait=0
+    for x in I:
+        if x.get('kind') or x.get('ch')!=k or x.get('stage')=='posted' or (x.get('clip') or {}).get('state') in(None,'error'): continue
+        if x.get('stage')=='sched' and x.get('at'): far=max(far,round((day(x['at'][:10])-d0)/86400))
+        elif not (x.get('proj') or {}).get('join'): wait+=1
+    return far+wait
+def hunt(c):
+    """ห้องเล็กเป๊ะ: หาสินค้าตามแผนวิเคราะห์วันละชิ้น ผ่าน API นายหน้าของ Shopee แล้วส่งเข้าสายทำคลิปเดิม
+    ยังไม่มีสิทธิ์ API: ไม่แกะหน้าเว็บ Shopee แต่ส่งชนิดสินค้าพร้อมลิงก์ค้นหาไปทาง Telegram ให้เจ้าของเลือกเอง"""
+    f=J('cache','hunt.json')
+    try: h=json.load(open(f,encoding='utf-8'))
+    except (OSError,ValueError): h={}
+    if c.get('hl') is not True or time.time()-(h.get('t') or 0)<20*3600 or not 9<=time.localtime().tm_hour<21: return
+    I=every(True)
+    if cover(I.values(),'hl')>=5 or any(v.get('kind')=='product' and v.get('auto') and (v.get('pull') or v.get('want')) for v in I.values()): return
+    T=[t['t'] for t in (I.get('plan-hl') or {}).get('topics') or [] if t.get('t')]
+    if not T: return
+    old=h.get('kw') or [];T=[t for t in T if t not in old] or T;kw=T[0];h.update(t=time.time(),kw=(old+[kw])[-12:]);keep_=lambda:(json.dump(h,open(f+'.tmp','w',encoding='utf-8'),ensure_ascii=False),os.replace(f+'.tmp',f));keep_()   # จดก่อน ถ้าพลาดจะไม่วนถามถี่
+    if shopee.on():
+        for kw in T[:3]:
+            x=shopee.find(kw,set(h.get('ids') or []))
+            if x: break
+        else: x=None
+        if x:
+            h['ids']=((h.get('ids') or [])+[x['id']])[-300:];i='pa'+secrets.token_hex(5)
+            patch(i,{'kind':'product','ch':'hl','src':'pics','auto':True,'title':x['title'],'price':'','link':x['link'],'facts':'','pull':True,'want':1,'who':'june','created':int(time.time()*1000)},exists=None);patch('auto-cfg',{'nudge':int(time.time()*1000)})
+            say('เลือกสินค้าให้แล้ว',kw,x['title'][:40]);watch.tell(f'เลือกสินค้ามาทำคลิปห้องเล็กเป๊ะ: {x["title"][:80]}\nขายแล้ว {x["sold"]} ชิ้น คะแนน {x["star"]}')
+            if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB+'?auto=1')
+        else: say('ยังไม่เจอสินค้าที่ผ่านเกณฑ์',kw)
+    else: watch.tell(f'สินค้าน่าทำวันนี้ของห้องเล็กเป๊ะ: {kw}\nเลือกตัวที่ชอบ แล้วเอาลิงก์กับรูปไปวางในเว็บ ระบบทำคลิปต่อให้\nhttps://shopee.co.th/search?keyword={urllib.parse.quote(kw)}');say('ส่งไอเดียสินค้าทาง Telegram',kw)
+    keep_()
 def nudge():
     """เติมคลิปเอง: ถ้าเจ้าของเปิดไว้และคลิปเหลือน้อย เปิดหน้าเว็บให้วันละครั้ง (คีย์ AI อยู่ที่เว็บ ไม่เคยมาที่คอม)"""
     global _auto
     if time.time()-_auto<float(os.environ.get('HUB_AUTO',1800)): return
     _auto=time.time();f=J('cache','auto.txt')
-    if os.path.exists(f) and time.time()-os.path.getmtime(f)<20*3600: return
     try: c=doc(api('GET','/items/auto-cfg'))[1]
     except urllib.error.HTTPError as e:
         if e.code==404: return
         raise
+    n=c.get('nudge') or 0;a=time.time()*1000-n
+    if 24e5<a<108e5 and _miss[0]!=n and os.path.exists(f) and abs(os.path.getmtime(f)*1000-n)<6e5 and not any((c.get('last_'+k) or 0)>=n-6e5 for k in('tuppa','fish')):
+        _miss[0]=n;say('เปิดเว็บแล้วแต่ยังไม่มีคลิปใหม่');watch.tell('ถึงเวลาทำคลิปต่อ แต่หน้าเว็บบนคอมไม่ได้ทำ อาจยังไม่ได้ล็อกอิน เปิดเว็บในมือถือค้างไว้สัก 3 นาที ระบบจะทำต่อให้')
+    try: hunt(c)
+    except (OSError,ValueError,KeyError,TypeError) as e: say('หาสินค้ารอบนี้ไม่ได้',type(e).__name__,e if isinstance(e,ValueError) else '')
+    if os.path.exists(f) and time.time()-os.path.getmtime(f)<20*3600: return
     on=[k for k in('tuppa','fish') if c.get(k) is True and time.time()*1000-(c.get('last_'+k) or 0)>20*36e5]
     if not on: return
-    L=[v for v in every(True).values() if not v.get('kind') and v.get('stage')!='posted' and (v.get('clip') or {}).get('state') not in(None,'error')]
-    if all(sum(v.get('ch')==k for v in L)>=3 for k in on): return
-    open(f,'w').write(time.strftime('%F %T'));say('คลิปใกล้หมด เปิดเว็บให้เติมคลิปเอง')
-    if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB)
+    I=every(True).values()
+    if all(cover(I,k)>=5 for k in on): return
+    open(f,'w').write(time.strftime('%F %T'));say('คลิปใกล้หมด เปิดเว็บให้ทำคลิปต่อเอง');patch('auto-cfg',{'nudge':int(time.time()*1000)})
+    if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB+'?auto=1')
 # ---------- ทำคลิป ----------
 def side():
     """รับคำสั่งจากแชทและส่งสัญญาณว่าคอมเปิดอยู่ ทำงานคู่ขนานแม้กำลังทำคลิป"""
