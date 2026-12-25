@@ -1155,26 +1155,30 @@ function modelChain(model){
   var rest=all.filter(function(n){return n!==model}),lite=rest.filter(function(n){return /lite/.test(n)}),full=rest.filter(function(n){return !/lite/.test(n)});
   var c=[model].concat(full.slice(0,3),lite.slice(0,1)),up=c.filter(function(n){return !(REST[n]>Date.now())});return up.length?up:c;
 }
+/* 429 มีสองแบบ: เต็มต่อนาที (รอไม่กี่วินาที) กับเต็มต่อวัน (พักยาว) อ่านจากคำตอบของ Google */
+function quota(er,j){var D=((j&&j.error)||{}).details||[],q=JSON.stringify(D);(Array.isArray(D)?D:[]).forEach(function(d){var w=/^([\d.]+)s$/.exec(d&&d.retryDelay||'');if(w)er.wait=Math.min(600,Math.ceil(+w[1]))});er.day=/PerDay/i.test(q);var m=/"quotaId":"(\w+)[^"]*"(?:[^{}]*|\{[^}]*\})*?"quotaValue":"(\d+)"/.exec(q);if(m)er.q=m[1]+' '+m[2]}
+function aiLog(m,er,t0){var L=[];try{L=JSON.parse(lsGet('hub.ailog')||'[]')}catch(e){}L.push([new Date().toTimeString().slice(0,8),m,er.s,er.day?'day':er.wait||'',er.q||'',Math.round((Date.now()-t0)/1000)]);lsSet('hub.ailog',JSON.stringify(L.slice(-30)))}
 function makeGemini(key,model){
   var one=function(m,body,slow){
-    var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},slow>1?slow:slow?75000:body.contents[0].parts.length>1?90000:45000);
+    var t0=Date.now(),ac=new AbortController(),tm=setTimeout(function(){ac.abort()},slow>1?slow:slow?75000:body.contents[0].parts.length>1?90000:45000);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
-    .then(function(r){clearTimeout(tm);if(!r.ok)throw {code:r.status===429?'rate_limited':(r.status===400||r.status===403)?'bad_key':(r.status===404||r.status>=500)?'busy':'error'};return r.json()},function(){clearTimeout(tm);throw {code:'busy'}})
+    .then(function(r){clearTimeout(tm);if(!r.ok){var er={code:r.status===429?'rate_limited':(r.status===400||r.status===403)?'bad_key':(r.status===404||r.status>=500)?'busy':'error',s:r.status};return Promise.resolve(r.json()).catch(function(){return {}}).then(function(j){quota(er,j);aiLog(m,er,t0);throw er})}return r.json()},function(){clearTimeout(tm);var er={code:'busy',s:'timeout'};aiLog(m,er,t0);throw er})
     .then(function(j){var c=j.candidates&&j.candidates[0],parts=(c&&c.content&&c.content.parts)||[];var t=parts.map(function(x){return x.text||''}).join('');
       if(!t)throw {code:'busy'};return t});
   };
   var s=function(prompt,opts){
     var body={contents:[{role:'user',parts:[{text:prompt}].concat(((opts&&opts.images)||[]).map(function(x){return {inline_data:{mime_type:x.mime,data:x.data}}}))}]};
     if(opts&&opts.json)body.generationConfig={responseMimeType:'application/json'};
-    var chain=modelChain(model),i=0,slow=opts&&opts.strong?opts.ms||true:false;if(slow){var big=chain.filter(function(m){return !/lite/.test(m)});chain=big.concat(chain.filter(function(m){return big.indexOf(m)<0}))}
+    var chain=modelChain(model),i=0,big0=opts&&opts.big;if(big0){var fl=[model].concat(chain).filter(function(m,q,a){return !/lite/.test(m)&&a.indexOf(m)===q}),up=fl.filter(function(m){return !(REST[m]>Date.now())});if(!up.length){var wt=Math.min.apply(null,fl.map(function(m){return REST[m]||0}))-Date.now();if(wt<15e4&&!opts.waited)return new Promise(function(ok){setTimeout(ok,Math.max(1000,wt+1500))}).then(function(){return s(prompt,Object.assign({},opts,{waited:1}))});return Promise.reject({code:'later'})}chain=up}
+    var slow=opts&&opts.strong?opts.ms||true:false;if(slow){var big=chain.filter(function(m){return !/lite/.test(m)});chain=big.concat(chain.filter(function(m){return big.indexOf(m)<0}))}
     var next=function(){
       return one(chain[i],body,slow).then(function(t){
         $('gKeyMsg').textContent=chain[i]===model?'เชื่อม Gemini แล้ว ใช้รุ่น '+model:'รุ่น '+model+' ไม่ว่าง รอบนี้ใช้ '+chain[i]+' แทน เดี๋ยวกลับมาใช้รุ่นเดิมเอง';
         if(opts&&opts.onText)opts.onText({text:t});return {text:t}
       },function(e){
         var retry=e&&(e.code==='busy'||e.code==='rate_limited');
-        if(retry){REST[chain[i]]=Date.now()+(slow?36e5:9e5);lsSet('hub.rest',JSON.stringify(REST))}if(retry&&i<chain.length-1){i++;return next()}
-        throw e});
+        if(retry){REST[chain[i]]=Date.now()+(e.day?216e5:e.wait?e.wait*1000+3000:e.s==='timeout'?9e5:e.code==='busy'?3e5:9e5);lsSet('hub.rest',JSON.stringify(REST))}if(retry&&i<chain.length-1){i++;return next()}
+        throw big0&&retry?{code:'later'}:e});
     };
     return next();
   };
@@ -1463,8 +1467,8 @@ function artPic(A){return castArt().then(function(J){return new Promise(function
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1920" width="1920" height="1920">'+artSvg(A,J)+'</svg>')})})}
 var artPicF=artPic;
 function artMake(k,need,line){var best=null,round=function(n,old,bad){
-  return sample.json(artPrompt(k,need,line,old,bad),{strong:true,ms:170000}).then(function(r){var A=artOk(k,r);if(!A)throw {code:'parse'};return artPicF(A).then(function(p){return sample.json(artJudge(k,need,line),{images:[{mime:'image/jpeg',data:p.big}]}).then(function(j){var s=Math.max(0,Math.min(10,+(j&&j.score)||0));if(!(j&&j.shows===true))s=Math.min(s,5);var f=(j&&Array.isArray(j.fix)?j.fix:[]).map(function(x){return str(x,200)}).filter(Boolean).slice(0,5);if(!best||s>best.score)best={art:A,score:s,pic:p.small};return {A:A,s:s,f:f}})})})
-  .then(function(q){return q.s>=8||n<=1||!q.f.length?null:round(n-1,q.A,q.f.join(' / '))},function(e){if(e&&(e.code==='rate_limited'||e.code==='bad_key')||n<=1)return null;return round(n-1,old,bad)})};
+  return sample.json(artPrompt(k,need,line,old,bad),{strong:true,ms:170000,big:true}).then(function(r){var A=artOk(k,r);if(!A)throw {code:'parse'};return artPicF(A).then(function(p){return sample.json(artJudge(k,need,line),{images:[{mime:'image/jpeg',data:p.big}]}).then(function(j){var s=Math.max(0,Math.min(10,+(j&&j.score)||0));if(!(j&&j.shows===true))s=Math.min(s,5);lsSet('hub.artlog',JSON.stringify({need:need,s:s,fix:j&&j.fix,pic:p.small}));var f=(j&&Array.isArray(j.fix)?j.fix:[]).map(function(x){return str(x,200)}).filter(Boolean).slice(0,5);if(!best||s>best.score)best={art:A,score:s,pic:p.small};return {A:A,s:s,f:f}})})})
+  .then(function(q){return q.s>=8||n<=1||!q.f.length?null:round(n-1,q.A,q.f.join(' / '))},function(e){if(e&&e.code==='later'&&!best)throw e;if(e&&/^(later|rate_limited|bad_key)$/.test(e.code)||n<=1)return null;return round(n-1,old,bad)})};
   return round(3).then(function(){return best&&best.score>=7?best:null})}
 function artList(k){return Object.keys(items).filter(function(i){return items[i].kind==='art'&&items[i].ch===k}).sort(function(a,b){return (items[b].created||0)-(items[a].created||0)})}
 function artSave(k,need,R){var id=newId('art-');save(id,{kind:'art',ch:k,t:need,art:R.art,score:R.score,pic:R.pic,created:Date.now()});artList(k).slice(30).forEach(function(i){removeItem(i)});return id}
@@ -1476,9 +1480,9 @@ function drawFor(k,sp,S,tell){if(!AMEN[k]||!Array.isArray(sp))return Promise.res
     return artMake(k,t,ix.length&&S[ix[0]]?S[ix[0]].narration:'').then(function(R){if(!R){out.left.push(t);return}artSave(k,t,R);out.drawn.push({t:t,n:ix.map(function(i){return i+1})});ix.forEach(function(i){sp[i]=Object.assign({},sp[i],{shot:'x_art',art:R.art})})},function(){out.left.push(t)})})},Promise.resolve()).then(function(){out.left=out.left.concat(all);return out})}
 function artNote(d){return d.drawn.length?'ภาพที่ระบบวาดใหม่ ช่วยดูฉากพวกนี้เป็นพิเศษ:\n- '+d.drawn.map(function(x){return 'ฉาก '+x.n.join(', ')+': '+x.t}).join('\n- ')+'\n\n':''}
 /* ภาพที่ค้างจากคลิปก่อนๆ วาดเก็บเข้าคลังไว้ให้บทหน้าใช้ */
-function drawWant(k,max){if(mkBusy||!sample||!AMEN[k])return Promise.resolve(0);var W=((items[WANT]||{}).list||[]).filter(function(x){return x.ch===k&&!(x.bad>1)}).slice(-max),n=0;if(!W.length)return Promise.resolve(0);mkBusy=k;mkUi();
-  return W.reduce(function(p,w,i){return p.then(function(){mkSay(k,'กำลังวาดภาพที่ค้างไว้ '+(i+1)+'/'+W.length+': '+w.t+' อย่าเพิ่งปิดหน้านี้');return artMake(k,w.t,'')}).then(function(R){if(R){artSave(k,w.t,R);n++}var d=items[WANT]||{};save(WANT,Object.assign({},d,{list:(d.list||[]).map(function(x){return x.ch===k&&x.t===w.t?R?null:Object.assign({},x,{bad:(x.bad||0)+1}):x}).filter(Boolean),t:Date.now()}))})},Promise.resolve())
-  .catch(function(){}).then(function(){mkBusy='';mkSay(k,n?'วาดเสร็จ '+n+' ภาพ เก็บเข้าคลังแล้ว':'รอบนี้วาดแล้วยังไม่สวยพอ เลยไม่เก็บ ลองใหม่ได้ทีหลัง');return n})}
+function drawWant(k,max){if(mkBusy||!sample||!AMEN[k])return Promise.resolve(0);var W=((items[WANT]||{}).list||[]).filter(function(x){return x.ch===k&&!(x.bad>1)}).slice(-max),n=0,tried=0;if(!W.length)return Promise.resolve(0);mkBusy=k;mkUi();
+  return W.reduce(function(p,w,i){return p.then(function(){mkSay(k,'กำลังวาดภาพที่ค้างไว้ '+(i+1)+'/'+W.length+': '+w.t+' อย่าเพิ่งปิดหน้านี้');return artMake(k,w.t,'')}).then(function(R){if(R){artSave(k,w.t,R);n++}tried++;var d=items[WANT]||{};save(WANT,Object.assign({},d,{list:(d.list||[]).map(function(x){return x.ch===k&&x.t===w.t?R?null:Object.assign({},x,{bad:(x.bad||0)+1}):x}).filter(Boolean),t:Date.now()}))})},Promise.resolve())
+  .catch(function(){}).then(function(){mkBusy='';mkSay(k,!tried?'โควตาฟรีของ Gemini รุ่นที่วาดเก่งเต็มอยู่ ระบบจะกลับมาวาดต่อเองพรุ่งนี้':n?'วาดเสร็จ '+n+' ภาพ เก็บเข้าคลังแล้ว':'รอบนี้วาดแล้วยังไม่สวยพอ เลยไม่เก็บ ลองใหม่ได้ทีหลัง');return n})}
 if(ROBOT)setInterval(function(){if(!loaded||!sample||mkBusy||refBusy||busy||plBusy||shopBusy||lsGet('hub.drew')===todayKey())return;var k=Object.keys(AMEN).filter(function(k){return ((items[WANT]||{}).list||[]).some(function(x){return x.ch===k&&!(x.bad>1)})})[0];if(k){lsSet('hub.drew',todayKey());drawWant(k,2)}},45000);
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function artUi(k){var b=$('mkArt'),L=artList(k);b.textContent='';b.hidden=!L.length;if(!L.length)return;b.appendChild(el('summary',null,'ภาพที่ระบบวาดเอง '+L.length+' ภาพ'));var g=el('div','artg');L.forEach(function(i){var x=items[i],c=el('div'),m=el('img');if(okImg(x.pic))m.src=x.pic;m.alt='';m.loading='lazy';c.appendChild(m);c.appendChild(el('small',null,x.t));c.appendChild(btn('ไม่เอาภาพนี้','',function(){removeItem(i);toast('เอาออกจากคลังแล้ว คลิปที่ใช้ไปแล้วไม่เปลี่ยน',function(){save(i,x)})}));g.appendChild(c)});b.appendChild(g)}
