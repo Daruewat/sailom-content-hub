@@ -248,6 +248,7 @@ def nudge():
     if not on: return
     I=every(True).values()
     if all(cover(I,k)>=5 for k in on): return
+    if time.localtime().tm_hour<int(os.environ.get('HUB_AFTER',15)) and min(cover(I,k) for k in on)>1: return      # โควตา Gemini ฟรีเริ่มใหม่ 15:00 ทำตอนนั้นได้รุ่นเก่ง ทั้งบทและภาพ
     open(f,'w').write(time.strftime('%F %T'));say('คลิปใกล้หมด เปิดเว็บให้ทำคลิปต่อเอง');patch('auto-cfg',{'nudge':int(time.time()*1000)})
     if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB+'?auto=1')
 # ---------- ทำคลิป ----------
