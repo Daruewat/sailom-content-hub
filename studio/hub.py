@@ -240,6 +240,27 @@ def hunt(c):
         else: say('ยังไม่เจอสินค้าที่ผ่านเกณฑ์',kw)
     else: watch.tell(f'สินค้าน่าทำวันนี้ของห้องเล็กเป๊ะ: {kw}\nเลือกตัวที่ชอบ แล้วเอาลิงก์กับรูปไปวางในเว็บ ระบบทำคลิปต่อให้\nhttps://shopee.co.th/search?keyword={urllib.parse.quote(kw)}');say('ส่งไอเดียสินค้าทาง Telegram',kw)
     keep_()
+_ask=0
+def lack():
+    """ฉากไหนยังไม่มีภาพ บอกเจ้าของทาง Telegram ครั้งเดียวต่อคลิปต่อภาพ ให้มาสั่ง Claude วาดในแชท"""
+    global _ask
+    if time.time()-_ask<float(os.environ.get('HUB_LACK',120)): return
+    _ask=time.time();C=getattr(watch,'C',{})
+    if not C.get('chat') or time.time()<C.get('mute',0): return      # ยังไม่เชื่อมหรือสั่งเงียบอยู่ ไว้แจ้งรอบหน้า
+    f=J('cache','lack.json');key=lambda w:f"{w.get('id')}|{w.get('t')}"
+    try: done=json.load(open(f,encoding='utf-8'))
+    except (OSError,ValueError): done=[]
+    G={}
+    for w in wants():
+        if w.get('t') and key(w) not in done: G.setdefault((w.get('ch'),w.get('id')),[]).append(w)
+    for (ch,i),L in G.items():
+        try: ti=doc(api('GET','/items/'+urllib.parse.quote(str(i),safe='')))[1].get('title') or ''
+        except urllib.error.HTTPError as e:
+            if e.code!=404: raise
+            ti=''
+        s='\n'.join('- '+str(w['t'])[:120]+(' (ฉาก '+', '.join(str(int(n)) for n in w['s'])+')' if w.get('s') else '') for w in L)
+        if not watch.send(f'ภาพไม่พอสำหรับฉากในคลิป {CHN.get(ch,"")}: {ti[:80]}\n\nยังไม่มีภาพ:\n{s}\n\nตอนนี้ใช้ภาพใกล้เคียงแทนไปก่อน อย่าเพิ่งอนุมัติ\nไปที่แชท Claude แล้วพิมพ์ว่า: วาดภาพที่ค้าง'): return
+        done=(done+[key(w) for w in L])[-400:];json.dump(done,open(f+'.tmp','w',encoding='utf-8'),ensure_ascii=False);os.replace(f+'.tmp',f);say('แจ้งว่าขาดภาพแล้ว',ti[:40],len(L),'ภาพ')
 def nudge():
     """เติมคลิปเอง: ถ้าเจ้าของเปิดไว้และคลิปเหลือน้อย เปิดหน้าเว็บให้วันละครั้ง (คีย์ AI อยู่ที่เว็บ ไม่เคยมาที่คอม)"""
     global _auto
@@ -267,7 +288,7 @@ def side():
     """รับคำสั่งจากแชทและส่งสัญญาณว่าคอมเปิดอยู่ ทำงานคู่ขนานแม้กำลังทำคลิป"""
     while not QUIT.wait(POLL):
         try:
-            if os.path.exists(TOK): inbox();beat();products();snapshot()
+            if os.path.exists(TOK): inbox();beat();products();snapshot();lack()
         except (OSError,ValueError,Unlinked): pass
         except Exception as e: say('งานเบื้องหลังสะดุด ทำต่อ',type(e).__name__,e)   # ห้ามให้ตัวส่งสัญญาณตายเงียบ
 def busy_elsewhere():

@@ -896,7 +896,7 @@ function fishSpec(sp,sc){sp=sp||{};if(sp.shot==='x_art'){var ax=artScene('fish',
 /* ฉากที่บทต้องการแต่ยังไม่มีภาพ: วาดใหม่ ถ้าไม่ผ่านจึงจดไว้ในงานและในรายการรอวาด */
 var WANT='want-scenes';
 function needOf(sp){var o=[];(Array.isArray(sp)?sp:[]).forEach(function(x){var t=x&&typeof x.need==='string'?str(x.need,120):'';if(t&&!/^(ไม่มี|none|-)$/i.test(t)&&o.indexOf(t)<0)o.push(t)});return o.slice(0,6)}
-function wantAdd(ch,id,L){if(!L.length)return;var d=items[WANT]||{},l=(Array.isArray(d.list)?d.list:[]).slice();L.forEach(function(t){var e=l.filter(function(x){return x.t===t&&x.ch===ch})[0];if(e)e.n=(e.n||1)+1;else l.push({t:t,ch:ch,id:id,n:1})});save(WANT,{kind:'cfg',list:l.slice(-60),t:Date.now()})}
+function wantAdd(ch,id,L,sp){if(!L.length)return;var at=function(t){var o=[];(Array.isArray(sp)?sp:[]).forEach(function(x,i){if(x&&typeof x.need==='string'&&str(x.need,120)===t)o.push(i+1)});return o};var d=items[WANT]||{},l=(Array.isArray(d.list)?d.list:[]).slice();L.forEach(function(t){var e=l.filter(function(x){return x.t===t&&x.ch===ch})[0];if(e){e.n=(e.n||1)+1;e.id=id;e.s=at(t);e.at=Date.now()}else l.push({t:t,ch:ch,id:id,n:1,s:at(t),at:Date.now()})});save(WANT,{kind:'cfg',list:l.slice(-60),t:Date.now()})}
 function needNote(L){return L.length?'ฉากที่ยังไม่มีภาพ ใช้ภาพใกล้เคียงแทนไปก่อน (จดไว้รอวาดเพิ่มแล้ว):\n- '+L.join('\n- ')+'\n\n':''}
 var NEED='ถ้าบทพูดถึงสัตว์ สิ่งของ สถานที่ หรือเหตุการณ์สำคัญที่ไม่มีภาพเลย ให้เลือกภาพที่ใกล้ที่สุด แล้วเพิ่ม "need":"สิ่งที่ต้องเห็นและอยู่ที่ไหน ไม่เกิน 90 ตัวอักษร" ในฉากนั้น จะมีคนวาดเก็บไว้ให้คลิปหน้า ใช้ได้ไม่เกิน 3 ภาพต่อคลิป เลือกฉากที่ภาพเดิมสื่อไม่ได้จริงๆ ฉากที่เป็นที่เดียวกันให้ใช้ข้อความ need เหมือนกันทุกตัวอักษร ห้ามใส่ need เพราะท่าทาง การชี้ สีหน้า หรือประโยคพูดทั่วไป\n';
 function sceneSpec(sp,sc){var o=sceneBase(sp,sc);sp=sp||{};var q=sp.say;if(q&&typeof q.text==='string'&&q.text.trim()&&/^(hero|lady|jae|boy|pa)$/.test(q.who)&&sc.narration.indexOf(q.text.trim())>-1)o.say={who:q.who,text:q.text.trim()};
@@ -1027,7 +1027,7 @@ $('mkClip').onclick=function(){var msg=$('clipMsg'),btn=this;
   msg.textContent=reuse?'กำลังเตรียมไฟล์...':'กำลังออกแบบฉากด้วย AI...';
   var dr={drawn:[],left:[]};(reuse?Promise.resolve(null):sample.json(specPrompt()).then(function(q){return drawFor(it.ch,q,scenes.slice(),function(m){msg.textContent=m}).then(function(d){dr=d;return q})})).then(function(specs){
     var proj=reuse?Object.assign({},old,{voice:vcode(old.lang==='en'?'en':'th')}):buildProject(it,Array.isArray(specs)?specs:[]);if(w1)proj.who=w1;else delete proj.who;it=Object.assign({},it,{scenes:scenes.slice()});if(items[id]&&items[id].scenes)items[id]=Object.assign({},items[id],{scenes:scenes.slice()});
-    var nd=dr.left;if(nd.length)wantAdd(it.ch,id,nd);busy=false;save(id,Object.assign({},items[id]||it,nd.length||dr.drawn.length?{note:artNote(dr)+needNote(nd)+((items[id]||it).note||'')}:{},{clip:{state:'queued',t:Date.now()},proj:proj}));if(editing===id){renderClip();applyLock()}})
+    var nd=dr.left;if(nd.length)wantAdd(it.ch,id,nd,specs);busy=false;save(id,Object.assign({},items[id]||it,nd.length||dr.drawn.length?{note:artNote(dr)+needNote(nd)+((items[id]||it).note||'')}:{},{clip:{state:'queued',t:Date.now()},proj:proj}));if(editing===id){renderClip();applyLock()}})
   .catch(function(e){busy=false;renderClip();msg.textContent=aiErr(e)})};
 var unsub=null;
 function showGate(msg,showOut){$('gateMsg').textContent=msg||'เข้าสู่ระบบด้วยบัญชี Google ของคุณ';$('gateIn').hidden=!!showOut&&false;$('gate').classList.add('on');document.body.classList.add('locked')}
@@ -1405,7 +1405,7 @@ function jobBack(){if(jobSeen||!loaded||!sample||mkBusy)return;var j=null;try{j=
 setInterval(jobBack,3000);
 /* ขั้นสุดท้าย: เลือกภาพแล้วส่งเข้าคิวคอม */
 function epPics(k,id,sc,topic,self){var it=items[id];mkSay(k,'3/3 กำลังเลือกภาพแต่ละฉาก...');
-  return sample.json(specPrompt(k,sc)).then(function(sp){if(!Array.isArray(sp)||sp.length<sc.length*.7)throw {code:'parse'};return drawFor(k,sp,sc,function(m){mkSay(k,'3/3 '+m)}).then(function(d){if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return false}var nd=d.left;if(nd.length||d.drawn.length){it=Object.assign({},items[id],{note:artNote(d)+needNote(nd)+items[id].note});items[id]=it;wantAdd(k,id,nd)}
+  return sample.json(specPrompt(k,sc)).then(function(sp){if(!Array.isArray(sp)||sp.length<sc.length*.7)throw {code:'parse'};return drawFor(k,sp,sc,function(m){mkSay(k,'3/3 '+m)}).then(function(d){if(!items[id]){mkSay(k,'งานนี้ถูกลบไปแล้ว');return false}var nd=d.left;if(nd.length||d.drawn.length){it=Object.assign({},items[id],{note:artNote(d)+needNote(nd)+items[id].note});items[id]=it;wantAdd(k,id,nd,sp)}
     save(id,Object.assign({},items[id],{proj:buildProject(it,sp,it.scenes,'clone'),clip:{state:'queued',t:Date.now()}}));usedTopic(k,topic||'',id);if(!self)$('mkTopic').value='';var pc=pcState();
     mkSay(k,'ส่งให้คอมแล้ว: '+it.title+(pc&&pc.on?' ปิดหน้านี้ได้เลย':' เปิด 3-start.bat บนคอมด้วย คอมถึงจะเริ่มทำ'));return true})})
   .catch(function(e){mkSay(k,items[id]?'เขียนบทเสร็จแล้ว แต่เลือกภาพไม่สำเร็จ เปิดงาน "'+items[id].title+'" ในร่าง แล้วกด "ให้คอมทำคลิป"':aiErr(e));return false})}
