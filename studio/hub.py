@@ -83,6 +83,11 @@ def every(light=False):
     ref=DB.split('/v1/',1)[1]+'/items/~'                    # เอกสารที่ขึ้นต้น ~ คือวิดีโอตัวอย่าง ใหญ่ ไม่ต้องโหลดมาด้วย
     r=api('POST',':runQuery',{'structuredQuery':{'from':[{'collectionId':'items'}],'where':{'fieldFilter':{'field':{'fieldPath':'__name__'},'op':'LESS_THAN','value':{'referenceValue':ref}}},**(pick(LIGHT) if light else {})}})
     return {k:v for k,v in (doc(x['document']) for x in r if 'document' in x) if v.get('kind')!='cfg'}   # ไม่แตะค่าตั้งส่วนตัว เช่น คีย์ AI
+def wants():
+    try: return doc(api('GET','/items/want-scenes'))[1].get('list') or []
+    except urllib.error.HTTPError as e:
+        if e.code==404: return []
+        raise
 _snap=0
 @locked
 def snapshot(force=False):
@@ -90,7 +95,7 @@ def snapshot(force=False):
     global _snap
     if not force and time.time()-_snap<900: return
     s={k:{a:b for a,b in v.items() if a not in('thumb','thumbV')} for k,v in every(True).items()};p=J('cache','web-state.json')
-    json.dump({'at':time.strftime('%F %T'),'items':s},open(p+'.tmp','w',encoding='utf-8'),ensure_ascii=False,indent=1);os.replace(p+'.tmp',p);_snap=time.time()
+    json.dump({'at':time.strftime('%F %T'),'want':wants(),'items':s},open(p+'.tmp','w',encoding='utf-8'),ensure_ascii=False,indent=1);os.replace(p+'.tmp',p);_snap=time.time()
 st={'state':'idle','msg':'พร้อมทำงาน','last':0}
 @locked
 def beat(state=None,msg=None,force=False):
@@ -114,6 +119,12 @@ def inbox():
                 if o['op']=='cover':                       # เปลี่ยนภาพปก ทำตอนว่างหลังคลิปเสร็จ
                     if not re.fullmatch(r'[\w-]{1,80}',o['id']) or not isinstance(o['cover'],dict): raise ValueError('cover')
                     q=pend();q[o['id']]=o['cover'];pend(q);continue
+                if o['op']=='art':                         # ภาพที่ Claude วาดเพิ่ม เข้าคลังแล้วตัดออกจากรายการที่รอวาด
+                    if not re.fullmatch(r'art-[\w-]{1,60}',o['id']) or o['ch'] not in('tuppa','fish') or not isinstance(o['art'],dict) or not str(o['pic']).startswith('data:image/jpeg;base64,'): raise ValueError('art')
+                    patch(o['id'],{'kind':'art','ch':o['ch'],'t':str(o['t'])[:120],'art':o['art'],'pic':o['pic'],'score':10,'created':int(time.time()*1000)},exists=None);n+=1
+                    l=wants();k=[w for w in l if not(w.get('ch')==o['ch'] and w.get('t') in o.get('done',[o['t']]))]
+                    if len(k)<len(l): patch('want-scenes',{'list':k,'t':int(time.time()*1000)})
+                    continue
                 i=o['id'];x=o['fields'];bad=set(x)-FIELDS
                 if o['op'] not in('add','update') or bad or not re.fullmatch(r'[\w-]{1,80}',i) or i==PC: raise ValueError(f'คำสั่งไม่ถูกต้อง {o.get("op")} {bad}')
                 if o['op']=='add':

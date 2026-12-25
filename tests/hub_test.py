@@ -64,6 +64,7 @@ os.makedirs(T+'/inbox',exist_ok=True)
 def ib(n,ops): p=T+'/inbox/'+n;open(p+'.t','w').write(json.dumps({'ops':ops}));os.replace(p+'.t',p)
 ib('a.json',[{'op':'add','id':'ep1','fields':{'ch':'tuppa','title':'EP1','stage':'sched','at':'2026-12-23T20:30'}},{'op':'add','id':'i3','fields':{'title':'ทับ'}},{'op':'update','id':'i3','fields':{'note':'ใหม่'}}])
 ib('b.json',[{'op':'update','id':'i3','fields':{'kind':'x'}}])
+ib('c.json',[{'op':'art','id':'art-x','ch':'tuppa','t':'เรือ','art':{'back':'<g/>'},'pic':'data:image/jpeg;base64,AA'}]);ib('d.json',[{'op':'art','id':'i1','ch':'tuppa','t':'เรือ','art':{},'pic':'data:image/jpeg;base64,AA'}])
 seen=[]
 for _ in range(60):
     d,l=dump();c=d['i1']['clip'];s=(c['state'],c.get('pct'));seen.append(s) if s not in seen else 0
@@ -74,6 +75,8 @@ ok(d['i1']['clip']['state']=='done' and d['i1']['stage']=='review' and d['i1']['
 ok(d['i2']['clip']['state']=='error','error reported')
 m=json.dumps(tg(),ensure_ascii=False);ok('คลิปเสร็จแล้ว: ตอนหนึ่ง' in m and 'ไม่สำเร็จ: พัง' in m,'clip done / failed sent to Telegram')
 ok(d.get('ep1',{}).get('title')=='EP1' and d['i3']['title']=='เฉยๆ' and d['i3']['note']=='ใหม่','inbox add/skip/update')
+ok(d['art-x']['kind']=='art' and d['art-x']['art']=={'back':'<g/>'} and 'kind' not in d['i1'] and os.path.exists(T+'/inbox/error/d.json'),'picture from chat goes to the library only')
+ok([w['t'] for w in json.load(open(T+'/cache/web-state.json',encoding='utf-8')).get('want',[])]==[w['t'] for w in d.get('want-scenes',{}).get('list',[])],'waiting pictures readable from chat')
 ok('kind' not in d['i3'] and os.path.exists(T+'/inbox/error/b.json'),'forbidden field refused')
 ok(d['pc-status']['kind']=='pc' and not [x for x in l if str(x).startswith('NOMASK')],'heartbeat, no unmasked write')
 ok('ep1' in json.load(open(T+'/cache/web-state.json',encoding='utf-8'))['items'],'snapshot')
