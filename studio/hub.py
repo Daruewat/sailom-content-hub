@@ -1,6 +1,6 @@
 """ตัวเชื่อมคอมกับเว็บรวมงาน: รับงานจากเว็บ ทำคลิป รายงานสถานะกลับ และรับคำสั่งจากโฟลเดอร์ inbox
 เว็บและคอมคุยกันผ่านฐานข้อมูลเดียวกัน ใช้สิทธิ์บัญชีที่เจ้าของล็อกอินในเว็บ (กดเชื่อมครั้งเดียว) ไม่มีใครต่อเข้าคอมจากภายนอก"""
-import base64,glob,hashlib,html,http.server,io,json,os,re,secrets,shutil,socket,subprocess,sys,threading,time,traceback,urllib.error,urllib.parse,urllib.request,webbrowser
+import math,base64,glob,hashlib,html,http.server,io,json,os,re,secrets,shutil,socket,subprocess,sys,threading,time,traceback,urllib.error,urllib.parse,urllib.request,webbrowser
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 J=lambda *a:os.path.join(R,*a);VER='1.1';PORT=int(os.environ.get('HUB_PORT',8765));PC='pc-status';NT=os.name=='nt'
 WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');KEY='AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY'  # คีย์ฝั่งเว็บ เปิดเผยได้ สิทธิ์อยู่ที่ rules
@@ -215,6 +215,19 @@ def cover(I,k,now=None):
         if x.get('stage')=='sched' and x.get('at'): far=max(far,round((day(x['at'][:10])-d0)/86400))
         elif not (x.get('proj') or {}).get('join'): wait+=1
     return far+wait
+def pick_cand():
+    """ตัวที่ดีที่สุดในรายการที่เจ้าของนำเข้าจากหน้านายหน้า (เรียงแบบเดียวกับเว็บ) ตัวที่เสนอไปแล้วไม่เสนอซ้ำ"""
+    f=J('cache','cand.json')
+    try: L=doc(api('GET','/items/shop-cands'))[1].get('list') or []
+    except urllib.error.HTTPError as e:
+        if e.code==404: return None
+        raise
+    try: old=json.load(open(f,encoding='utf-8'))
+    except (OSError,ValueError): old=[]
+    n=lambda v:float(v) if re.fullmatch(r'\d+(\.\d+)?',str(v)) else 0.
+    L=[x for x in L if isinstance(x,dict) and x.get('t') and not x.get('x') and n(x.get('f',5))>=4 and x.get('l') not in old and re.match(r'https://([\w-]+\.)*(shopee\.co\.th|shp\.ee)/',str(x.get('l')))]
+    if not L: return None
+    x=max(L,key=lambda x:n(x.get('f',5))*3+min(10,n(x.get('p'))*n(x.get('c'))/400)+min(6,math.log10(1+n(x.get('s')))*1.5));json.dump((old+[x['l']])[-300:],open(f,'w',encoding='utf-8'));return {**x,'c':n(x.get('c'))}
 def hunt(c):
     """ห้องเล็กเป๊ะ: หาสินค้าตามแผนวิเคราะห์วันละชิ้น ผ่าน API นายหน้าของ Shopee แล้วส่งเข้าสายทำคลิปเดิม
     ยังไม่มีสิทธิ์ API: ไม่แกะหน้าเว็บ Shopee แต่ส่งชนิดสินค้าพร้อมลิงก์ค้นหาไปทาง Telegram ให้เจ้าของเลือกเอง"""
@@ -238,6 +251,7 @@ def hunt(c):
             say('เลือกสินค้าให้แล้ว',kw,x['title'][:40]);watch.tell(f'เลือกสินค้ามาทำคลิปห้องเล็กเป๊ะ: {x["title"][:80]}\nขายแล้ว {x["sold"]} ชิ้น คะแนน {x["star"]}')
             if not os.environ.get('HUB_NO_BROWSER'): webbrowser.open(WEB+'?auto=1')
         else: say('ยังไม่เจอสินค้าที่ผ่านเกณฑ์',kw)
+    elif best:=pick_cand(): watch.tell(f'สินค้าน่าทำวันนี้ จากรายการที่เตรียมไว้: {best["t"][:90]}\nราคา {best.get("p") or "-"} บาท ค่าคอม {best.get("c") or 0:g}%\nเปิดลิงก์แล้วแชร์รูปสินค้า 3-9 รูปเข้าแอปศูนย์รวมงาน\n{best["l"]}');say('ส่งสินค้าจากรายการทาง Telegram',best['t'][:40])
     else: watch.tell(f'สินค้าน่าทำวันนี้ของห้องเล็กเป๊ะ: {kw}\nเลือกตัวที่ชอบ แล้วเอาลิงก์กับรูปไปวางในเว็บ ระบบทำคลิปต่อให้\nhttps://shopee.co.th/search?keyword={urllib.parse.quote(kw)}');say('ส่งไอเดียสินค้าทาง Telegram',kw)
     keep_()
 _ask=0
