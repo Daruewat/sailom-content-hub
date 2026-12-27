@@ -268,7 +268,7 @@ def lakebg(W,H,hy,p='lake'):
     q=lake(W,H,hy);return lambda F,t:put(F,q)
 def lake(W,H,hy):
     r=random.Random(7);return S_(f'<rect width="{W}" height="{H}" fill="url(#dsky)"/>{clouds(W,hy)}{bank(W,hy)}<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#dwat)"/>'+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="#d8fff6" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46)),W,H)
-def PL(sc): return sc.get('place') if sc.get('place') in('river','canal','res','dam','rain','dawn','pond') else 'lake'
+def PL(sc): return sc.get('place') if sc.get('place') in('river','canal','res','dam','rain','dawn','pond','hya') else 'lake'
 def s_host(w,sc,dur):
     W,H=D(w);hy=560 if w else 900;bg=lakebg(W,H,hy,PL(sc));x,y,k=(W*.5,520,1.25) if w else (W*.5,840,1.42);m=M.Who('man',x,y,k,W,H+500,sc.get('face','tired'),who='angler',look=0,seed=4);rd=random.Random(2);rf=S_(reeds(300,560,420,rd,11),600,600)
     tx,ty=(W*.70,690) if w else (70,1085)                                       # ป้ายชื่อ เฉพาะตอนเปิดตัว (ฉากที่ไม่มีการ์ดหรือชื่อเรื่อง)
