@@ -5,7 +5,10 @@ import io,json,math,os,random,re,sys
 from html import escape
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 FONT=os.path.join(HERE,'fonts','Kanit-Black.ttf')
-from people import DEFS,ghost,man,OL
+from people import DEFS,man,OL
+import people
+WHO_='' # ผีของเรื่องที่กำลังทำปก
+def ghost(x,y,s,mood='grin'): return people.ghost(x,y,s,mood,who=WHO_)
 
 def woods(W,H,hy,seed=3):
     r=random.Random(seed);o=f'<rect width="{W}" height="{H}" fill="#061320"/><ellipse cx="{W/2}" cy="{hy}" rx="{W*.75:.0f}" ry="{H*.5:.0f}" fill="url(#teal)"/>'
@@ -94,6 +97,9 @@ def scene(P,W,H,w):
 def cover(P,path,w):
     import resvg_py
     from PIL import Image,ImageEnhance
+    global WHO_
+    from collections import Counter
+    n=Counter((s['lady'].get('who') or '') for s in P['scenes'] if isinstance(s.get('lady'),dict) and s['lady'].get('who')!='ngao');WHO_=n.most_common(1)[0][0] if n else ''      # เงาดำเป็นตัวรอง ขึ้นปกหน้าใกล้ไม่ได้
     W,H=(1920,1080) if w else (1080,1920);c=spec(P);S=P['scenes'];fs=S[min(int(P.get('thumb',0) or 0),len(S)-1)];fs={k:v for k,v in fs.items() if k not in('title','card','price','cta','src','big','list','circle')} if str(fs.get('shot')).startswith(('f_','r_','g_','x_')) and c['art']=='scene' else None;inner='' if fs else scene(P,W,H,w) if c['art']=='scene' else ART[c['art']](W,H,w,*([c['mood']] if c['art']=='road' and c.get('mood') else []))
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{DEFS}{inner}{label(c["text"],W,H,w,c["tag"])}</svg>'
     im=Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=True,font_dirs=[os.path.join(HERE,'fonts')],font_family='Kanit')))).convert('RGBA' if fs else 'RGB')

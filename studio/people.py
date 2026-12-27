@@ -96,7 +96,35 @@ def yai_parts(mood='grin',seed=4,full=False):
     P['face']+='<path d="M-134 30 q20 14 26 44 M134 30 q-20 14 -26 44 M-70 60 q-22 26 -24 60 M70 60 q22 26 24 60 M-60 -124 q60 -16 120 0 M-50 -146 q50 -12 100 0" fill="none" stroke="#46566a" stroke-width="7" stroke-linecap="round" opacity=".75"/>'
     P['front']='<path d="M-166 20 Q-190 -240 0 -250 Q190 -240 166 20 Q150 -110 84 -168 Q30 -196 0 -176 Q-30 -196 -84 -168 Q-150 -110 -166 20Z" fill="#dfe3e6" stroke="#07060c" stroke-width="6"/><path d="M-20 -236 Q-110 -200 -146 -70 M20 -236 Q110 -200 146 -70 M0 -240 V-186" fill="none" stroke="#9aa2a9" stroke-width="6" stroke-linecap="round"/>'
     return P
-GHOSTS={'chang':chang_parts,'yai':yai_parts}
+def takian_parts(mood='grin',seed=4,full=False):
+    """แม่ตะเคียน: ผีสาวชุดไทย สไบเขียว ผ้านุ่งทอง ผมแสกกลางรวบหลัง รัดเกล้าทองกับดอกลั่นทม ตาเขียว"""
+    P=ghost_parts(mood,seed,full);R={'url(#gown)':'#8f6a22','url(#cloth)':'#c9a07c','#d8c48c':'#2f9e63','#fff0bd':'#f2cf5b','#a5843f':'#d9a92e','#a9bccd':'#d3b592','#c9d6e2':'#d3b592','#dfe9f2':'#d3b592','#56697f':'#533a0c','#eef5fa':'#f2cf5b','#7e92a6':'#f2cf5b','#8fa2b5':'#c9aa88','#8396aa':'#d3b592','url(#skin)':'#e6cfae','#3a4a60':'#7d6248','#4d6078':'#8f7355','#51607c':'#8fae7a','url(#iris)':'#49e08a','#1c0003':'#03200f','url(#red)':'url(#teal)','#12202c':'#125233','#8f9fb2':'#cdb593'}
+    for k in P:
+        for a,b in R.items(): P[k]=P[k].replace(a,b)
+    if full:       # ลายผ้านุ่ง หน้านางตรงกลาง กับเข็มขัดทอง
+        P['body']+='<path d="M-40 690 Q0 700 40 690 L56 1180 Q0 1160 -56 1180Z" fill="#a87f2c" stroke="#533a0c" stroke-width="6"/>'+''.join(f'<path d="M{x} {y} l13 17 l-13 17 l-13 -17Z" fill="#f2cf5b"/>' for y in range(740,1120,74) for x in(-150,0,150))+'<path d="M-216 632 Q0 692 216 632 L218 690 Q0 752 -218 690Z" fill="#f2cf5b" stroke="#533a0c" stroke-width="7"/><rect x="-34" y="654" width="68" height="60" rx="12" fill="#fff0b0" stroke="#533a0c" stroke-width="6"/><circle cx="0" cy="684" r="14" fill="#2f9e63"/>'
+    if not full: P['body']+='<path d="M-292 470 Q-150 408 0 440 Q150 408 292 470 L320 960 L-320 960Z" fill="#8f6a22" stroke="#533a0c" stroke-width="6"/><path d="M-226 306 Q-60 420 250 560 L262 660 Q-90 520 -262 372Z" fill="#2f9e63"/><path d="M-226 306 Q-60 420 250 560 L252 576 Q-66 436 -236 320Z M-256 360 Q-90 506 260 646 L262 660 Q-90 520 -262 372Z" fill="#f2cf5b"/>'
+    P['body']+='<path d="M-62 236 Q0 330 62 236" fill="none" stroke="#f2cf5b" stroke-width="16" stroke-linecap="round"/><path d="M0 284 l20 26 l-20 32 l-20 -32Z" fill="#2f9e63" stroke="#f2cf5b" stroke-width="7"/>'
+    if mood not in('grin','cross'): P['mouth0']='<path d="M-34 112 Q-14 98 0 106 Q14 98 34 112 Q0 138 -34 112Z" fill="#a83a48" stroke="#5e1c28" stroke-width="6" stroke-linejoin="round"/>'
+    fl=lambda x,y,z:f'<g transform="translate({x},{y}) scale({z})">'+''.join(f'<ellipse cx="0" cy="-30" rx="17" ry="30" transform="rotate({q})" fill="#fffdf2" stroke="#8a865f" stroke-width="4"/>' for q in range(0,360,72))+'<circle r="13" fill="#f2b92e"/></g>'
+    P['front']=''.join(f'<path d="M0 -250 Q{g*176} -262 {g*182} -70 Q{g*188} 40 {g*170} 96 Q{g*150} 60 {g*150} -10 Q{g*138} -120 {g*70} -166 Q{g*30} -192 0 -206Z" fill="url(#hair)"/><path d="M{g*14} -236 Q{g*130} -226 {g*158} -80 M{g*10} -222 Q{g*96} -206 {g*146} -96" fill="none" stroke="#527390" stroke-width="5" opacity=".7"/><path d="M{g*158} 74 v30" stroke="#f2cf5b" stroke-width="8"/><path d="M{g*158} 98 l15 30 l-15 24 l-15 -24Z" fill="#f2cf5b" stroke="#533a0c" stroke-width="5"/>' for g in(-1,1))
+    P['front']+='<path d="M-176 -118 Q-120 -214 0 -218 Q120 -214 176 -118 L170 -88 Q114 -180 0 -184 Q-114 -180 -170 -88Z" fill="#f2cf5b" stroke="#533a0c" stroke-width="6" stroke-linejoin="round"/><path d="M0 -300 Q34 -246 22 -200 Q0 -184 -22 -200 Q-34 -246 0 -300Z" fill="#f2cf5b" stroke="#533a0c" stroke-width="6"/><circle cx="0" cy="-222" r="13" fill="#2f9e63"/>'+fl(150,-150,1.05)+fl(190,-96,.8)
+    return P
+def ngao_parts(mood='grin',seed=4,full=False):
+    """เงาดำสูงใหญ่: ร่างดำสูงเกินคน แขนยาวถึงเข่า หัวเล็ก ตาแดงสองจุด ขอบเรืองจางๆ ให้เห็นบนฉากมืด (full = หัวอยู่สูงกว่าหน้าคนปกติราว 900)"""
+    P={};K='#04060b';E='#3f8f9e';u=-900 if full else 0;g=f'<g transform="translate(0,{u})">';st=f'stroke="{E}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"'
+    if full:
+        P['legs']=f'<path d="M-118 120 Q-150 700 -132 1190 Q-160 1204 -190 1204 L-52 1204 Q-44 700 0 360 Q44 700 52 1204 L190 1204 Q160 1204 132 1190 Q150 700 118 120Z" fill="{K}" {st}/>'
+        P['arms']=''.join(f'<path d="M{q*168} -500 Q{q*318} -160 {q*262} 210 Q{q*250} 330 {q*286} 420" fill="none" stroke="{E}" stroke-width="74" stroke-linecap="round"/><path d="M{q*168} -500 Q{q*318} -160 {q*262} 210 Q{q*250} 330 {q*286} 420" fill="none" stroke="{K}" stroke-width="60" stroke-linecap="round"/>'+''.join(f'<path d="M{q*286} 410 q{q*d} 70 {q*(d-14)} 168" fill="none" stroke="{E}" stroke-width="22" stroke-linecap="round"/><path d="M{q*286} 410 q{q*d} 70 {q*(d-14)} 168" fill="none" stroke="{K}" stroke-width="13" stroke-linecap="round"/>' for d in(-40,-8,24,54)) for q in(-1,1))
+        P['body']=f'<path d="M-44 -720 Q-52 -600 -196 -556 Q-240 -300 -150 60 Q-140 160 -112 250 Q0 300 112 250 Q140 160 150 60 Q240 -300 196 -556 Q52 -600 44 -720Z" fill="{K}" {st}/>'+''.join(f'<path d="M{q*36} {y} Q{q*96} {y+8} {q*138} {y+52}" fill="none" stroke="{E}" stroke-width="6" opacity=".35"/>' for q in(-1,1) for y in(-440,-370,-300))
+    else: P['body']=f'<path d="M-60 140 Q-66 270 -300 330 L-360 960 L360 960 L300 330 Q66 270 60 140Z" fill="{K}" {st}/>'
+    P['face']=g+f'<path d="M0 -196 C96 -200 128 -110 116 -10 C106 90 60 186 0 190 C-60 186 -106 90 -116 -10 C-128 -110 -96 -200 0 -196Z" fill="{K}" {st}/>'+'</g>'
+    c='#ff3b30' if mood=='grin' else '#ffb08a'
+    P['eyes']=g+''.join(f'<circle cx="{q*44}" cy="-24" r="58" fill="url(#red)"/><ellipse cx="{q*44}" cy="-24" rx="19" ry="13" transform="rotate({q*-14} {q*44} -24)" fill="{c}"/><circle cx="{q*44}" cy="-24" r="5" fill="#fff2e0"/>' for q in(-1,1))+'</g>'
+    P['lids']=g+''.join(f'<path d="M{q*44-18} -22 h36" stroke="{c}" stroke-width="5" opacity=".6" stroke-linecap="round"/>' for q in(-1,1))+'</g>'
+    for n,j in((1,16),(2,34)): P[f'mouth{n}']=g+f'<path d="M-50 74 Q0 96 50 74 Q36 {96+j} 0 {100+j} Q-36 {96+j} -50 74Z" fill="#5c0b12"/></g>'
+    return P
+GHOSTS={'chang':chang_parts,'yai':yai_parts,'takian':takian_parts,'ngao':ngao_parts}
 def _still(P,x,y,s): return f'<g transform="translate({x:.0f},{y:.0f}) scale({s})">'+''.join(v for k,v in P.items() if k not in('lids','mouth1','mouth2'))+'</g>'
 def ghost(x,y,s,mood='grin',seed=4,full=False,who=''): return _still(GHOSTS.get(who,ghost_parts)(mood,seed,full),x,y,s)
 

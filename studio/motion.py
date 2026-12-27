@@ -232,7 +232,7 @@ def s_pov(w,sc,dur):
     W,H=D(w);hy=430 if w else 800;k=.95;lit=sc.get('lights',True);starts=sc.get('starts');L=L_(sc);cx=W*(.52 if w else .57 if L else .5);f=Forest(W,H,hy,11,.86,(cx,150));rd=RoadAhead(W,H,hy,cx,k,k,k*3,True,not L)
     B=H-hy;moving=lit and not starts;gz=None;p=None
     if L:
-        nr=L.get('near');t1=(385 if w else 425) if nr else (280 if w else 310);z1=B/t1;z0=z1*(1.55 if nr else 2.1);h=t1*1.9;gs=h/1460;gx,gy=cx-t1*.93,hy+t1;V=(z0-z1)/dur
+        nr=L.get('near');t1=(385 if w else 425) if nr else (280 if w else 310);z1=B/t1;z0=z1*(1.55 if nr else 2.1);h=t1*1.9*(1 if L.get('who')!='ngao' else .64 if w else .84);gs=h/1460;gx,gy=cx-t1*.93,hy+t1;V=(z0-z1)/dur
         p=Who('ghost',gx,gy-1190*gs,gs,W,H,GM.get(L.get('face'),'grin'),True,seed=3,who=L.get('who',''),sway=.8);gl=Sp(G(gx,gy-h*.5,h*.62,'warm',.6)+f'<ellipse cx="{gx:.0f}" cy="{gy:.0f}" rx="{h*.2:.0f}" ry="{h*.025:.0f}" fill="#000" opacity=".5"/>',W,H)
     else: V=1.9
     dy=800 if w else 1370;wx,wy,wr=(1390,1080,290) if w else (720,1660,290)

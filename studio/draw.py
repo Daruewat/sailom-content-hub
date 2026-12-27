@@ -11,7 +11,7 @@ Z=1920;OFF=420;MAX=60000
 TAG={'g','path','rect','circle','ellipse','line','polyline','polygon','text','tspan','defs','linearGradient','radialGradient','stop'}
 ATT={'d','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','fx','fy','width','height','points','transform','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-opacity','fill-opacity','fill-rule','opacity','offset','stop-color','stop-opacity','gradientUnits','gradientTransform','spreadMethod','font-size','font-weight','text-anchor','id'}
 MOVE=('none','sway','bob','spin','pulse','shake','drift','rise','fall','appear','blink')
-FACE={'smile':'smile','shock':'shock','sad':'sad','tired':'tired'};MEN=('hero','boy','jae','pa','angler');GH={'ghost':'','chang':'chang','yai':'yai'}
+FACE={'smile':'smile','shock':'shock','sad':'sad','tired':'tired'};MEN=('hero','boy','jae','pa','angler');GH={'ghost':'','chang':'chang','yai':'yai','takian':'takian','ngao':'ngao'}
 def clean(s,pre='a'):
     """คืน SVG ที่เหลือเฉพาะของที่อนุญาต ชื่อไล่สีเติมคำนำหน้าไม่ให้ชนกับชุดเดิม"""
     s=str(s or '')[:MAX]
