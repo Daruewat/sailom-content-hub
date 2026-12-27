@@ -247,7 +247,7 @@ def s_pov(w,sc,dur):
         d=V*t if moving else 0;f.draw(F_,t,grow=.013*min(d,9));rd.draw(F_,d,on)
         if p: z=z0-V*t;t_=B/z;q=t_/t1;M=np.array([[q,0,cx-cx*q],[0,q,hy-hy*q]]);put(F_,gl,M);p.draw(F_,t,talk,M)
         tint(F_,.52*(1-on));vb=(math.sin(t*TAU*2.6)*1.6+math.sin(t*TAU*4.1)) if moving else 0
-        put(F_,dash,T(0,0,0,vb));put(F_,ga,T(0,0,0,vb),on);r=(2.6*wob(t,2) if moving else (1.2*math.sin(t*TAU*7) if starts and t<dur*.3 else .3*wob(t,2)));put(F_,wh,T(wx,wy,0,vb,r));swing(F_,gar,mx,my+30,t,1.3 if moving else .5);put(F_,mi)
+        put(F_,dash,T(0,0,0,vb));put(F_,ga,T(0,0,0,vb),on);r=(2.6*wob(t,2) if moving else (1.2*math.sin(t*TAU*7) if starts and t<dur*.3 else .3*wob(t,2)));put(F_,wh,T(wx,wy,0,vb,r));sc.get('gar') is False or swing(F_,gar,mx,my+30,t,1.3 if moving else .5);put(F_,mi)
         if sc.get('fade'): tint(F_,ease((t-dur*.62)/(dur*.34)),(0,0,0))
     return draw
 def s_cabin(w,sc,dur):
@@ -280,7 +280,7 @@ def s_cabin(w,sc,dur):
         vb=(math.sin(t*TAU*2.5)*2+math.sin(t*TAU*3.9)*1.2)*mv
         if p: put(F_,ga,None,.72+.28*math.sin(t*TAU*.45));p.draw(F_,t,talk if say=='lady' else 0)
         put(F_,seat,T(0,0,0,vb*.4));put(F_,gw,None,on);put(F_,gt,None,1-on);M=T(mx,my,0,vb*.7);m.draw(F_,t,talk if say=='hero' else 0,M);put(F_,belt,M)
-        a=2.4*wob(t,3) if mv>.1 else (4*math.sin(t*TAU*1.6)*(1 if 'starter' in str(sc.get('sfx')) else 0)+.3*wob(t,3));put(F_,wh,T(mx,wy,0,vb*.4,a*.8));put(F_,ds);swing(F_,gar,gxx,gyy,t,.5+mv);tint(F_,.30*(1-on),(42,24,3))
+        a=2.4*wob(t,3) if mv>.1 else (4*math.sin(t*TAU*1.6)*(1 if 'starter' in str(sc.get('sfx')) else 0)+.3*wob(t,3));put(F_,wh,T(mx,wy,0,vb*.4,a*.8));put(F_,ds);sc.get('gar') is False or swing(F_,gar,gxx,gyy,t,.5+mv);tint(F_,.30*(1-on),(42,24,3))
     return draw
 def s_mirror(w,sc,dur):
     W,H=D(w);L=L_(sc);cx,cy,mw,mh=(960,430,1330,650) if w else (540,800,1010,720);x,y=int(cx-mw/2),int(cy-mh/2);soft=L and L.get('face')=='ghostsoft';lit=sc.get('lights',True)
@@ -295,7 +295,7 @@ def s_mirror(w,sc,dur):
     def draw(F_,t,talk):
         fo.draw(F_,t);put(F_,bg);put(F_,bgl,None,.8+.2*math.sin(t*TAU*.5));put(F_,fr);fi.draw(b,t);put(b,ins)
         if p: u=1-(1-min(1,t/.35))**3 if rise else 1;put(b,ga,None,u);p.draw(b,t,talk if say=='lady' else 0,T(0,0,0,(1-u)*mh*.75),1.,(1-ease((t-.35)/.75)) if L.get('bow')=='up' else 1. if L.get('bow') else 0.)
-        put(b,gls,T(0,0,30*math.sin(t*.7)));r=F_[y:y+mh,x:x+mw];r[:]=(b*a+r*(1-a)).astype(np.uint8);swing(F_,gar,gx,gy,t,1.2 if sc.get('focus') else .8)
+        put(b,gls,T(0,0,30*math.sin(t*.7)));r=F_[y:y+mh,x:x+mw];r[:]=(b*a+r*(1-a)).astype(np.uint8);sc.get('gar') is False or swing(F_,gar,gx,gy,t,1.2 if sc.get('focus') else .8)
     draw.focus=(gx,gy+110) if sc.get('focus')=='garland' else None;draw.shake=rise and bool(L);return draw
 def s_close(w,sc,dur):
     W,H=D(w);L=L_(sc);x,y,s=(960,430,1.62) if w else (540,760,2.1);fo=Forest(W,H,int(H*.7),6,0,(W/2,W*.3));gm=GM.get(L.get('face'),'grin') if L else '';soft=gm!='grin'
