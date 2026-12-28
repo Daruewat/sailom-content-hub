@@ -58,7 +58,42 @@ def sub(lines,key,w):
         P=[(l,'#fff')] if j<0 else [(l[:j],'#fff'),(key,'#ffe11a'),(l[j+len(key):],'#fff')];span=''.join(f'<tspan fill="{c}">{escape(p)}</tspan>' for p,c in P if p)
         o+=f'<text {a} x="{W/2}" text-anchor="middle" fill="#000" stroke="#000" stroke-width="{z*.21:.0f}" xml:space="preserve">{escape(l)}</text><text {a} x="{W/2}" text-anchor="middle" xml:space="preserve">{span}</text>'
     return M.Sp(o,W,H)
+def s_build(w,sc,dur):
+    """build = {img,box,x:[ซ้าย,ขวา] ขอบของ,ys:[เส้นบนของแต่ละชั้น บน->ล่าง],n:[เลขนับ],unit,t:[เริ่ม,จบ]}: ของโผล่ทีละชั้นจากล่างขึ้นบน จบที่รูปจริงของร้านครบทั้งใบ"""
+    import pics
+    from cover import tw
+    W,H=D(w);b=sc['build'];a=pics.load(int(b['img']));h,q=a.shape[:2];x0,x1=int(b['x'][0]*q),int(b['x'][1]*q);Y=[int(y*h) for y in b['ys']]
+    m=max(3,int(q*.012));L=cv2.blur(a[:,x0-m:x0].mean(1).astype(np.float32).reshape(h,1,3),(1,31));R=cv2.blur(a[:,x1:x1+m].mean(1).astype(np.float32).reshape(h,1,3),(1,31));u=np.linspace(0,1,x1-x0,dtype=np.float32)[None,:,None]
+    wall=a.copy();wall[:,x0:x1]=np.clip(L*(1-u)+R*u,0,255).astype(np.uint8)            # ผนังเปล่า ต่อสีจากสองข้าง
+    bx=[int(v*k) for v,k in zip(b['box'],(q,h,q,h))];C=lambda im:im[bx[1]:bx[3],bx[0]:bx[2]]
+    ih,iw=bx[3]-bx[1],bx[2]-bx[0];k=min(W/iw*(1 if not w else .5),H*(.98 if w else .72)/ih);sz=(round(iw*k),round(ih*k));rs=lambda im:grade(cv2.resize(C(im),sz,interpolation=cv2.INTER_LANCZOS4))
+    full,emp=rs(a),rs(wall);px,py=(W-sz[0])//2,(H-sz[1])//2 if w else int(H*.215);cut=[round((y-bx[1])*k) for y in Y]+[None]
+    base=np.zeros((H,W,3),np.uint8);top=full[:max(4,sz[1]//40)].mean((0,1));bot=full[-6:].mean((0,1));base[:py+sz[1]//2]=top;base[py+sz[1]//2:]=bot
+    if w: base=cv2.convertScaleAbs(cv2.GaussianBlur(cv2.resize(full,(W//8,H//8)),(0,0),9),alpha=.6);base=cv2.resize(base,(W,H))
+    f=max(8,sz[1]//14);al=np.ones(sz[1],np.float32);al[:f]=np.linspace(0,1,f);al[-f:]=np.linspace(1,0,f);al=(al*255).astype(np.uint8);al=cv2.merge([np.repeat(al[:,None],sz[0],1)]*3)
+    n=len(Y);t0,t1=b.get('t') or [.35,dur*.72];N=b.get('n') or [i+1 for i in range(n)];un=str(b.get('unit') or '');z=170 if w else 210
+    lcx=W*.15 if w else W/2;lab=[fish.S_(f'<g font-family="Kanit" font-weight="900" text-anchor="middle" stroke-linejoin="round"><text x="{lcx}" y="{420 if w else 380}" font-size="{z}" fill="#000" stroke="#000" stroke-width="{z*.2:.0f}">{v} {escape(un)}</text><text x="{lcx}" y="{420 if w else 380}" font-size="{z}" fill="#ffe11a">{v} {escape(un)}</text></g>',W,H) for v in N]
+    sh=fish.S_(f'<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient></defs><rect width="{W}" height="{H}" fill="url(#b)"/>',W,H);at=[t0+(t1-t0)*i/max(1,n-1) for i in range(n)]
+    lx=round(b['x'][0]*q*k)-round(bx[0]*k);rx=round(b['x'][1]*q*k)-round(bx[0]*k)
+    def draw(F,t,talk):
+        g=emp.copy();c=sum(t>=v for v in at)
+        for i in range(c):                                                               # ชั้นที่ i นับจากล่าง
+            y0=cut[n-1-i];y1=sz[1] if i==0 else cut[n-i];p=min(1,(t-at[i])/.16);d=round((1-ease(p))*-(y1-y0)*.55)
+            if p>=1: g[y0:y1,lx:rx]=full[y0:y1,lx:rx];continue
+            s0=max(0,y0+d);g[s0:y1+d,lx:rx]=full[s0-d:y1,lx:rx]
+        if c==n and t>at[-1]+.2: g=full
+        F[:]=base;z=1+.02*math.sin(min(1,t/dur)*1.6);m=al;r=F[py:py+sz[1],px:px+sz[0]];r[:]=cv2.add(cv2.multiply(g,m,scale=1/255.),cv2.multiply(r,cv2.bitwise_not(m),scale=1/255.));put(F,sh)
+        if c: p=min(1,(t-at[c-1])/.18);put(F,lab[c-1],T(lcx,390 if w else 330,0,0,0,1.25-.25*ease(p)))
+    draw.push=.04;return draw
+def bars(sc,W,H,w):
+    """bars = [[ชื่อ,ค่า,หน่วย],...] แท่งเทียบขนาด ยาวตามจริง"""
+    L=sc['bars'][:3];mx=max(float(v[1]) for v in L);full=W*(.52 if w else .80);x0=(W-full)/2;o=[];C=['#ffffff','#ffe11a','#8be0c0']
+    for i,(nm,v,u) in enumerate(L):
+        y=(330 if w else 520)+i*(230 if w else 290);b=full*float(v)/mx;g=f'font-family="Kanit" font-weight="900" stroke-linejoin="round" font-size="{78 if w else 88}"'
+        o.append((fish.S_(f'<rect x="{x0:.0f}" y="{y}" width="{b:.0f}" height="96" rx="16" fill="{C[i%3]}" stroke="#111" stroke-width="8"/><text x="{x0+b-28:.0f}" y="{y+70}" text-anchor="end" font-family="Kanit" font-weight="800" font-size="62" fill="#111">{escape(str(v))} {escape(u)}</text>',W,H),fish.S_(f'<text x="{x0:.0f}" y="{y-24}" {g} fill="#000" stroke="#000" stroke-width="17">{escape(nm)}</text><text x="{x0:.0f}" y="{y-24}" {g} fill="#fff">{escape(nm)}</text>',W,H),x0,y,.15+i*.7))
+    return o
 def s_ad(w,sc,dur):
+    if sc.get('build'): return s_build(w,sc,dur)
     W,H=D(w);C=[c for c in (sc.get('cuts') or [{}]) if isinstance(c,dict)][:3] or [{}];n=len(C)
     if n==1 and dur>2.3 and not C[0].get('whole'): C=[C[0],{**C[0],'tight':1,'move':'out' if C[0].get('move')=='in' else 'in'}];n=2     # ไม่ให้ภาพค้างนาน
     if dur<1.15*n: n=max(1,int(dur/1.1));C=C[:n]
@@ -71,14 +106,18 @@ def s_ad(w,sc,dur):
         for i,x in enumerate(L):
             b=tw(x,z)+z*2.1;x0=70 if w else 60;y0=(300 if w else 170)+i*z*1.85
             R.append((fish.S_(f'<rect x="{x0}" y="{y0:.0f}" width="{b:.0f}" height="{z*1.6:.0f}" rx="{z*.34:.0f}" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="{x0+z*.82:.0f}" cy="{y0+z*.8:.0f}" r="{z*.48:.0f}" fill="#0fa968"/><path d="M{x0+z*.58:.0f} {y0+z*.82:.0f} l{z*.18:.0f} {z*.2:.0f} l{z*.34:.0f} -{z*.4:.0f}" fill="none" stroke="#fff" stroke-width="{z*.15:.0f}" stroke-linecap="round" stroke-linejoin="round"/><text x="{x0+z*1.5:.0f}" y="{y0+z*1.14:.0f}" font-size="{z:.0f}" font-family="Kanit" font-weight="700" fill="#111">{escape(x)}</text>',W,H),x0,y0+z*.8,.12+i*min(.75,dur*.24)))
-    ct=None
+    BR=bars(sc,W,H,w) if sc.get('bars') else [];ct=None
     if sc.get('cta'):
         import real;ct=real.pill(sc['cta'],W,H,W/2,(200 if w else 430),76 if w else 88,'#ee4d2d','#ffffff')
     def draw(F,t,talk):
         i=min(n-1,int(t/seg));c=K[i];u=t-i*seg;c.draw(F,u)
         if u<.17 and (i or sc.get('n')):                                          # ปาดเร็วเข้าช็อตใหม่
             q=1-u/.17;b=int(150*q)|1;F[:]=cv2.blur(F,(b,1)) if (i+int(sc.get('n',0) or 0))%2 else cv2.blur(F,(1,b))
+        if BR: F[:]=cv2.convertScaleAbs(cv2.resize(cv2.GaussianBlur(cv2.resize(F,(W//6,H//6)),(0,0),3),(W,H)),alpha=.6)
         put(F,sh)
+        for bp,tx,x,y,a in BR:
+            v=min(1,max(0,(t-a)/.35))
+            if v: put(F,bp,T(x,y,0,0,0,max(.02,ease(v)),1));put(F,tx,None,ease(v*2))
         if sc.get('circle') and i==n-1 and u>.35:
             x,y=c.spot();p=ease((u-.35)/.45);r=(W*.17 if w else W*.27);pts=np.array([[x+r*(1+.02*k/36)*math.cos(math.radians(-110+k*10.6)),y+r*.80*(1+.02*k/36)*math.sin(math.radians(-110+k*10.6))] for k in range(max(2,int(37*p)))]);pts=[np.round(pts*16).astype(np.int32)]
             cv2.polylines(F,pts,False,(20,20,20),24,cv2.LINE_AA,4);cv2.polylines(F,pts,False,(40,60,255),14,cv2.LINE_AA,4)

@@ -25,6 +25,7 @@ def pile(act,w):
     if act=='box': L=[(parcel(230,170),300,1190,-3,1.1,0),(parcel(190,140,'#cf8c48'),300,1004,4,1.1,0),(parcel(150,110),302,850,-8,1,0),(parcel(250,180,'#cf8c48'),800,1190,2,1.05,0),(parcel(170,130),810,1000,-6,1.05,0),(parcel(180,130,'#e2a765'),176,1300,8,1,1),(parcel(200,150),905,1320,-7,1.1,1),(bag('#5aa9c8'),690,1330,5,.9,1)]
     elif act=='cloth': L=[(heap(C[1],C[5]),250,1190,0,1.35,0),(heap(C[2],C[4]),810,1190,0,1.3,0),(shirt(C[3]),300,1080,-14,1.05,0),(shirt(C[0]),790,1090,16,1.05,0),(heap(C[4],'#fff7e2'),190,1310,0,1.15,1),(heap(C[0],C[1]),880,1330,0,1.25,1),(shirt(C[2]),690,1340,60,.8,1)]
     elif act=='desk': L=[(cable(),250,1190,0,1.2,0),(strip(),250,1240,-4,1.1,0),(book(C[2]),800,1190,4,1.2,0),(book(C[1]),795,1130,-5,1.2,0),(book(C[5]),800,1068,6,1.15,0),(cup(C[3]),240,1090,0,1,0),(cable('#e06a5c'),850,1330,6,1.25,1),(cable('#4a8fd0'),190,1340,-8,1.2,1),(cup(C[0]),690,1330,10,.9,1)]
+    elif act=='shoe': L=[(shoe(C[2]),190,1190,-6,1.5,0),(shoe(C[1]),330,1190,5,1.35,0),(shoe(C[3]),250,1100,12,1.4,0),(shoe(C[5]),770,1190,4,1.45,0),(shoe(C[0]),930,1190,-5,1.5,0),(shoe(C[4]),850,1100,-14,1.4,0),(shoe(C[1]),160,1335,10,1.7,1),(shoe(C[0]),370,1370,-8,1.7,1),(shoe(C[2]),700,1370,6,1.75,1),(shoe(C[3]),930,1330,-12,1.7,1)]
     elif act=='kitchen': L=[(pot(C[1]),280,1190,0,1.35,0),(pot(C[2]),285,1040,3,1.2,0),(bottle('#7dbb7a'),760,1190,0,1.15,0),(bottle('#f2d24b','#4a8fd0'),850,1190,-4,1.25,0),(bottle('#5aa9c8'),935,1190,5,1.1,0),(cup(C[4]),165,1300,-8,1.15,1),(pot(C[0]),880,1335,-5,1.2,1),(bottle('#e06a5c','#fff'),680,1330,72,.95,1)]
     elif act=='bed': L=[(tub('#e9f1f5'),260,1190,0,1.2,0),(heap(C[0],C[1]),255,1060,0,1.1,0),(shoe(C[2]),800,1190,0,1.3,0),(bag(C[3]),900,1180,4,1.05,0),(book(C[4]),180,1300,-6,1.2,1),(shoe(C[5]),700,1330,-10,1.15,1),(parcel(190,140),890,1335,5,1.1,1)]
     else: L=[(bag(C[1]),230,1190,-4,1.3,0),(heap(C[2],C[5]),400,1190,0,1.05,0),(parcel(200,150),850,1190,3,1.15,0),(bag(C[0]),840,1030,8,.95,0),(shoe(C[3]),170,1310,-8,1.15,1),(book(C[4]),700,1330,5,1.2,1),(bottle(C[1]),905,1330,68,1,1),(cup(C[5]),320,1330,14,.9,1)]
@@ -59,12 +60,15 @@ def s_room(w,sc,dur):
     W,H=D(w);act=sc.get('act','floor');tidy=sc.get('state')=='tidy';fl=800 if w else 1200;bg=room(W,H,w,fl,act,tidy);import real;O=[]
     def add(k,x,y,z,b,f,at):
         if sc.get(k): O.append((real.pill(sc[k],W,H,x,y,z,b,f),x,y,at))
+    bg_=sc.get('big');B=[]
+    if bg_:
+        import ad;B=ad.words([str(x)[:26] for x in bg_][:2],W,H,W/2,150 if w else 262,100 if w else 138,['#ffffff','#ffe11a'])
     add('card',W/2,92 if w else 176,54 if w else 68,'#0d4a43','#ffffff',.15);add('cta',W/2,900 if w else 1262,54 if w else 58,'#ffe11a','#10131c',.6)
     mood=sc.get('hero') or ('smile' if tidy else 'shock');s=.55 if w else .72;fy=(1035 if w else 1330)
     import place;m=Who('man',W/2+(0 if not tidy else (-120 if w else -90)),fy-1190*s,s,W,H,place.HM.get(mood,mood),True,look=0,seed=3);say=sc.get('say',{}).get('who')
-    I=[]
+    I=[];k_=.6 if w else 1.
     if not tidy:
-        for j,((v,a,b),x,y,r,k,z) in enumerate(pile(act,w)): I.append((Sp(f'<g transform="scale({k})">{v}</g>',int(a*k)+6,int(b*k)+6),a*k,b*k,x,y,r,z,.05+j*min(.17,dur*.05),j))
+        for j,((v,a,b),x,y,r,k,z) in enumerate(pile(act,w)): I.append((Sp(f'<g transform="scale({k})">{v}</g>',int(a*k)+6,int(b*k)+6),a*k,b*k,x,y,r,z,.05+j*min(.17,dur*.05) if not sc.get('still') else -9.,j))
     st=[(Sp(star(z),2*z+6,2*z+6),x*W,y*H,z,q) for x,y,z,q in((.24,.30,34,0),(.86,.24,26,1.1),(.62,.47,30,2.0),(.14,.52,22,2.9))] if tidy and mood=='smile' else []
     def item(F,t,q):
         sp,a,b,x,y,r,z,at,j=q;u=(t-at)/.36
@@ -75,12 +79,22 @@ def s_room(w,sc,dur):
         put(F,bg)
         for q in I:
             if q[6]==0: item(F,t,q)
-        m.draw(F,t,talk if say=='hero' else 0,T(0,0,0,0 if tidy else -5*abs(math.sin(min(t,1.3)*7))))
+        trip=act=='shoe' and not tidy and not sc.get('still')                                 # สะดุดเซไปข้างหน้า / ดีใจกระโดดสองที
+        if trip: q=max(0,t-.45);M_=T(W/2,fy,18*math.sin(q*9)*math.exp(-q*2.6),0,-15*math.sin(q*9)*math.exp(-q*2.4))
+        else: M_=T(0,0,0,(-70*k_*abs(math.sin(t*6.6)) if t<.952 else 0) if tidy and sc.get('adsub') else 0 if tidy else -5*abs(math.sin(min(t,1.3)*7)))
+        m.draw(F,t,talk if say=='hero' else 0,M_)
         for q in I:
             if q[6]: item(F,t,q)
         for sp,x,y,z,q in st: put(F,sp,T(z,z,x-z,y-z,20*math.sin(t+q),.55+.45*abs(math.sin(t*1.8+q))),.5+.5*abs(math.sin(t*1.8+q)))
         for sp,x,y,a in O:
             u=min(1,max(0,(t-a)/.28))
             if u: put(F,sp,T(x,y,0,0,0,.7+.3*ease(u)+.1*math.sin(math.pi*u)),ease(u*1.5))
-    draw.push=.03;return draw
+        for j,(sp,y) in enumerate(B):
+            v=min(1,max(0,(t+.2-j*.16)/.2))
+            if v: put(F,sp,T(W/2,y,0,0,(-1.5 if j%2==0 else 1)*(1-v),1.35-.35*ease(v)+.012*math.sin(t*3+j)),ease(v*1.8))
+    if not sc.get('near'): draw.push=.03;return draw
+    def near(F,t,talk):                                                                     # กล้องเข้าใกล้หน้า
+        import cv2,numpy as np
+        draw(F,t,talk);z=1.62+.06*t;cx,cy=W/2,(H*.44 if w else H*.37);F[:]=cv2.warpAffine(F,np.array([[z,0,W/2-z*cx],[0,z,H*.42-z*cy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    near.push=.03;return near
 SHOTS={'r_room':s_room}
