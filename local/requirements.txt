@@ -6,7 +6,7 @@ faster-whisper
 soundfile
 edge-tts
 pillow
-numpy
+numpy<2.4
 resvg-py
 pythainlp
 static-ffmpeg
