@@ -94,7 +94,7 @@ def main(a):
     elif a[0]=='check':
         S=jl(a[1])['scenes'];c,o,k=a[4],a[5],int(a[6]);I=ids(S,a[2]);best=jl(c+'/best.json',{});L=pending(I,best,k);h=asr() if L else None
         for i in L:
-            q=difflib.SequenceMatcher(None,norm(thnum(h(f'{c}/{I[i]}.r{k}.wav'))),norm(RD(S[i]))).ratio();b=best.get(I[i],[-1,k,k])
+            hd=h(f'{c}/{I[i]}.r{k}.wav');q=difflib.SequenceMatcher(None,norm(thnum(hd)),norm(RD(S[i]))).ratio();print('heard',i+1,k,round(q,2),hd,flush=True);b=best.get(I[i],[-1,k,k])
             best[I[i]]=[q,k,k] if q>b[0] else [b[0],k,b[2]]
         jd(best,c+'/best.json');import shutil;os.makedirs(o,exist_ok=True)
         for i,x in enumerate(I): shutil.copy(f'{c}/{x}.r{best[x][2]}.wav',f'{o}/s{i}.wav')
