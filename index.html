@@ -396,6 +396,9 @@ var CH={
   fish:{name:'ปลากินยัง',at:'@plakinyang',url:'https://www.youtube.com/@plakinyang',fb:'https://www.facebook.com/profile.php?id=61597718170952',bio:'เจ๋งสอนตกปลาแบบการ์ตูน รู้ไว้ก่อนเหวี่ยงเบ็ด',sub:'การ์ตูนตกปลาล่าเหยื่อ หมายธรรมชาติ เหยื่อปลอมและเหยื่อสด ให้ความรู้จริง และโปรโมตพรานปลา',color:'var(--ch3)',story:true,lang:'th',style:'clean 2D educational cartoon, bright daylight colors, simple friendly fisherman character, clear labeled diagram style, accurate simple fish and lure shapes',plats:ALLP,
     steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','prep']],
     note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'},
+  pj:{name:'ร้านป้าแจ๋ว',at:'@ranpajaew',bio:'ทั้งซอยเซ็นไว้ก่อน มีแต่หมาที่จ่ายสด',sub:'การ์ตูนตลก 3 มิติ เรื่องวุ่นๆ ของคนในซอย จบในตอน',color:'#8BD450',lang:'th',plats:ALLP,
+    steps:[['เขียนบทและมุก (Claude ในแชท)','prep'],['พากย์เสียงตัวละคร','auto'],['วาดการ์ตูน 3 มิติด้วยการ์ดจอ','auto'],['ตัดต่อ ใส่ซับ เพลง เสียงเอฟเฟกต์ (Claude ในแชท)','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube และ Facebook ตามเวลาที่ตั้ง','prep']],
+    note:'อยากได้ตอนใหม่ บอก Claude ในแชทได้เลย เล่ามุกหรือเรื่องที่เจอมาก็ได้ ตัวละครประจำ: ป้าแจ๋ว ต้น ลุง ยาย พี่วิน น้องแว่น ไอ้ด่าง'},
   mc:{name:'JSL TV',at:'@JSLTV',url:'https://www.youtube.com/@JSLTV',bio:'สอนและรีวิวมอด แมพ มายคราฟ ทำตามได้ทันที',pf:'https://yt3.googleusercontent.com/QeAos2fmvRWjFJPOfKIbbZ45vxWJJu3nX7TKy4YcFgkJAbxIFFYM7qenEcv_AcyjwJP9UQ=s280-c-k-c0x00ffffff-no-rj',bn:'https://yt3.googleusercontent.com/ET4oc-Mj5jEgWg3N7PezZmRoPIDjYaNeEbTEd3VHlkxuWrFVKTww3_jUGlZ-O7LWwIzJ57J6JAI=w1707-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
     steps:[['เลือกหัวข้อและเช็กกับเวอร์ชันล่าสุด','auto'],['เขียนบทและลิสต์อัดหน้าจอ','auto'],['อัดหน้าจอเกมตามลิสต์ ไม่ต้องพูด','me'],['ใส่เสียงโคลน ตัดต่อ ใส่ซับ ทำปก ตัด Shorts','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ตามเวลาที่ตั้ง','me']],
     note:'ต้องใช้ภาพเกมจริง คอมทำคลิปให้เองทั้งหมดไม่ได้ อัดหน้าจอเสร็จแล้วบอก Claude ในแชทให้ตัดต่อ ลองคำสั่งในเกมจริงก่อนทุกครั้ง และสอนด้วยตัวเกมแท้'}
@@ -404,7 +407,7 @@ var STAGES=[['draft','ร่าง'],['review','รออนุมัติ'],['
 var NEXT={draft:['review','ทำคลิปเสร็จแล้ว ส่งให้ตรวจ'],review:['sched','อนุมัติ'],sched:['posted','โพสต์แล้ว']};
 /* คลิปเดียวลงได้หลายที่: plats = ที่จะลง, posted = {ที่: เวลาที่ลงแล้ว} (งานเก่ามี plat ที่เดียว) */
 /* TikTok พักไว้จนกว่าจะเปิดบัญชี (23 ธ.ค. 2026) เลือกเพิ่มเองในงานได้ */
-var DEFP={tuppa:['YouTube Shorts','Facebook Reels'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video'],fish:['YouTube Shorts','Facebook Reels'],mc:['YouTube คลิปยาว']};
+var DEFP={tuppa:['YouTube Shorts','Facebook Reels'],en:['YouTube Shorts'],hl:['Facebook Reels','Shopee Video'],fish:['YouTube Shorts','Facebook Reels'],mc:['YouTube คลิปยาว'],pj:['YouTube Shorts','Facebook Reels']};
 var PLF={'YouTube คลิปยาว':'ใช้ไฟล์แนวนอน','YouTube Shorts':'ใช้ไฟล์แนวตั้ง','Facebook Reels':'ใช้ไฟล์แนวตั้ง','Instagram Reels':'ใช้ไฟล์แนวตั้ง','TikTok':'ใช้ไฟล์แนวตั้ง','Shopee Video':'ใช้ไฟล์แนวตั้ง ปักตะกร้าในแอป Shopee'};
 function plOf(it){return Array.isArray(it.plats)&&it.plats.length?it.plats:it.plat?[it.plat]:[]}
 function isPosted(it,p){return !!(it.posted&&it.posted[p])||(it.stage==='posted'&&!it.posted)}
@@ -461,8 +464,8 @@ function renderChan(){mkUi();var x=$('chan');x.textContent='';x.hidden=filter===
   var nm=el('div','nums');[[L.length,'คลิป'],[n('sched'),'รอลง'],[n('posted'),'ลงแล้ว']].forEach(function(q){var s=el('span');s.appendChild(el('b',null,String(q[0])));s.appendChild(document.createTextNode(q[1]));nm.appendChild(s)});
   var ac=el('div','ca'),ad=el('button','btn'+(MK[k]?'':' pri'),'เพิ่มคลิป');ad.type='button';ad.onclick=function(){openModal()};var bk=el('button','btn','\u2039 ทุกช่อง');bk.type='button';bk.onclick=function(){setCh('all')};ac.appendChild(bk);if(chOff(k)){var op=el('button','btn pri','เปิดช่องนี้');op.type='button';op.onclick=function(){setOff(k,false)};ac.appendChild(op)}else{ac.appendChild(ad);if(!MK[k]){var pz=el('button','btn','พักช่องนี้');pz.type='button';pz.onclick=function(){setOff(k,true)};ac.appendChild(pz)}}
   var bio=el('p','bio',c.bio);if(window.innerWidth>760){t.appendChild(nm);t.appendChild(bio);ci.appendChild(t);ci.appendChild(ac)}else{ci.appendChild(t);ci.appendChild(nm);ci.appendChild(bio);ci.appendChild(ac)}x.appendChild(ci);
-  if(k==='tuppa'||k==='fish')x.appendChild(ytLink(k));
-  var A={tuppa:['yt','fb'],fish:['yt','fb'],hl:['fb']}[k],pc=items['pc-status']||{};if(A){var lk=el('div','lk');A.filter(function(q){return q!=='yt'}).forEach(function(q){var on=(pc[q]||[]).indexOf(k)>-1,n=q==='yt'?'YouTube':'Facebook',a=el('a',null,on?n+' ลงเองตามเวลา':'เชื่อม '+n+' ให้ลงเอง (กดบนคอมที่ทำคลิป)');a.href='http://127.0.0.1:8765/'+(q==='yt'?'youtube':'facebook');a.target='_blank';a.rel='noopener';lk.appendChild(a)});x.appendChild(lk)}}
+  if(k==='tuppa'||k==='fish'||k==='pj')x.appendChild(ytLink(k));
+  var A={tuppa:['yt','fb'],fish:['yt','fb'],pj:['yt','fb'],hl:['fb']}[k],pc=items['pc-status']||{};if(A){var lk=el('div','lk');A.filter(function(q){return q!=='yt'}).forEach(function(q){var on=(pc[q]||[]).indexOf(k)>-1,n=q==='yt'?'YouTube':'Facebook',a=el('a',null,on?n+' ลงเองตามเวลา':'เชื่อม '+n+' ให้ลงเอง (กดบนคอมที่ทำคลิป)');a.href='http://127.0.0.1:8765/'+(q==='yt'?'youtube':'facebook');a.target='_blank';a.rel='noopener';lk.appendChild(a)});x.appendChild(lk)}}
 /* ช่องที่พักไว้ไม่ขึ้นหน้าแรก ร่างในคลังไม่หาย แค่ไม่รกหน้า */
 var CHCF='ch-cfg',showArc=false;
 function chOff(k){var c=items[CHCF];return c&&c.off?!!c.off[k]:k==='en'||k==='mc'}
@@ -860,7 +863,7 @@ function gcalUrl(v){return 'https://calendar.google.com/calendar/render?action=T
 $('calBtn').onclick=function(){var at=$('fAt').value;if(!at){toast('ตั้งเวลาโพสต์ก่อน แล้วค่อยกดเตือนในปฏิทิน');return}
   var v=evOf(editing||'new',{at:at,ch:$('fCh').value,plats:selPl.slice(),title:$('fTitle').value,note:$('fCap').value||$('fNote').value});if(v)window.open(gcalUrl(v),'_blank','noopener')};
 /* เวลาเริ่มต้น (เดาไว้ก่อน ปรับได้ ควรดูสถิติจริงแล้วค่อยแก้) */
-var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30'],mc:['17:00']};
+var SLOTS={tuppa:['20:30'],en:['21:00'],hl:['12:00','19:00'],fish:['18:30'],mc:['17:00'],pj:['19:30']};
 function localIso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 /* คิวลงของช่อง: ต่อท้ายคลิปที่ตั้งไว้ล่าสุด เร็วสุดพรุ่งนี้ ลำดับตอนจะได้ไม่สลับ */
 function freeSlot(ch){var last='';Object.keys(items).forEach(function(k){var it=items[k];if(!it.kind&&it.ch===ch&&it.at>last)last=it.at});var n=new Date(),sl=SLOTS[ch]||['19:00'];

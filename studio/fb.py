@@ -3,7 +3,7 @@
 เก็บแค่สิทธิ์ของเพจที่ชื่อตรงกับช่องเรา เข้ารหัสในคอมเครื่องนี้ ไม่เก็บ App secret กับสิทธิ์บัญชีส่วนตัว"""
 import glob,html,json,os,re,secrets,threading,time,urllib.error,urllib.parse,urllib.request
 API=os.environ.get('FB_API','https://graph.facebook.com/v26.0');UP=os.environ.get('FB_UP','https://graph-video.facebook.com/v26.0')
-CAN=('tuppa','fish','hl');PL='Facebook Reels';AHEAD=48*3600;STEP=float(os.environ.get('FB_STEP',120));NEED={'pages_show_list','pages_read_engagement','pages_manage_posts'}
+CAN=('tuppa','fish','pj','hl');PL='Facebook Reels';AHEAD=48*3600;STEP=float(os.environ.get('FB_STEP',120));NEED={'pages_show_list','pages_read_engagement','pages_manage_posts'}
 C={};STOP=threading.Event();LK=threading.RLock();H=None
 class Lost(Exception): pass
 F_=lambda:H.J('cache','fb.bin')
@@ -47,7 +47,7 @@ def post(q):
         for k in CAN:
             p=next((p for p in L if nm(p['name'])==nm(H.CHN[k]) and 'CREATE_CONTENT' in p.get('tasks',[])),None)
             if p: C[k]={'id':p['id'],'name':p['name'],'tok':p['access_token']};got.append(p['name'])
-        if not got: return 'ไม่พบเพจของเรา ตอนสร้าง token ต้องเลือกเพจ เจ๋งเจอผี ห้องเล็กเป๊ะ ด้วย'
+        if not got: return 'ไม่พบเพจของเรา ตอนสร้าง token ต้องเลือกเพจทุกช่อง เช่น เจ๋งเจอผี ห้องเล็กเป๊ะ ร้านป้าแจ๋ว ด้วย'
         store();H.say('เชื่อมเพจ Facebook แล้ว',', '.join(got));return 'เชื่อมแล้ว: '+', '.join(got)
 # ---------- ส่งคลิป ----------
 def ts(at): return time.mktime(time.strptime(at[:16],'%Y-%m-%dT%H:%M'))
