@@ -3,6 +3,7 @@ import sys,os,json,subprocess;sys.path[:0]=['/tmp/g3','/tmp/py','/home/claude/sa
 import numpy as np,warp as w,clone_cpu as c,sfx,render
 R='/mnt/user-data/uploads/Downloads/SailomClip/cache/';SR=48000;F=24;C=json.load(open(f'/tmp/g3/{sys.argv[2]}.json'));v=json.load(open(C['voice']));T=sys.argv[2];B=json.load(open(R+'voice/best.json'));ID={}
 for q,r in(('a','ref_93769870ef'),('b','ref_249f474745')): ID.update(zip(v['k'+q],c.ids(v[q]['scenes'],R+r+'.wav')))
+ID.update(C.get('ids',{}))
 O=C['order'];PAD=C['pad']
 def ff(x,af): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ac','1','-ar',str(SR),'-i','-','-af',af,'-f','f32le','-ac','1','-ar',str(SR),'-'],input=x.astype('<f4').tobytes(),capture_output=True).stdout,np.float32).astype(float)
 D={};au=[]
