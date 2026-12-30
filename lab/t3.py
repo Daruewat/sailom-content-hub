@@ -6,7 +6,7 @@ D=os.path.abspath('tex');os.makedirs(D,exist_ok=True)
 S=None;col=None
 def start(w=540,h=960,sp=10):
     global S,col
-    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;col=S.collection;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=sp;S.cycles.use_denoising=True;S.cycles.max_bounces=4;S.cycles.transparent_max_bounces=6;S.cycles.caustics_reflective=S.cycles.caustics_refractive=False
+    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;col=S.collection;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=sp;S.cycles.use_denoising=True;S.cycles.max_bounces=5;S.cycles.transparent_max_bounces=6;S.cycles.caustics_reflective=S.cycles.caustics_refractive=False
     S.render.resolution_x,S.render.resolution_y=w,h;S.render.use_persistent_data=False;S.view_settings.view_transform='Standard';S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=95
 def world(c,s): w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(*c,1);b.inputs[1].default_value=s
 def hx(c):
@@ -14,8 +14,8 @@ def hx(c):
     c=c if len(c)==7 else '#'+''.join(x*2 for x in c[1:])
     v=[int(c[i:i+2],16)/255 for i in(1,3,5)];return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in v)
 _m={}
-def mat(c,r=.75,grain=.10,em=0,sss=0,img=None,alpha=1,sp=.25):
-    k=(str(c),r,grain,em,img,alpha)
+def mat(c,r=.75,grain=.10,em=0,sss=0,img=None,alpha=1,sp=.25,k_=None):
+    k=(str(c),r,grain,em,img,alpha,k_,sss)
     if k in _m:
         try: _m[k].name;return _m[k]
         except ReferenceError: pass
@@ -31,9 +31,23 @@ def mat(c,r=.75,grain=.10,em=0,sss=0,img=None,alpha=1,sp=.25):
     elif src: n.links.new(src,b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value=(*hx(c),1)
     if em:
+        if src and c=='#000': b.inputs['Base Color'].links and n.links.remove(b.inputs['Base Color'].links[0]);b.inputs['Base Color'].default_value=(0,0,0,1);b.inputs['Specular IOR Level'].default_value=0
         b.inputs['Emission Strength'].default_value=em
         if src: n.links.new(src,b.inputs['Emission Color'])
         else: b.inputs['Emission Color'].default_value=(*hx(c),1)
+    if sss: b.inputs['Subsurface Weight'].default_value=sss;b.inputs['Subsurface Radius'].default_value=(1,.35,.2);b.inputs['Subsurface Scale'].default_value=.05
+    if k_:                                                     # นูนต่ำของผิว: ไม้ ผ้า ดิน สังกะสี
+        tc=n.nodes.new('ShaderNodeTexCoord');mp=n.nodes.new('ShaderNodeMapping');n.links.new(tc.outputs['Object'],mp.inputs[0]);bp=n.nodes.new('ShaderNodeBump')
+        if k_=='wood': mp.inputs['Scale'].default_value=(9,9,.9);T=n.nodes.new('ShaderNodeTexNoise');T.inputs['Scale'].default_value=2.2;T.inputs['Detail'].default_value=8;T.inputs['Distortion'].default_value=1.2;st,di=.55,.05
+        elif k_=='woodx': mp.inputs['Scale'].default_value=(.9,9,9);T=n.nodes.new('ShaderNodeTexNoise');T.inputs['Scale'].default_value=2.2;T.inputs['Detail'].default_value=8;T.inputs['Distortion'].default_value=1.2;st,di=.55,.05
+        elif k_=='cloth': T=n.nodes.new('ShaderNodeTexNoise');T.inputs['Scale'].default_value=5;T.inputs['Detail'].default_value=3;st,di=.35,.10
+        elif k_=='dirt': T=n.nodes.new('ShaderNodeTexVoronoi');T.inputs['Scale'].default_value=5.5;st,di=.45,.08
+        elif k_=='tin': mp.inputs['Scale'].default_value=(1,1,1);T=n.nodes.new('ShaderNodeTexWave');T.inputs['Scale'].default_value=3.2;st,di=.9,.10
+        else: T=n.nodes.new('ShaderNodeTexNoise');T.inputs['Scale'].default_value=30;st,di=.12,.02
+        n.links.new(mp.outputs[0],T.inputs['Vector']);bp.inputs['Strength'].default_value=st;bp.inputs['Distance'].default_value=di;n.links.new(T.outputs[0],bp.inputs['Height']);n.links.new(bp.outputs[0],b.inputs['Normal'])
+        if k_ in('wood','woodx'):
+            X=b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
+            if X: mr=n.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.35;mr.inputs[2].default_value=.65;mr.inputs[3].default_value=.72;mr.inputs[4].default_value=1.15;n.links.new(T.outputs[0],mr.inputs[0]);v=n.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';n.links.new(X,v.inputs[0]);n.links.new(mr.outputs[0],v.inputs['Scale']);n.links.new(v.outputs[0],b.inputs['Base Color'])
     if alpha<1: b.inputs['Alpha'].default_value=alpha
     _m[k]=m;return m
 _ol=None
@@ -131,20 +145,20 @@ _fn=0
 class Head:
     """หัวกลมรี ลายหน้าอยู่บนผิวจริง"""
     def __init__(s,par,skin,r=(.40,.38,.46),jaw=.16,**k):
-        s.k=dict(k,skin=skin);s.skin=skin;s.e=empty((0,0,0),par);sh=lambda x,y,z:(x*(1-jaw*max(0,-z)**1.5+.05*max(0,z)),y*(1-.1*max(0,-z)),z);s.sh,s.r=sh,r;s.o=ball((0,0,0),r,mat(skin,.7,.07),s.e,.012,48,sh)
+        s.k=dict(k,skin=skin);s.skin=skin;s.e=empty((0,0,0),par);sh=lambda x,y,z:(x*(1-jaw*max(0,-z)**1.5+.05*max(0,z)),y*(1-.1*max(0,-z)),z);s.sh,s.r=sh,r;s.o=ball((0,0,0),r,mat(skin,.55,.07,sss=.10),s.e,.012,48,sh)
         # แผ่นหน้า แนบผิวหัวด้านหน้า
         V=[];uv=[];n=36
         for i in range(n+1):
             for j in range(n+1):
                 a=(j/n-.5)*2*1.12;b=(i/n-.5)*2*1.02;u=(math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b));q=sh(*u);V.append((q[0]*r[0]*1.012,q[1]*r[1]*1.012,q[2]*r[2]*1.008));uv.append((j/n,i/n))
-        F=[(i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j) for i in range(n) for j in range(n)];o=new('face',V,F,uv);m=bpy.data.materials.new('face');m.use_nodes=True;N=m.node_tree;b=N.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=.55;b.inputs['Specular IOR Level'].default_value=.2;s.t=N.nodes.new('ShaderNodeTexImage');s.t.extension='CLIP';N.links.new(s.t.outputs[0],b.inputs['Base Color']);N.links.new(s.t.outputs[1],b.inputs['Alpha']);s.f=fin(o,m,s.e,0);s.m=m
-        ball((0,-r[1]*1.02,-.035),(.052,.055,.045),mat(skin,.6,.05),s.e,.007,20)
-        for x in(-1,1): ball((x*r[0]*.99,.02,-.03),(.055,.075,.10),mat(skin,.7,.07),s.e,.010,20)
+        F=[(i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j) for i in range(n) for j in range(n)];o=new('face',V,F,uv);m=bpy.data.materials.new('face');m.use_nodes=True;N=m.node_tree;b=N.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=.5;b.inputs['Specular IOR Level'].default_value=.25;b.inputs['Subsurface Weight'].default_value=.10;b.inputs['Subsurface Radius'].default_value=(1,.35,.2);b.inputs['Subsurface Scale'].default_value=.05;s.t=N.nodes.new('ShaderNodeTexImage');s.t.extension='CLIP';N.links.new(s.t.outputs[0],b.inputs['Base Color']);N.links.new(s.t.outputs[1],b.inputs['Alpha']);s.f=fin(o,m,s.e,0);s.m=m
+        ball((0,-r[1]*1.02,-.035),(.052,.055,.045),mat(skin,.5,.05,sss=.10),s.e,.007,20)
+        for x in(-1,1): ball((x*r[0]*.99,.02,-.03),(.055,.075,.10),mat(skin,.55,.07,sss=.10),s.e,.010,20)
     def set(s,mood='neutral',**k):
         f=svg('<g transform="translate(0 40)">'+face(mood,**{**s.k,**k})+'</g>',512,512)
         s.t.image=bpy.data.images.load(f,check_existing=True)
 def hand(par,p,rot,skin,pose='open',s=1.,side=1):
-    e=empty(p,par);e.rotation_euler=rot;e.scale=(s,)*3;m=mat(skin,.7,.07);ball((0,0,-.055),(.058,.036,.068),m,e,.008,18)
+    e=empty(p,par);e.rotation_euler=rot;e.scale=(s,)*3;m=mat(skin,.55,.07,sss=.10);ball((0,0,-.055),(.058,.036,.068),m,e,.008,18)
     for i in range(4):
         x=(-.040+i*.027);c={'open':.0,'fist':1.,'hold':.65,'point':0 if i==(0 if side<0 else 3) else 1.}[pose];L=.085-.012*abs(i-1.4);a=Vector((x*1.25,0,-.105));b_=a+Vector((x*.25*(1-c),-.028*c,-L*.5*(1-.55*c)));c_=b_+Vector((x*.2*(1-c),-.045*c,-L*.5*(1-1.75*c)));tube([a,b_,c_],[.0165,.0165,.0135],m,e,.006,10);ball(tuple(c_),.0140,m,e,.006,10)
     th=side*.055;tube([(th*.8,0,-.04),(th*1.35,-.018,-.075),(th*1.25,-.03,-.105)],[.020,.018,.015],m,e,.006,10);ball((th*1.25,-.03,-.105),.0155,m,e,.006,10);return e

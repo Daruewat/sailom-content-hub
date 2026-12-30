@@ -11,22 +11,46 @@ def bush(x,y,z,r,c='#4aa556'):
     rr=random.Random(int(x*91+y*7))
     for i in range(6): ball((x+rr.uniform(-1,1)*r,y+rr.uniform(-.3,.3)*r,z+rr.uniform(0,.55)*r),r*rr.uniform(.5,.75),mat(c,.85,.22),None,.014,16)
 def house(x,y,c,rc,z=-1):
-    box((x,y,z+1.1),(2.2,1.6,2.2),mat(c,.85,.12));V=[(-1.4,-1.1,0),(1.4,-1.1,0),(1.4,1.1,0),(-1.4,1.1,0),(-1.1,0,1),(1.1,0,1)];o=new('roof',V,[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4),(3,2,1,0)]);o.location=(x,y,z+2.2);fin(o,mat(rc,.8,.15),None,.02,False);box((x-.45,y-.82,z+.75),(.6,.06,1.4),mat(W_));box((x+.5,y-.82,z+1.25),(.65,.06,.65),mat('#bfe4ee',.3))
+    box((x,y,z+1.1),(2.2,1.6,2.2),mat(c,.85,.14,k_='woodx'));V=[(-1.4,-1.1,0),(1.4,-1.1,0),(1.4,1.1,0),(-1.4,1.1,0),(-1.1,0,1),(1.1,0,1)];o=new('roof',V,[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4),(3,2,1,0)]);o.location=(x,y,z+2.2);fin(o,mat(rc,.7,.15,k_='tin'),None,.02,False);box((x-.45,y-.82,z+.75),(.6,.06,1.4),mat(W_));box((x+.5,y-.82,z+1.25),(.65,.06,.65),mat('#bfe4ee',.3))
 def street():
-    world((.62,.82,1),.85);sun((50,10,-38),3.4)
-    sky=svg('<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb4e6"/><stop offset="1" stop-color="#d8f1f3"/></linearGradient></defs><rect width="1024" height="768" fill="url(#s)"/><g fill="#fff" opacity=".92">'+''.join(f'<g transform="translate({x} {y}) scale({s})"><circle r="40"/><circle cx="48" cy="-18" r="52"/><circle cx="104" cy="4" r="40"/><rect x="-30" y="0" width="165" height="42" rx="20"/></g>' for x,y,s in((90,250,1),(420,160,.7),(690,300,1.1),(860,120,.6)))+'</g>',1024,768)
-    q=new('sky',[(-24,26,-3),(24,26,-3),(24,26,24),(-24,26,24)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]);fin(q,mat('#fff',1,0,1.0,img=sky),None,0)
-    g=new('g',[(-30,-8,-1.06),(30,-8,-1.06),(30,30,-1.06),(-30,30,-1.06)],[(0,1,2,3)]);fin(g,mat('#8dc063',.95,.2),None,0)
-    r=new('r',[(-1.5,-8,-1.05),(1.5,-8,-1.05),(1.5,30,-1.05),(-1.5,30,-1.05)],[(0,1,2,3)]);fin(r,mat('#d8c39a',.95,.18),None,0)
+    world((.55,.74,1),.55);sun((52,14,-40),4.6,(1,.90,.74),.02);sun((-38,0,20),.9,(1,.80,.62),.2);dapple()
+    sky=svg('<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7fc4"/><stop offset=".62" stop-color="#5fb6e2"/><stop offset="1" stop-color="#bfe3ea"/></linearGradient></defs><rect width="1024" height="768" fill="url(#s)"/><g fill="#fff" opacity=".92">'+''.join(f'<g transform="translate({x} {y}) scale({s})"><circle r="40"/><circle cx="48" cy="-18" r="52"/><circle cx="104" cy="4" r="40"/><rect x="-30" y="0" width="165" height="42" rx="20"/></g>' for x,y,s in((90,250,1),(420,160,.7),(690,300,1.1),(860,120,.6)))+'</g>',1024,768)
+    q=new('sky',[(-24,26,-3),(24,26,-3),(24,26,24),(-24,26,24)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]);fin(q,mat('#000',1,0,.92,img=sky),None,0)
+    g=new('g',[(-30,-8,-1.06),(30,-8,-1.06),(30,30,-1.06),(-30,30,-1.06)],[(0,1,2,3)]);fin(g,mat('#86b85c',.95,.25,k_='cloth'),None,0)
+    r=new('r',[(-1.5,-8,-1.05),(1.5,-8,-1.05),(1.5,30,-1.05),(-1.5,30,-1.05)],[(0,1,2,3)]);fin(r,mat('#d8c39a',.95,.18,k_='dirt'),None,0);bits()
+def dapple():
+    """เงาใบไม้พาดบนพื้นและตัวคน: ใบไม้ลอยอยู่นอกกล้อง"""
+    rr=random.Random(11);V=[];F=[];d=Vector((0,0,1));d.rotate(Euler([math.radians(a) for a in(52,14,-40)]));sd=Vector((1,0,0));up=d.cross(sd).normalized();sd=up.cross(d).normalized()
+    for i in range(120):
+        c=Vector((rr.uniform(-4.5,-1.3) if i%2 else rr.uniform(1.5,4.5),rr.uniform(-3,7),-.9))+d*7;a=rr.uniform(0,6.28);L=rr.uniform(.12,.30);u=sd*math.cos(a)+up*math.sin(a);v=u.cross(d);k=len(V);V+=[tuple(c+u*L),tuple(c+v*L*.42),tuple(c-u*L),tuple(c-v*L*.42)];F.append((k,k+1,k+2,k+3))
+    o=new('leaf',V,F);fin(o,mat('#3f9a4a'),None,0);o.visible_camera=False
+def bits():
+    rr=random.Random(21);g=mat('#5f9e42',.9,.25)
+    for i in range(34):
+        s_=rr.choice((-1,1));x=s_*(1.5+abs(rr.gauss(0,.35)));y=rr.uniform(-1.8,11);P=[]
+        for k in range(4): a=rr.uniform(-.9,.9);h_=rr.uniform(.12,.24);tube([(x+k*.035,y,-1.05),(x+k*.035+a*.05,y,-1.05+h_*.6),(x+k*.035+a*.13,y,-1.05+h_)],[.017,.012,.002],g,None,0,5)
+    st=mat('#a99878',.9,.2)
+    for i in range(26): ball((rr.uniform(-1.6,1.6),rr.uniform(-1.8,9),-1.04),(rr.uniform(.03,.08),rr.uniform(.03,.07),.025),st,None,.005,9)
+def poles():
+    c=mat('#a9a396',.8,.15)
+    for x,y in((-1.95,4.2),(-1.95,10.5),(-1.95,18)): tube([(x,y,-1.1),(x,y,4.6)],[.09,.07],c,None,.010,12);box((x,y,4.2),(1.1,.08,.09),mat(W3))
+    for dx in(-.45,0,.45): P=[(-1.95+dx,-3+i*.95,4.25-.35*math.sin(((i*.95-3-4.2)/6.4%1)*math.pi)) for i in range(26)];tube(P,.012,mat('#20202a'),None,0,5)
+def flags(y,z=2.35,x0=-2.3,x1=2.3,n=13):
+    C_=['#e2483d','#ffd23f','#3d8fd1','#6cb84d','#f08bb0'];f=lambda u:Vector((x0+(x1-x0)*u,y,z-.42*math.sin(math.pi*u)));tube([tuple(f(i/20)) for i in range(21)],.010,mat('#f4ead8'),None,0,6)
+    for i in range(n): a,b=f((i+.15)/n),f((i+.85)/n);m_=(a+b)/2+Vector((0,.03,-.30));o=new('fl',[tuple(a),tuple(b),tuple(m_)],[(0,1,2)]);fin(o,mat(C_[i%5],.8,.08),None,0);x=o.modifiers.new('s','SOLIDIFY');x.thickness=.012
+def pots(L):
+    for i,(x,y) in enumerate(L):
+        loft([(-1.05,.13,.13,0),(-.80,.19,.19,0),(-.76,.20,.20,0)],mat('#b9603c',.8,.18),None,.010,18).location=(x,y,0);bush(x,y,-.62,.20,['#4aa556','#3b8f5a','#6cb84d'][i%3]);[ball((x+.13*math.sin(k*2.1+i),y-.16,-.50+.05*k),.038,mat(['#ff6f91','#ffd23f','#ff8a3d'][i%3],.6),None,.006,10) for k in range(4)]
+def bench(x,y,rz=0): e=empty((x,y,-1.05));e.rotation_euler=(0,0,rz);box((0,0,.50),(1.3,.42,.07),mat(W2,.6,.15,k_='woodx'),e);[box((a,0,.24),(.08,.36,.48),mat(W3,.7,.15),e) for a in(-.5,.5)]
 def shop():
     """ร้านโชห่วย เคาน์เตอร์อยู่ที่ y=0 ป้าอยู่หลังร้าน"""
-    for i in range(9): box((-2.4+i*.6,2.0,.8),(.58,.08,3.8),mat([W2,'#a96f40','#bd8450'][i%3],.85,.18),None,.006,.01)
-    box((0,0,-.52),(4.6,.62,1.0),mat('#4fa79a',.8,.12));box((0,-.03,.03),(4.8,.80,.09),mat(W2,.6,.15))
+    for i in range(9): box((-2.4+i*.6,2.0,.8),(.58,.08,3.8),mat([W2,'#a96f40','#bd8450'][i%3],.8,.18,k_='wood'),None,.006,.01)
+    box((0,0,-.52),(4.6,.62,1.0),mat('#4fa79a',.7,.14,k_='woodx'));box((0,-.03,.03),(4.8,.80,.09),mat(W2,.45,.15,k_='woodx',sp=.5))
     for i in range(7): box((-1.95+i*.65,-.325,-.52),(.5,.03,.75),mat('#3d8f84',.8,.12),None,.008,.02)
     lamp((.2,.75,2.0),26,(1,.86,.66),.4)
     CL=['#e2483d','#f2b632','#3d8fd1','#6cb84d','#f08bb0','#8b62c9','#f28b3a']
     for r in range(3):
-        z=.55+r*.62;box((0,1.72,z-.04),(4.8,.42,.06),mat(W3,.7,.15));rr=random.Random(r)
+        z=.55+r*.62;box((0,1.72,z-.04),(4.8,.42,.06),mat(W3,.6,.15,k_='woodx'));rr=random.Random(r)
         for i in range(17):
             x=-2.25+i*.28;c=CL[rr.randrange(7)]
             if rr.random()<.5: tube([(x,1.65,z),(x,1.65,z+.30)],.095,mat(c,.45,.05,sp=.5),None,.008,14);tube([(x,1.65,z+.30),(x,1.65,z+.35)],.07,mat('#f4ead8'),None,.006,12)
@@ -38,12 +62,15 @@ def shop():
     for i in range(12): x=-2.42+i*.44;o=new('aw',[(x-.22,.3,2.5),(x+.22,.3,2.5),(x+.22,-.9,2.18),(x-.22,-.9,2.18),(x+.22,-.92,1.98),(x-.22,-.92,1.98)],[(0,1,2,3),(3,2,4,5)]);fin(o,m1 if i%2 else m2,None,.008,False)
 def egg(p,par=None): return ball(p,(.075,.075,.098),mat('#f6dcc0',.5,.05,sp=.4),par,.008,20,lambda x,y,z:(x*(1-.12*z),y*(1-.12*z),z))
 # ---------- ฉาก (t วินาที, d ความยาว, tk ความดัง 0-1)
-def c1(t,d,tk):                     # ต้นขอเซ็น
-    street();shop();area((.6,-3.2,1.8),(0,0,1),45,(1,.93,.84),2);palm(-3.4,6);house(3.6,8,'#f0d9a8','#c2553f');bush(-2.6,4.5,-1,1)
-    n=math.sin(t*5)*.02;m=ton((-.52,-1.0,-.05),.42,look=(.35,-.1));m.chest.rotation_euler=(.03,n,0);m.hd.e.rotation_euler=(-.03+.05*tk,.10*math.sin(t*3),.12)
-    m.hd.set('smile',talk=tk,blink=1 if .9<t<1.0 else 0);u=pop(t*2.6-.3);m.arm(-1,(-.62,-.12,.42-.1*(1-u)),(-.52,-.44,.22+.62*u),'hold',(math.pi*.97,0,0));m.arm(1,(.5,.05,.3),(.42,-.15,.05),'open');egg((-.50,-.53,.22+.62*u+.17),m.chest);m.legs()
-    p=pa((.78,.72,.02),-.30);p.hd.e.rotation_euler=(0,0,-.30);p.hd.set('tired',look=(-.7,.1));p.arm(1,(.55,-.1,.3),(.42,-.4,.1),'fist',(math.pi*.5,0,0));p.arm(-1,(-.55,-.1,.3),(-.42,-.4,.1),'fist',(math.pi*.5,0,0))
-    k=ez(t/d);cam((-.28,-5.0+.35*k,1.0),(-.12,0,.88),40,None)
+SIT=dict(kn=((-.16,-.46,-.02),(.16,-.46,-.02)),ft=((-.17,-.52,-.52),(.17,-.52,-.52)))
+def c1(t,d,tk):                     # ทั้งซอยอยู่หน้าร้าน แล้วกล้องเข้าหาต้น
+    street();shop();palm(-3.6,6);house(3.8,8,'#f0d9a8','#c2553f');bush(-2.9,4.5,-1,1);pots(((-2.25,-.55),(2.2,-.62)));flags(-.95,2.62)
+    n=math.sin(t*5)*.02;m=ton((-.28,-1.0,-.05),.42,look=(.35,-.1));m.chest.rotation_euler=(.03,n,0);m.hd.e.rotation_euler=(-.03+.05*tk,.10*math.sin(t*3),.12);m.hd.set('smile',talk=tk,blink=1 if .9<t<1.0 else 0);u=pop(t*2.6-.3);m.arm(-1,(-.62,-.12,.42-.1*(1-u)),(-.52,-.44,.22+.62*u),'hold',(math.pi*.97,0,0));m.arm(1,(.5,.05,.3),(.42,-.15,.05),'open');egg((-.50,-.53,.22+.62*u+.17),m.chest);m.legs()
+    p=pa((.92,.72,.02),-.30);p.hd.e.rotation_euler=(0,0,-.30);p.hd.set('tired',look=(-.7,.1));p.arm(1,(.55,-.1,.3),(.42,-.4,.1),'fist',(math.pi*.5,0,0));p.arm(-1,(-.55,-.1,.3),(-.42,-.4,.1),'fist',(math.pi*.5,0,0))
+    bench(-1.62,-.72,.12);y=yai((-1.60,-.74,-.40),.30);y.hd.set('neutral',look=(.6,0),blink=.35);y.arm(1,(.44,-.18,.25),(.22,-.42,.16),'fist',(math.pi*.5,0,0));y.arm(-1,(-.44,-.15,.25),(-.20,-.42,.16),'fist',(math.pi*.5,0,0));y.legs(**SIT);tube([(-1.50,-1.22,-1.03),(-1.50,-1.20,-.18)],.022,mat(W3),None,.006)
+    k_=kid((1.22,-1.15,-.47),-.35);k_.hd.set('happy' if t>1.4 else 'smile',look=(-.7,-.4));k_.legs();k_.arm(-1,(-.48,-.18,.35),(-.26,-.46,.62),'hold',(math.pi*.9,0,0));k_.arm(1,(.46,.0,.3),(.42,-.1,.02),'open');box((1.12,-1.47,-.01),(.07,.04,.15),mat('#ff7fa6',.3,0,sp=.8),None,.006,.02)
+    Dog((.42,-1.55,-1.05),.75,t,k=.92)
+    k=ez(t/d);cam((-.05-.16*k,-6.3+1.15*k,1.15-.1*k),(-.10-.06*k,0,.52+.25*k),32,None)
 def c2(t,d,tk):                     # ป้ายิ้มเจ้าเล่ห์
     street();shop();area((.3,-2.6,1.6),(0,.6,1),45,(1,.93,.84),1.5);p=pa((0,.62,.0),0);p.hd.e.rotation_euler=(.06,.06*math.sin(t*2.4),-.05);p.hd.set('sly',talk=tk,look=(-.1+.5*math.sin(t*2),0));u=pop((t-d*.45)*3)
     p.arm(1,(.58,-.18,.34),(.42,-.55,.30),'hold',(math.pi*.7,0,0));p.arm(-1,(-.58,-.18,.34),(-.42,-.55,.30),'hold',(math.pi*.7,0,0))
@@ -58,18 +85,52 @@ def paper(u):
     o=new('pp',V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)],uv);fin(o,mat('#fff',.9,.04,img=f),None,0);x=o.modifiers.new('s','SOLIDIFY');x.thickness=.012
     if L<21.5: y=-1+L;tube([(.25*math.sin(max(0,L-1)*.42)-.33,y,-.88),(.25*math.sin(max(0,L-1)*.42)+.33,y,-.88)],.15*(1-u*.55)+.03,mat('#fff8e2'),None,.01,16)
 def c3(t,d,tk):                     # สมุดยาวไปถึงปากซอย
-    street();[palm(x,y,s) for x,y,s in((-3.2,3,1),(3.4,6,1.1),(-3.6,11,1.2),(3.8,15,1.2),(-4,20,1.3))];house(-4.6,7,'#cfe3c4','#8a4b3a');house(4.7,10,'#f0d9a8','#c2553f');house(-5,15,'#f3c6b0','#4a7a8c');house(5,20,'#d8d0ea','#a34f3f')
+    street();poles();flags(3.2,3.0);flags(9,3.1);pots(((-1.9,1.5),(1.95,1.2),(-1.95,6.4)));[palm(x,y,s) for x,y,s in((-3.2,3,1),(3.4,6,1.1),(-3.6,11,1.2),(3.8,15,1.2),(-4,20,1.3))];house(-4.6,7,'#cfe3c4','#8a4b3a');house(4.7,10,'#f0d9a8','#c2553f');house(-5,15,'#f3c6b0','#4a7a8c');house(5,20,'#d8d0ea','#a34f3f')
     for x,y in((-2.2,2),(2.3,3.6),(-2.4,8.5),(2.5,12),(-2.6,13),(2.6,17)): bush(x,y,-1,.55)
     u=ez((t-.12)/1.5);paper(max(.03,u))
     m=ton((-.78,.45,-.02),math.pi-.35);m.legs();m.chest.rotation_euler=(-.10*u,0,0);m.hd.e.rotation_euler=(-.05,.0,.35*u);m.hd.set('shock');m.arm(1,(.52,.02,.36),(.60,-.12,.62+.1*math.sin(t*14)*.3),'open',(math.pi,0,0));m.arm(-1,(-.50,.02,.3),(-.42,-.05,.0),'open')
     p=pa((.98,.30,0),math.pi+.25);p.chest.rotation_euler=(-.12,0,0);p.hd.e.rotation_euler=(0,0,-.75);p.hd.set('angry',talk=tk);p.arm(-1,(-.62,-.22,.70),(-.62,-.70,.92),'point',(math.pi*.62,0,0));p.arm(1,(.62,.1,.38),(.36,-.05,.12),'fist',(0,0,0))
+    h_=lambda y0:ez((u*22-y0-1)*1.2)                                                      # หันตามกระดาษ
+    w=win((1.42,4.1,-.05),-.9);w.hd.set('shock' if u*22>5 else 'smile',look=(-.5,.4));w.legs();[w.arm(s_,(s_*.52,-.1,.4),(s_*.42,-.25,.75 if u*22>5 else .1),'open',(math.pi if u*22>5 else 0,0,0)) for s_ in(-1,1)];bike((1.75,5.1,-1.05),1.9)
+    g=yai((-1.42,3.0,-.10),.95);g.hd.set('neutral',look=(.4,.5));g.legs();g.arm(1,(.44,-.15,.3),(.34,-.40,.18),'fist',(math.pi*.5,0,0));g.arm(-1,(-.44,.0,.3),(-.40,-.05,.0),'open');tube([(-1.0,2.85,-1.03),(-1.02,2.88,.05)],.022,mat(W3),None,.006)
+    l=lung((-1.40,6.2,-.02),1.0);l.hd.set('shock' if u*22>7 else 'neutral',look=(.4,.4));l.legs();[l.arm(s_,(s_*.56,-.05,.3),(s_*.45,-.2,.02),'open') for s_ in(-1,1)]
+    q_=kid((1.30,7.6,-.47),-1.0);q_.hd.set('happy');q_.legs();[q_.arm(s_,(s_*.5,-.1,.75),(s_*.42,-.15,1.1),'open',(math.pi,0,0)) for s_ in(-1,1)];Dog((-.95,1.9,-1.05),1.4,t)
     k=ez(t/d);cam((.05,-3.1-.6*k,1.75+.65*k),(0,3.5,.35),30,None,.01*math.sin(t*40)*(1-u))
-def c4(t,d,tk):                     # ต้นช็อก
-    street();[palm(x,y) for x,y in((-2.6,5),(2.9,7))];house(2.9,9,'#f0d9a8','#c2553f');bush(-1.6,3.4,-1,1);sh=.012*math.sin(t*38)
-    m=ton((sh,0,0),0);m.hd.e.rotation_euler=(.03,sh*2,.0);m.hd.set('shock',talk=.25+.75*tk);[m.arm(s,(s*.60,-.10,.62),(s*.47,-.26,1.02),'open',(math.pi,0,s*.4)) for s in(-1,1)];m.hd.e.scale=(1,1,1+.10*pop(t*5)-.0)
-    k=pop(t*3.2);cam((0,-3.3+.95*k,1.02),(0,0,1.03),44)
+def strip(y0=-3,y1=14,x=.55,z=-1.02):
+    f=svg('<rect width="256" height="1024" fill="#fff8e2"/>'+''.join(f'<path d="M20,{y} h{120+(y*37)%90}" stroke="#4a5a88" stroke-width="7" opacity=".8"/>'+txt('ไข่ 1' if y%3 else 'มาม่า',34,y-10,26,'#33406b',a='start',wt=600)+f'<path d="M205,{y-8} q12,-14 26,2" stroke="#d3362b" stroke-width="5" fill="none"/>' for y in range(44,1024,44)),256,1024);n=40;V=[];uv=[]
+    for i in range(n+1): y=y0+(y1-y0)*i/n;V+=[(x-.33+.05*math.sin(y),y,z+.02+.02*math.sin(y*5)),(x+.33+.05*math.sin(y),y,z+.02+.02*math.sin(y*5+.6))];uv+=[(0,-y*.36),(1,-y*.36)]
+    o=new('pp',V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)],uv);x_=o.modifiers.new('s','SOLIDIFY');x_.thickness=.014;fin(o,mat('#fff',.9,.04,img=f),None,0)
+def bgsoi(): street();poles();flags(3.6,2.7);house(-4.2,6,'#cfe3c4','#8a4b3a');house(4.2,7.5,'#f0d9a8','#c2553f');palm(-2.9,8,1.1);palm(3.0,10.5,1.2);bush(-2.3,3.4,-1,.7);bush(2.5,4.2,-1,.7);pots(((-1.75,2.2),(1.9,2.6)))
+def n1(t,d,tk):                     # วินมอไซค์
+    bgsoi();strip(x=-.75);bike((.55,.10,-1.05),.25,'#c8352b');m=win((.40,.02,.02),.12);m.hd.e.rotation_euler=(-.02+.05*tk,.09*math.sin(t*4),.16);m.hd.set('happy' if t>d*.62 else 'smile',talk=tk,look=(-.55,.3));u=pop(t*3);m.arm(-1,(-.60,-.20,.42),(-.72,-.50,.50*u),'point',(math.pi*.5,0,.6));m.arm(1,(.52,-.16,.34),(.30,-.40,.16),'fist',(math.pi*.5,0,0));m.legs(kn=((-.30,-.34,-.05),(.32,-.32,-.05)),ft=((-.38,-.18,-.92),(.38,-.16,-.92)))
+    l=lung((-1.02,1.7,-.02),.35);l.hd.set('shock',look=(.3,.6));l.legs();[l.arm(s_,(s_*.56,-.05,.3),(s_*.45,-.2,.02),'open') for s_ in(-1,1)]
+    k=ez(t/d);cam((-.22,-4.3+.35*k,1.0),(.10,0,.62),40,None)
+def n2(t,d,tk):                     # ยายหูตึง
+    bgsoi();m=yai((-.05,0,-.06),.0);m.hd.e.rotation_euler=(.04,.16,.14);m.hd.set('neutral',talk=tk,look=(.5,0));m.arm(1,(.60,-.08,.70),(.50,-.10,1.13),'open',(math.pi*1.02,.3,-.5));m.arm(-1,(-.46,-.16,.28),(-.26,-.42,.16),'fist',(math.pi*.5,0,0));tube([(-.27,-.42,-1.03),(-.26,-.42,.18)],.022,mat(W3),None,.006);m.legs()
+    w=win((1.05,1.5,-.05),-.35);w.hd.set('angry' if t>d*.5 else 'neutral',look=(-.6,0));w.legs();[w.arm(s_,(s_*.52,.0,.3),(s_*.44,-.1,.0),'open') for s_ in(-1,1)];k_=kid((-1.0,1.7,-.47),.3);k_.hd.set('happy');k_.legs();[k_.arm(s_,(s_*.46,.0,.3),(s_*.42,-.1,.0),'open') for s_ in(-1,1)]
+    k=pop(t*2.2);cam((.05,-3.2+.45*k,.98),(.05,0,.88),44,None)
+def n3(t,d,tk):                     # เด็กอ่านบรรทัดแรก
+    bgsoi();strip(-3,-.55,.0);m=kid((0,-.05,-.47),0);m.hd.e.rotation_euler=(.10,.05*math.sin(t*3),0);m.hd.set('smile',talk=tk,look=(0,.5 if t<d*.5 else -.05),blink=1 if .7<t<.85 else 0);m.legs()
+    [m.arm(s_,(s_*.52,-.22,.34),(s_*.36,-.55,.42),'hold',(math.pi*.72,0,0)) for s_ in(-1,1)];q=sign((0,-.40,-.16),(.52,.012,.40),'<rect width="520" height="400" fill="#fff8e2"/>'+txt('ลำดับที่ 1',260,120,74,'#7b2d26')+txt('ไข่ 1 ฟอง',260,220,80,'#33406b')+txt('พ.ศ. 2540',260,330,96,'#d3362b'),520,400,(-.30,0,0),0,None,.006)
+    for s_,f_,x in((-1,lung,-1.05),(1,yai,1.0)): o=f_((x,1.35,-.04),-s_*-.25);o.hd.set('shock',look=(-.4*s_,.5));o.legs();[o.arm(z_,(z_*.54,.0,.3),(z_*.45,-.1,.0),'open') for z_ in(-1,1)]
+    k=ez(t/d);cam((.12,-3.1+.5*k,.55),(0,0,.20),42,None)
+def c4(t,d,tk):                     # ต้นช็อก ทั้งซอยมองอยู่ข้างหลัง
+    bgsoi();sh=.012*math.sin(t*38);m=ton((sh,0,0),0);m.hd.e.rotation_euler=(.03,sh*2,.0);m.hd.set('shock',talk=.25+.75*tk);[m.arm(s_,(s_*.60,-.10,.62),(s_*.47,-.26,1.02),'open',(math.pi,0,s_*.4)) for s_ in(-1,1)]
+    for f_,x,y,z,md in((win,-1.05,1.7,-.05,'sly'),(yai,1.0,1.5,-.10,'neutral'),(lung,-.55,2.6,.0,'sly'),(kid,.62,2.2,-.3,'happy')): o=f_((x,y,z),-.12*x);o.hd.set(md,look=(-.4*x,.0));o.legs();[o.arm(z_,(z_*.54,.0,.3),(z_*.45,-.1,.0),'open') for z_ in(-1,1)]
+    k=pop(t*3.2);cam((0,-3.7+.75*k,1.06),(0,0,1.0),42,None)
+def n4(t,d,tk):                     # ไอ้ด่างจ่ายสด
+    street();shop();flags(-.95,2.62);pots(((-2.2,-.55),));a=ez((t-d*.42)*2.5)
+    p=pa((-.02,.72,.02),.10);p.hd.e.rotation_euler=(.05,0,.30);p.hd.set('angry' if a<.5 else 'happy',talk=tk,look=(.6,.3));p.arm(1,(.60,-.25,.50),(.62,-.62,.36),'point',(math.pi*.5,0,-.4));p.arm(-1,(-.55,-.1,.3),(-.42,-.4,.1),'fist',(math.pi*.5,0,0))
+    Dog((.80,-.10,.08+.05*abs(math.sin(t*7))),-.55,t,False,True,.95);tube([(.30,-.22,.085),(.30,-.22,.10)],.085,mat('#f1b91f',.2,.03,.15,sp=1),None,.007,24)
+    m=ton((-.84,-.95,-.05),.75);m.hd.e.rotation_euler=(.02,0,.15);m.hd.set('cry' if a>.5 else 'shock',look=(.6,.2),t=t);m.arm(1,(.5,-.05,.3),(.42,-.2,.02),'open');m.arm(-1,(-.5,.0,.3),(-.44,-.1,.0),'open');m.legs()
+    k=ez(t/d);cam((-.12+.10*k,-5.5+.9*k,1.08),(-.14+.10*k,0,.58+.05*k),36,None)
+def slats(x,ys,zs,bars,th=.06):
+    """กำแพงมีช่องแสงอยู่นอกกล้อง ให้แสงลอดเป็นลาย"""
+    m=mat('#222');y0,y1=ys;z0,z1=zs;L=[((x,-6+ (y0+6)/2,1),(.05,y0+6,8)),((x,(y1+8)/2,1),(.05,8-y1,8)),((x,(y0+y1)/2,(z1+6)/2),(.05,y1-y0,6-z1)),((x,(y0+y1)/2,(z0-3)/2),(.05,y1-y0,z0+3))]
+    for i in range(bars): L.append(((x,(y0+y1)/2,z0+(z1-z0)*(i+.5)/bars),(.05,y1-y0,th)))
+    for p,z in L: o=box(p,z,m,None,0,0);o.visible_camera=False
 def kitchen(cool=1):
-    world((.34,.46,.72),.42);area((-3.2,-.6,2.6),(0,0,.4),150,(.62,.78,1),1.6);area((2.4,-2.6,1.8),(0,0,.7),22,(1,.72,.48),1.2)
+    world((.30,.42,.72),.26);sun((62,0,-62),3.6,(.80,.88,1),.012);slats(-2.7,(-2.6,.9),(1.1,3.2),2,.10);box((-2.7,-.85,2.15),(.05,.10,2.1),mat('#222'),None,0,0).visible_camera=False;area((-1.2,1.9,1.6),(0,0,.4),14,(.62,.78,1),1.2);area((2.4,-2.6,1.8),(0,0,.7),22,(1,.72,.48),1.2)
     w=mat('#6f86a8',.9,.12);box((0,2.3,1),(9,.1,6),w,None,0,0);box((0,0,-1.05),(9,8,.1),mat('#6b4a38',.8,.2),None,0,0);box((0,2.2,-.55),(9,.08,1.0),mat('#dfe6ee',.8,.1),None,.01)
     box((-1.25,2.2,1.55),(1.7,.1,1.7),mat('#f1ede2'));box((-1.25,2.14,1.55),(1.5,.06,1.5),mat('#a9c9ee',.6,0,1.1),None,0);box((-1.25,2.1,1.55),(.06,.06,1.5),mat('#f1ede2'),None,.006);box((-1.25,2.1,1.55),(1.5,.06,.06),mat('#f1ede2'),None,.006)
     rr=random.Random(3)
@@ -95,7 +156,7 @@ def s3cam():
     corridor();m=nat((0,-1.35,0),.0);m.legs();m.hd.e.rotation_euler=(-.30,0,0);m.hd.set('neutral',look=(0,-.9),eye=0) if 0 else m.hd.set('smile',look=(0,-.75));m.arm(1,(.46,-.25,.25),(.20,-.58,.22),'fist',(math.pi*.5,0,0));m.arm(-1,(-.46,0,.3),(-.40,-.05,.0),'open')
     cam((.25,-3.6,2.35),(0,-1.2,.72),26)
 def room(t,light=1,shadow=0,hd=0):
-    world((.10,.13,.22),.35);area((-2.4,-2.2,2.4),(0,1,.3),34,(.45,.58,1),1.2);area((1.6,-1.8,1.8),(0,1.2,.4),16,(.75,.85,1),.8);lamp((0,1.75,-.7),16*light,(.8,1,.85),.05)
+    world((.08,.11,.20),.22);sun((58,0,-40),1.15,(.50,.64,1),.006);slats(-2.3,(-3.2,.6),(.9,3.0),9,.12);area((1.6,-1.8,1.8),(0,1.2,.4),16,(.75,.85,1),.8);lamp((0,1.75,-.7),16*light,(.8,1,.85),.05)
     for i in range(9): box((-2.0+i*.5,1.25,1.0) if abs(-2.0+i*.5)>.75 else (-2.0+i*.5,1.25,2.45),(.48,.1,4.4) if abs(-2.0+i*.5)>.75 else (.48,.1,1.4),mat(['#5b6f86','#546880','#61758c'][i%3],.9,.18),None,.006,.01)
     box((0,0,-1.06),(8,8,.1),mat('#5a3d2e',.75,.25),None,0,0);w=mat('#8a4a2f',.55,.28);box((0,1.27,.36),(1.36,.09,2.72),w,None,.012,.02);[box((x,1.20,z),(.46,.05,h),mat('#73391f',.55,.25),None,.010,.03) for x in(-.33,.33) for z,h in((-.32,.9),(.98,1.05))]
     [box((x,1.22,.45),(.13,.14,3.0),mat('#d9d3c4',.7,.1)) for x in(-.76,.76)];box((0,1.22,1.94),(1.72,.15,.16),mat('#d9d3c4'),None,.008)
