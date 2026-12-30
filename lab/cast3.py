@@ -2,7 +2,12 @@ from t3 import *
 import t3
 rn=random.Random(4)
 def plaid(a,b,c): return svg(f'<rect width="256" height="256" fill="{a}"/>'+''.join(f'<rect x="{i*64}" width="26" height="256" fill="{b}" opacity=".75"/><rect y="{i*64}" width="256" height="26" fill="{b}" opacity=".75"/><rect x="{i*64+42}" width="5" height="256" fill="{c}"/><rect y="{i*64+42}" width="256" height="5" fill="{c}"/>' for i in range(4)),256,256)
-def flower(bg,f1,f2): r=random.Random(2);return svg(f'<rect width="256" height="256" fill="{bg}"/>'+''.join('<g transform="translate(%d %d) scale(%.2f)">'%(32+64*(i%4)+(32 if i//4%2 else 0),32+64*(i//4),.8+.35*r.random())+''.join(f'<circle cx="{11*math.cos(k*1.257):.0f}" cy="{11*math.sin(k*1.257):.0f}" r="8" fill="{f1 if i%2 else f2}"/>' for k in range(5))+'<circle r="6" fill="#ffe08a"/></g>' for i in range(16)),256,256)
+def flower(bg,f1,f2):
+    r=random.Random(2);b=''
+    for i in range(16):
+        x,y,k_=32+64*(i%4)+(32 if i//4%2 else 0),32+64*(i//4),.8+.35*r.random();g_=''.join(f'<circle cx="{11*math.cos(k*1.257):.1f}" cy="{11*math.sin(k*1.257):.1f}" r="8" fill="{f1 if i%2 else f2}"/>' for k in range(5))+'<circle r="6" fill="#ffe08a"/>'
+        for d in(-256,0,256): b+=f'<g transform="translate({x+d} {y}) scale({k_:.2f})">{g_}</g>'
+    return svg(f'<rect width="256" height="256" fill="{bg}"/>'+b,768,768,None,'0 0 256 256')
 class Man:
     """คนหนึ่งคน: สะโพกอยู่ที่ (x,y,z) หันหน้าไป -y"""
     def __init__(s,p,rz,skin,shirt,pants,hair,k=1.,build=1.,neck=.0,jaw=.16,hr=(.40,.38,.46),sleeve=None,dress=False,**fk):
@@ -35,6 +40,7 @@ def curls(c,n=95):
 def rollers(c,rc):
     def f(h):
         m=mat(c,.5,.2,sp=.5);cap=lambda x,y,z:(x,y,z if (y>-.15 or z>.42) else .42);ball((0,.045,.05),(.435,.41,.475),m,h.e,.010,40,lambda x,y,z:(x,max(y,-.80 if z>.62 else -.12),z))
+        ball((0,0,0),h.r,m,h.e,.006,72,lambda x,y,z:(lambda q,g:(q[0]*g,q[1]*g,q[2]*g))(h.sh(x,y,z),.965+.075*min(1,max(0,(z-(.60-.75*abs(x)**1.6 if y<0 else -.5)+.06)/.13))))
         for i in range(3):
             for j in range(4-(i==2)):
                 a=(j-1.5+(.5 if i==2 else 0))*.52;b=1.02-i*-.0+i*.30;y,z=-.36*math.cos(b)*.9,.50*math.sin(b)+.045;x=math.sin(a)*.42*(1 if i==0 else .86-.2*i)

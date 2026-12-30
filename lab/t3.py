@@ -1,19 +1,37 @@
 """เครื่องมือทำการ์ตูน 3 มิติของเราเอง: ตัวละคร สีหน้า ท่าทาง ฉาก แสง"""
-import bpy,math,random,os,io,hashlib
-import cairosvg
+import bpy,math,random,os,io,hashlib,sys
+if os.environ.get('T3_LIB'): sys.path.insert(0,os.environ['T3_LIB'])
+try:
+    if os.environ.get('T3_LIB'): raise ImportError
+    import cairosvg
+except Exception: cairosvg=None;import resvg_py
 from mathutils import Vector,Matrix,Euler
 D=os.path.abspath('tex');os.makedirs(D,exist_ok=True)
-S=None;col=None
+S=None;col=None;_m={}
+GPU=None
+def gpu():
+    global GPU
+    try:
+        p=bpy.context.preferences.addons['cycles'].preferences
+        for t in('OPTIX','CUDA'):
+            try: p.compute_device_type=t;p.refresh_devices();L=[d for d in p.devices if d.type==t]
+            except Exception: L=[]
+            if L:
+                for d in p.devices: d.use=d.type==t
+                S.cycles.device='GPU';S.cycles.denoiser='OPTIX' if t=='OPTIX' else 'OPENIMAGEDENOISE'
+                if GPU is None: GPU=t;print('GPU',t,[d.name for d in L],flush=True)
+                return
+    except Exception as e: print('gpu',e)
+    S.cycles.device='CPU';GPU=GPU or 'CPU'
 def start(w=540,h=960,sp=10):
     global S,col
-    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;col=S.collection;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=sp;S.cycles.use_denoising=True;S.cycles.max_bounces=5;S.cycles.transparent_max_bounces=6;S.cycles.caustics_reflective=S.cycles.caustics_refractive=False
-    S.render.resolution_x,S.render.resolution_y=w,h;S.render.use_persistent_data=False;S.view_settings.view_transform='Standard';S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=95
+    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;col=S.collection;S.render.engine='CYCLES';gpu();S.cycles.samples=sp;S.cycles.use_denoising=True;S.cycles.max_bounces=5;S.cycles.transparent_max_bounces=6;S.cycles.caustics_reflective=S.cycles.caustics_refractive=False
+    S.render.resolution_x,S.render.resolution_y=w,h;S.render.use_persistent_data=False;S.view_settings.view_transform='Standard';_m.clear();S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=95
 def world(c,s): w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(*c,1);b.inputs[1].default_value=s
 def hx(c):
     if isinstance(c,tuple): return c
     c=c if len(c)==7 else '#'+''.join(x*2 for x in c[1:])
     v=[int(c[i:i+2],16)/255 for i in(1,3,5)];return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in v)
-_m={}
 def mat(c,r=.75,grain=.10,em=0,sss=0,img=None,alpha=1,sp=.25,k_=None):
     k=(str(c),r,grain,em,img,alpha,k_,sss)
     if k in _m:
@@ -70,7 +88,7 @@ def new(name,v,f,uv=None):
     m.update();o=bpy.data.objects.new(name,m);col.objects.link(o);return o
 def ball(p,r,m,par=None,line=.012,seg=32,shape=None):
     """ก้อนกลม r=(x,y,z) shape(ux,uy,uz)->(x,y,z) ปรับทรง"""
-    r=r if isinstance(r,tuple) else (r,)*3;V=[];F=[];n=seg;k=seg//2
+    r=r if isinstance(r,tuple) else (r,)*3;V=[];F=[];n=seg=int(seg*(2. if seg<30 and max(r)>.05 else 1.5 if seg<50 else 1));n+=n%2;k=n//2
     for i in range(k+1):
         a=math.pi*i/k
         for j in range(n): b=2*math.pi*j/n;u=(math.sin(a)*math.sin(b),-math.sin(a)*math.cos(b),math.cos(a));u=shape(*u) if shape else u;V.append((u[0]*r[0],u[1]*r[1],u[2]*r[2]))
@@ -80,7 +98,7 @@ def box(p,s,m,par=None,line=.012,bev=.03,rot=(0,0,0)):
     x,y,z=[a/2 for a in s];V=[(a,b,c) for a in(-x,x) for b in(-y,y) for c in(-z,z)];F=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)];uv=[((a/x+1)/2 if x else 0,(c/z+1)/2) for a,b,c in V];o=new('box',V,F,uv);o.location=p;o.rotation_euler=rot;return fin(o,m,par,line,bev>0,min(bev,min(s)*.45) if bev else 0)
 def tube(P,R,m,par=None,line=.010,seg=14,cap=True):
     """ท่อเรียบผ่านจุด P รัศมี R (เลขเดียวหรือรายจุด)"""
-    P=[Vector(p) for p in P];n=len(P);R=R if isinstance(R,(list,tuple)) else [R]*n;V=[];F=[];up=None
+    P=[Vector(p) for p in P];n=len(P);R=R if isinstance(R,(list,tuple)) else [R]*n;seg=seg*2 if max(R)>.03 else seg;V=[];F=[];up=None
     for i,p in enumerate(P):
         t=(P[min(n-1,i+1)]-P[max(0,i-1)]).normalized();a=(up or (Vector((1,0,0)) if abs(t.x)<.8 else Vector((0,1,0))));a=(a-t*a.dot(t)).normalized();up=a;b=t.cross(a)
         for j in range(seg): q=2*math.pi*j/seg;V.append(tuple(p+(a*math.cos(q)+b*math.sin(q))*R[i]))
@@ -88,17 +106,20 @@ def tube(P,R,m,par=None,line=.010,seg=14,cap=True):
     if cap: F+=[tuple(range(seg-1,-1,-1)),tuple((n-1)*seg+j for j in range(seg))]
     return fin(new('tube',V,F),m,par,line)
 def bez(a,b,c,n=9): a,b,c=map(Vector,(a,b,c));return [a*(1-t)**2+b*2*t*(1-t)+c*t*t for t in(i/(n-1) for i in range(n))]
-def loft(sec,m,par=None,line=.012,seg=28,uvs=1.):
+def loft(sec,m,par=None,line=.012,seg=56,uvs=1.):
     """ทรงซ้อนวงรี sec=[(z,rx,ry,cy)...]"""
     V=[];F=[];uv=[]
     for z,rx,ry,cy in sec:
-        for j in range(seg+1): q=2*math.pi*j/seg;V.append((math.sin(q)*rx,-math.cos(q)*ry+cy,z));uv.append((j/seg*3*uvs,z*1.3*uvs))
+        for j in range(seg+1): q=2*math.pi*j/seg;V.append((-math.sin(q)*rx,math.cos(q)*ry+cy,z));uv.append((j/seg*3*uvs,z*1.3*uvs))
     w=seg+1;F=[(i*w+j,(i+1)*w+j,(i+1)*w+j+1,i*w+j+1) for i in range(len(sec)-1) for j in range(seg)]
     return fin(new('loft',V,F,uv),m,par,line)
 def empty(p=(0,0,0),par=None): o=bpy.data.objects.new('e',None);o.location=p;col.objects.link(o);o.parent=par;return o
 def svg(body,w,h,name=None,vb=None):
     k=hashlib.md5((body+str((w,h,vb))).encode()).hexdigest()[:14];f=f'{D}/{name or k}.png'
-    if not os.path.exists(f) or name: cairosvg.svg2png(bytestring=f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb or f"0 0 {w} {h}"}">{body}</svg>'.encode(),write_to=f)
+    if not os.path.exists(f) or name:
+      q=f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb or f"0 0 {w} {h}"}">{body}</svg>'
+      if cairosvg: cairosvg.svg2png(bytestring=q.encode(),write_to=f)
+      else: open(f,'wb').write(bytes(resvg_py.svg_to_bytes(svg_string=q,skip_system_fonts=True,font_dirs=[os.environ['T3_FONTS']],font_family='Kanit')))
     return f
 def txt(s,x,y,z,c='#fff',st=None,sw=0,a='middle',wt=800): return f'<text x="{x}" y="{y}" text-anchor="{a}" font-family="Kanit" font-weight="{wt}" font-size="{z}" fill="{c}"'+(f' stroke="{st}" stroke-width="{sw}" paint-order="stroke" stroke-linejoin="round"' if st else '')+f'>{s}</text>'
 def sign(p,s,body,w,h,rot=(0,0,0),em=0,par=None,line=.012,back='#efe6d2'):

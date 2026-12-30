@@ -55,8 +55,26 @@ def shop():
             x=-2.25+i*.28;c=CL[rr.randrange(7)]
             if rr.random()<.5: tube([(x,1.65,z),(x,1.65,z+.30)],.095,mat(c,.45,.05,sp=.5),None,.008,14);tube([(x,1.65,z+.30),(x,1.65,z+.35)],.07,mat('#f4ead8'),None,.006,12)
             else: box((x,1.65,z+.17),(.2,.14,.32),mat(c,.7,.08),None,.008,.02);box((x,1.575,z+.17),(.14,.02,.12),mat('#fff3d6'),None,0,.0)
-    for i in range(11): x=-2.2+i*.44;c=CL[i*3%7];box((x,.05,2.0-.09*(i%2)),(.30,.05,.46),mat(c,.35,.05,sp=.7),None,.008,.04,(0,.05*(-1)**i,0));tube([(x,.05,2.2),(x,.05,2.5)],.008,mat('#ddd'),None,0,6)
+    NM=['มาม่า','ปลาป๋อง','น้ำปลา','ยาหม่อง','ผงซักฟอก','ขนมกรอบ','กะปิ','ยาดม','ซีอิ๊ว','นมข้น']
+    rr=random.Random(9)
+    for r in range(3):                                          # ป้ายชื่อสินค้าขำๆ บนชั้น
+        for i in range(6): x=-2.0+i*.80+rr.uniform(-.05,.05);sign((x,1.50,.50+r*.62),(.40,.012,.12),f'<rect width="400" height="120" fill="{["#fff6d8","#ffe07a","#ffd0d8"][i%3]}"/>'+txt(NM[(i*3+r*2)%10]+' '+str([7,12,25,20,5,10][(i+r)%6])+'.-',200,84,64,'#a02a20'),400,120,(0,0,0),0,None,.004)
+    PK=[('กรอบมาก','#e2483d'),('ปูปลอม','#3d8fd1'),('ลมล้วน','#f2b632'),('เผ็ดจริง','#6cb84d'),('หวานเจี๊ยบ','#f08bb0'),('ถุงใหญ่','#8b62c9')]
+    for i in range(11):
+        x=-2.2+i*.44;n_,c=PK[i%6];y=svg(f'<rect width="240" height="360" fill="{c}"/><path d="M0,0 h240 v34 l-20,-14 -20,14 -20,-14 -20,14 -20,-14 -20,14 -20,-14 -20,14 -20,-14 -20,14 -20,-14 -20,14 Z" fill="#fff" opacity=".5"/><ellipse cx="120" cy="120" rx="96" ry="52" fill="#fff"/>'+txt(n_,120,136,46 if len(n_)<8 else 38,c)+f'<circle cx="80" cy="250" r="34" fill="#ffe9a8"/><circle cx="140" cy="270" r="38" fill="#ffd977"/><circle cx="175" cy="225" r="26" fill="#ffe9a8"/>'+txt('5.-',196,340,40,'#fff'),240,360)
+        o=ball((x,.05,1.98-.09*(i%2)),(.16,.055,.25),mat('#fff',.28,.03,img=None,sp=.8) if 0 else mat(c,.3,.05,sp=.8),None,.008,22,lambda a,b,d:(max(-1,min(1,a*1.25)),b*(1-abs(d)**6),max(-1,min(1,d*1.22))));o.rotation_euler=(0,.06*(-1)**i,0)
+        q=new('pk',[(-.145,-.060,-.21),(.145,-.060,-.21),(.145,-.060,.21),(-.145,-.060,.21)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]);fin(q,mat('#fff',.35,.03,img=y,sp=.6),o,0);tube([(x,.05,2.2),(x,.05,2.5)],.008,mat('#dddddd'),None,0,6)
     for k,(x,c) in enumerate(((-1.75,'#e9724c'),(-1.42,'#f3c33b'),(1.75,'#7cc4a0'))): tube([(x,-.05,.08),(x,-.05,.50)],[.155,.155],mat('#d8eef0',.15,0,sp=.9),None,.008,20);ball((x,-.05,.27),(.13,.13,.17),mat(c,.6,.3),None,0,16);tube([(x,-.05,.50),(x,-.05,.57)],.13,mat('#d23b33',.4),None,.008,20)
+    # ของบนเคาน์เตอร์ และป้ายประจาน
+    for k in range(3):
+        box((1.42,.02,.10+.055*k),(.52,.34,.05),mat('#b9a68a',.9,.2,k_='cloth'),None,.007,.01)
+    for a in range(4):
+        for b_ in range(2): egg((1.24+a*.12,-.05+b_*.14,.29))
+    box((-1.02,.05,.15),(.40,.30,.16),mat('#3d8fd1',.4,.08,sp=.5),None,.009,.03);tube([(-1.02,.05,.23),(-1.02,.05,.33)],.03,mat('#c9ced6',.3,sp=1),None,.006);tube([(-1.02,.05,.33),(-1.02,.05,.35)],[.21,.24],mat('#c9ced6',.25,.04,sp=1),None,.007,22);sign((-1.02,-.108,.15),(.22,.012,.12),'<rect width="220" height="120" fill="#fff"/><path d="M110,100 L160,30" stroke="#d3362b" stroke-width="10"/><path d="M30,100 A80,80 0 0 1 190,100" fill="none" stroke="#222" stroke-width="6"/>',220,120,(0,0,0),0,None,0)
+    sign((-1.72,1.40,1.42),(.62,.03,.82),'<rect width="380" height="500" fill="#f4e3bd"/><rect x="14" y="14" width="352" height="472" fill="none" stroke="#7a3320" stroke-width="8"/>'+txt('ห้ามเซ็น!',190,96,82,'#c5281c')+'<rect x="70" y="124" width="240" height="250" fill="#cfe6ee"/><g transform="translate(76 128) scale(.45)">'+'<ellipse cx="256" cy="290" rx="190" ry="235" fill="#d99b68"/>'+''.join(f'<circle cx="{256+215*math.sin(a)}" cy="{205-185*math.cos(a)}" r="62" fill="#241713"/>' for a in [(-1.35+k*.27) for k in range(11)])+face('smile',skin='#d99b68',brow='#1b100c')+'</g>'+txt('นายต้น',190,430,58,'#5a2418')+txt('เห็นแล้วเก็บเงินทันที',190,470,30,'#5a2418',wt=600),380,500,(0,0,-.03),0,None,.008)
+    sign((1.70,1.40,1.46),(.66,.03,.60),'<rect width="440" height="400" fill="#264d3f"/><rect x="8" y="8" width="424" height="384" fill="none" stroke="#b07a45" stroke-width="16"/>'+txt('วันนี้เงินสด',220,130,66,'#fff')+txt('พรุ่งนี้เซ็นได้',220,220,62,'#ffe07a')+txt('(ป้ายนี้ติดทุกวัน)',220,310,42,'#cfe8dc',wt=500),440,400,(0,0,.03),0,None,.008)
+    tube([(.55+.19*math.cos(a),1.42,2.30+.19*math.sin(a)) for a in [i*2*math.pi/28 for i in range(29)]],.025,mat('#d3362b',.4),None,.006,10,False);sign((.55,1.43,2.30),(.36,.012,.36),'<circle cx="100" cy="100" r="98" fill="#fff"/><path d="M100,100 V40 M100,100 L145,118" stroke="#222" stroke-width="9" stroke-linecap="round"/>'+''.join(f'<circle cx="{100+80*math.sin(k*.5236)}" cy="{100-80*math.cos(k*.5236)}" r="5" fill="#222"/>' for k in range(12)),200,200,(0,0,0),0,None,0,'#ffffff')
+    g_=mat('#f2c53a',.5,.12);[tube(bez((-2.18+.05*k,-.55,1.72-.02*k),(-2.24+.09*k,-.62,1.52),(-2.16+.09*k,-.60,1.36-.03*abs(k-2)),7),[.018,.038,.046,.048,.044,.032,.012],g_,None,.006,10) for k in range(5)];tube([(-2.10,-.55,1.70),(-2.10,-.50,2.3)],.02,mat('#6b7a34'),None,.004)
     sign((0,-.45,2.78),(3.6,.10,.62),'<rect width="1160" height="200" fill="#ffd34a"/><rect x="12" y="12" width="1136" height="176" fill="none" stroke="#b93027" stroke-width="10"/>'+txt('ร้านป้าแจ๋ว',580,142,140,'#b93027'),1160,200)
     m1,m2=mat('#e85a4f',.7,.12),mat('#fff4e0',.7,.1)
     for i in range(12): x=-2.42+i*.44;o=new('aw',[(x-.22,.3,2.5),(x+.22,.3,2.5),(x+.22,-.9,2.18),(x-.22,-.9,2.18),(x+.22,-.92,1.98),(x-.22,-.92,1.98)],[(0,1,2,3),(3,2,4,5)]);fin(o,m1 if i%2 else m2,None,.008,False)
@@ -85,7 +103,7 @@ def paper(u):
     o=new('pp',V,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)],uv);fin(o,mat('#fff',.9,.04,img=f),None,0);x=o.modifiers.new('s','SOLIDIFY');x.thickness=.012
     if L<21.5: y=-1+L;tube([(.25*math.sin(max(0,L-1)*.42)-.33,y,-.88),(.25*math.sin(max(0,L-1)*.42)+.33,y,-.88)],.15*(1-u*.55)+.03,mat('#fff8e2'),None,.01,16)
 def c3(t,d,tk):                     # สมุดยาวไปถึงปากซอย
-    street();poles();flags(3.2,3.0);flags(9,3.1);pots(((-1.9,1.5),(1.95,1.2),(-1.95,6.4)));[palm(x,y,s) for x,y,s in((-3.2,3,1),(3.4,6,1.1),(-3.6,11,1.2),(3.8,15,1.2),(-4,20,1.3))];house(-4.6,7,'#cfe3c4','#8a4b3a');house(4.7,10,'#f0d9a8','#c2553f');house(-5,15,'#f3c6b0','#4a7a8c');house(5,20,'#d8d0ea','#a34f3f')
+    street();poles();flags(3.2,3.0);flags(9,3.1);pots(((-1.9,1.5),(1.95,1.2),(-1.95,6.4)));[sign((x_,y_,z_),(.9,.05,.5),'<rect width="540" height="300" fill="%s"/>'%c_+txt(a_,270,125,76,'#fff')+txt(b_,270,225,58,'#fff',wt=600),540,300,(0,0,r_)) for x_,y_,z_,c_,a_,b_,r_ in((-1.9,2.6,.35,'#c0392b','ซอยไม่ตัน','แต่จน',.35),(2.0,8.6,.5,'#2f6fb5','ระวังหมา','ทวงหนี้',-.4))];[palm(x,y,s) for x,y,s in((-3.2,3,1),(3.4,6,1.1),(-3.6,11,1.2),(3.8,15,1.2),(-4,20,1.3))];house(-4.6,7,'#cfe3c4','#8a4b3a');house(4.7,10,'#f0d9a8','#c2553f');house(-5,15,'#f3c6b0','#4a7a8c');house(5,20,'#d8d0ea','#a34f3f')
     for x,y in((-2.2,2),(2.3,3.6),(-2.4,8.5),(2.5,12),(-2.6,13),(2.6,17)): bush(x,y,-1,.55)
     u=ez((t-.12)/1.5);paper(max(.03,u))
     m=ton((-.78,.45,-.02),math.pi-.35);m.legs();m.chest.rotation_euler=(-.10*u,0,0);m.hd.e.rotation_euler=(-.05,.0,.35*u);m.hd.set('shock');m.arm(1,(.52,.02,.36),(.60,-.12,.62+.1*math.sin(t*14)*.3),'open',(math.pi,0,0));m.arm(-1,(-.50,.02,.3),(-.42,-.05,.0),'open')
@@ -124,6 +142,82 @@ def n4(t,d,tk):                     # ไอ้ด่างจ่ายสด
     Dog((.80,-.10,.08+.05*abs(math.sin(t*7))),-.55,t,False,True,.95);tube([(.30,-.22,.085),(.30,-.22,.10)],.085,mat('#f1b91f',.2,.03,.15,sp=1),None,.007,24)
     m=ton((-.84,-.95,-.05),.75);m.hd.e.rotation_euler=(.02,0,.15);m.hd.set('cry' if a>.5 else 'shock',look=(.6,.2),t=t);m.arm(1,(.5,-.05,.3),(.42,-.2,.02),'open');m.arm(-1,(-.5,.0,.3),(-.44,-.1,.0),'open');m.legs()
     k=ez(t/d);cam((-.12+.10*k,-5.5+.9*k,1.08),(-.14+.10*k,0,.58+.05*k),36,None)
+def horn(p,rz,t=0,k=1.,big=0):
+    e=empty(p);e.rotation_euler=(0,0,rz);e.scale=(k*(1+big*.05*math.sin(t*50)),)*3;m=mat('#b8bec8',.3,.08,sp=1);R=[(.0,.05),(-.10,.07),(-.22,.12),(-.34,.20),(-.44,.31),(-.47,.33)]
+    tube([(0,y,0) for y,_ in R],[r for _,r in R],m,e,.010,28,False);ball((0,-.12,0),(.10,.12,.10),mat('#3a3f4a',.4),e,0,18);tube([(0,.0,0),(0,.16,0)],.10,mat('#3a3f4a',.4),e,.008,18)
+    if big:
+        for i in range(3):
+            q=(t*2.4+i/3)%1;tube([((.38+.5*q)*math.cos(a),-.55-.75*q,(.38+.5*q)*math.sin(a)) for a in [j*2*math.pi/36 for j in range(37)]],.016*(1-q)+.002,mat('#ffe25a',1,0,.7),e,0,8,False)
+def book(p,l1,l2,rot=(0,0,0),s=1.,par=None,c='#7b2d26'):
+    e=empty(p,par);e.rotation_euler=rot;e.scale=(s,)*3;box((0,0,0),(.56,.09,.72),mat(c,.6,.12),e,.010,.03);box((.02,0,0),(.55,.065,.68),mat('#fff4d8'),e,0,0);sign((0,-.052,.04),(.44,.010,.42),'<rect width="440" height="420" fill="#fff2cf"/>'+txt(l1,220,190,min(110,int(760/max(4,len(l1)))),c)+txt(l2,220,310,min(74,int(620/max(5,len(l2)))),'#c0392b',wt=700),440,420,(0,0,0),0,e,.004);return e
+def soilung(t,tk,mood,shout=0,bk=False):
+    street();poles();flags(3.4,2.75);house(-4.0,6,'#cfe3c4','#8a4b3a');house(4.1,7.5,'#f3c6b0','#4a7a8c');palm(-2.9,8.5,1.1);palm(2.9,9.5,1.2);bush(2.3,3.2,-1,.7);pots(((1.35,.9),(-1.55,1.6)))
+    tube([(-.98,.55,-1.05),(-.98,.55,2.55)],.055,mat('#a9a396',.7,.2),None,.010,12);horn((-.98,.42,2.42),.35,t,1.,shout);horn((-.86,.60,2.02),-.75,t,.8,shout)
+    box((.05,-.42,-.45),(1.25,.55,.09),mat(W2,.5,.15,k_='woodx'),None,.010);[box((x,-.42,-.76),(.08,.45,.58),mat(W3,.6,.15)) for x in(-.45,.55)];sign((.05,-.71,-.45),(1.1,.02,.30),'<rect width="880" height="240" fill="#2f6fb5"/>'+txt('เสียงตามซอย',440,165,130,'#fff'),880,240,(0,0,0),0,None,.006);box((.42,-.42,-.30),(.42,.30,.20),mat('#4b515e',.4,.06),None,.008,.03);[ball((.30+.12*k,-.58,-.28),.03,mat(['#e2483d','#ffd23f','#6cb84d'][k],.3,0,.5),None,.004,10) for k in range(3)]
+    m=lung((0,.12,-.08),0);m.hd.e.rotation_euler=(-.04+.07*tk,.05*math.sin(t*2.2),.06*math.sin(t*1.7));m.hd.set(mood,talk=tk);m.arm(-1,(-.50,-.22,.42),(-.17,-.52,.66),'fist',(math.pi*.75,0,0));e=empty((-.15,-.56,.78),m.chest);tube([(0,.02,-.16),(0,0,.0)],.030,mat('#2a2d35',.4),e,.006,12);ball((0,0,.05),(.062,.062,.07),mat('#8e95a3',.4,.2),e,.006,18)
+    return m
+def a1(t,d,tk):                     # ประกาศว่าไม่มีอะไรจะประกาศ
+    m=soilung(t,tk,'neutral',tk>.15);m.arm(1,(.56,-.12,.30),(.36,-.45,.20),'fist',(math.pi*.5,0,0))
+    e=t>d*.80
+    for f_,x,y,z,r_ in((win,1.02,2.1,-.05,-.25),(yai,-.55,2.9,-.10,.1),(kid,.62,1.6,-.47,-.2)): o=f_((x,y,z),r_);o.hd.set('tired' if e else 'neutral',look=(-.4*x,.1));o.legs();[o.arm(s_,(s_*.52,.0,.3),(s_*.44,-.1,.0),'open') for s_ in(-1,1)]
+    k=ez(t/(d*.55));cam((-.45+.45*k,-3.6-1.35*k,2.0-.95*k),(-.80+.72*k,0,2.05-1.40*k),40,None)
+def a2(t,d,tk):                     # ประจานออกลำโพง
+    m=soilung(t,tk,'angry',1);m.arm(1,(.60,-.20,.55),(.66,-.55,.98+.05*math.sin(t*9)),'point',(math.pi*.95,0,0))
+    for f_,x,y,z,r_ in((win,1.02,2.1,-.05,-.25),(yai,-.55,2.9,-.10,.1),(kid,.62,1.6,-.47,-.2)): o=f_((x,y,z),r_);o.hd.set('shock',look=(-.4*x,.1));o.legs();[o.arm(s_,(s_*.52,-.1,.4),(s_*.40,-.25,.75),'open',(math.pi,0,0)) for s_ in(-1,1)]
+    k=pop(t*2);cam((-.1,-5.2+.55*k,1.0),(-.12,0,.80),38,None,.008*math.sin(t*44)*(tk>.2))
+def a3(t,d,tk):                     # ค่าประกาศก็เซ็น
+    m=soilung(t,tk,'smile',0);u=pop((t-d*.35)*3);m.arm(1,(.58,-.25,.45),(.36,-.60,.28+.42*max(0,u)),'hold',(math.pi*.9,0,0));book((.36,-.70,.42+.42*max(0,u)),'ค่าประกาศ','นายต้น',(.05,0,-.1),.62*max(.05,min(1.05,u)),m.chest,'#2f6fb5')
+    k=ez(t/d);cam((.12,-4.0+.45*k,.95),(.10,0,.78),42,None)
+def q1(t,d,tk):                     # ต้มหรือทอด
+    street();shop();p=pa((0,.62,0),0);p.hd.e.rotation_euler=(.03,.12,-.05);p.hd.set('tired',talk=tk,look=(-.1,.1));p.arm(1,(.62,-.20,.36),(.34,-.60,.42),'fist',(math.pi*.85,0,0));e=empty((.33,-.66,.60),p.chest);e.rotation_euler=(0,.55*math.sin(t*9),0);ball((0,0,.22),(.23,.02,.23),mat('#f2b632',.7,.1,img=svg('<rect width="200" height="200" fill="#e9c98c"/>'+''.join(f'<path d="M0,{i*20} H200 M{i*20},0 V200" stroke="#b98a4a" stroke-width="5"/>' for i in range(11)),200,200)),e,.008,24);tube([(0,0,-.10),(0,0,.05)],.018,mat(W3),e,.004)
+    p.arm(-1,(-.60,-.12,.32),(-.40,-.55,.28),'fist',(math.pi*.55,0,0));k=ez(t/d);cam((.05,-3.0+.3*k,1.08),(.03,.55,.98),46,None)
+def q2(t,d,tk):                     # ฟักเอาไก่มาใช้หนี้
+    street();shop();flags(-.95,2.62);m=ton((-.05,-1.0,-.05),.10);m.hd.e.rotation_euler=(.02+.04*tk,-.10,.10);m.hd.set('happy' if t>d*.72 else 'smile',talk=tk,look=(.25,-.2));w=.03*math.sin(t*9)
+    m.arm(-1,(-.50,-.20,.28),(-.085+w,-.47,.25),'hold',(math.pi*.55,0,.35));m.arm(1,(.50,-.20,.28),(.085+w,-.47,.25),'hold',(math.pi*.55,0,-.35));m.legs();egg((w,-.585,.385),m.chest)
+    u=pop((t-d*.22)*3)
+    if u>0:
+        e=empty((.40,-1.55,1.93),None);e.scale=(.82*max(.01,u),)*3;q=new('bub',[(-.62,0,-.44),(.62,0,-.44),(.62,0,.44),(-.62,0,.44)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]);n=0 if t<d*.42 else 1 if t<d*.62 else 2
+        A='<g fill="#fff" stroke="#2a1a14" stroke-width="9"><ellipse cx="310" cy="205" rx="285" ry="180"/></g>';eg='<ellipse cx="{x}" cy="205" rx="44" ry="58" fill="#f6dcc0" stroke="#2a1a14" stroke-width="7"/>';ck='<g transform="translate({x} 200)"><ellipse rx="62" ry="50" cy="18" fill="#fff" stroke="#2a1a14" stroke-width="7"/><circle cx="44" cy="-34" r="32" fill="#fff" stroke="#2a1a14" stroke-width="7"/><path d="M30,-62 q6,-20 14,-2 q8,-18 14,2 q12,-10 10,10 z" fill="#e2483d"/><path d="M74,-36 l26,8 l-24,12 z" fill="#f2b632"/><circle cx="54" cy="-40" r="6"/><path d="M-10,66 v28 M16,66 v28" stroke="#f2a02c" stroke-width="8"/></g>'
+        o='<path d="M{x},205 h60 m-22,-20 l24,20 l-24,20" fill="none" stroke="#2a1a14" stroke-width="10"/>';b=A+[eg.format(x=310),eg.format(x=150)+o.format(x=215)+ck.format(x=400),eg.format(x=105)+o.format(x=160)+ck.format(x=310)+o.format(x=425)+txt('฿',530,250,120,'#2e9e4f')][n]
+        m_=bpy.data.materials.new('b');m_.use_nodes=True;nt=m_.node_tree;bs=nt.nodes['Principled BSDF'];im=nt.nodes.new('ShaderNodeTexImage');im.image=bpy.data.images.load(svg(b,620,440));nt.links.new(im.outputs[0],bs.inputs['Emission Color']);bs.inputs['Emission Strength'].default_value=.95;bs.inputs['Base Color'].default_value=(0,0,0,1);nt.links.new(im.outputs[1],bs.inputs['Alpha']);fin(q,m_,e,0);q.visible_shadow=False;[setattr(ball((.41+.05*i,-1.52,1.475+.065*i),.022+.012*i,mat('#ffffff',1,0,.8),None,.006,12),'visible_shadow',False) for i in range(2)]
+    p=pa((1.0,.75,.02),-.35);p.hd.e.rotation_euler=(0,0,-.2);p.hd.set('tired' if t<d*.7 else 'angry',look=(-.6,0));[p.arm(s_,(s_*.55,-.1,.3),(s_*.42,-.4,.1),'fist',(math.pi*.5,0,0)) for s_ in(-1,1)]
+    k=ez(t/d);cam((.02,-5.1+.35*k,1.18),(.08,0,1.02),40,None)
+def ridesign(e,l1='ไปบรรทัดสุดท้าย',l2='20 บาท'): return sign((0,0,0),(.92,.03,.44),f'<rect width="920" height="440" fill="#fff"/><rect x="14" y="14" width="892" height="412" fill="none" stroke="#f47b20" stroke-width="22"/>'+txt(l1,460,195,112,'#2a2a33')+txt(l2,460,355,150,'#d3362b'),920,440,(0,0,0),0,e)
+def r1(t,d,tk):                     # รับจ้างไปส่งท้ายบิล
+    bgsoi();strip(x=-.75);bike((.62,.10,-1.05),.25);m=win((.46,.02,.02),.05);m.hd.e.rotation_euler=(-.02+.05*tk,.09*math.sin(t*4),.10);m.hd.set('smile',talk=tk,look=(-.4,.0));u=pop(t*2.6);m.arm(1,(.52,-.16,.34),(.30,-.40,.16),'fist',(math.pi*.5,0,0));m.legs(kn=((-.30,-.34,-.05),(.32,-.32,-.05)),ft=((-.38,-.18,-.92),(.38,-.16,-.92)));m.arm(-1,(-.56,-.22,.30),(-.52,-.52,.10+.25*u),'fist',(math.pi*.8,0,0));e=empty((-.42,-.60,.40+.30*u),m.chest);e.scale=(.86,)*3;e.rotation_euler=(0,.05*math.sin(t*6),0);ridesign(e)
+    y=yai((-1.10,1.8,-.10),.35);y.hd.set('neutral',look=(.6,0));y.legs();[y.arm(s_,(s_*.46,.0,.3),(s_*.42,-.1,.0),'open') for s_ in(-1,1)];k=ez(t/d);cam((-.05,-4.5+.35*k,1.02),(.10,0,.66),40,None)
+def r2(t,d,tk):                     # ขอเซ็นพี่วิน พี่วินก็มีสมุด
+    bgsoi();strip(x=-1.2);a=pop((t-d*.60)*3.2);m=ton((-.52,-.10,-.05),.55);m.hd.e.rotation_euler=(.10,.12,.15);m.hd.set('smile' if a<=0 else 'shock',talk=tk,look=(.6,.0));[m.arm(s_,(s_*.46,-.25,.30),(s_*.05,-.50,.52),'open',(math.pi,0,s_*.1)) for s_ in(-1,1)];m.legs()
+    w=win((.66,.05,-.02),-.35);w.legs();w.hd.set('neutral' if a<=0 else 'sly',look=(-.7,0));w.hd.e.rotation_euler=(0,0,-.10);w.arm(1,(.52,.0,.3),(.44,-.1,.0),'open');w.arm(-1,(-.54,-.20,.36),(-.30,-.55,.18+.36*max(0,a)),'hold',(math.pi*.85,0,0))
+    if a>0: book((-.30,-.68,.30+.40*a),'สมุดเซ็น','สาขาวินมอไซค์',(.04,0,.05),.92*max(.05,a),w.chest,'#c8551b')
+    k=ez(t/d);cam((.05,-4.4+.4*k,1.02),(.06,0,.80),42,None)
+def r3(t,d,tk):                     # ซ้อนท้ายไปตามบิล ผ่านปีต่างๆ
+    v=t*4.2;street();S_=8.4
+    for i in range(-1,5):
+        y=(i*3.2-v)%S_*1.0;pass
+    e=empty((0,-v,0));L=[]
+    for i,yr in enumerate(('2569','2560','2550','2540')):
+        y=1.6+i*2.5;L.append(sign((-1.05,y,-.10),(.62,.05,.40),'<rect width="620" height="400" fill="#2e9e4f"/><rect x="14" y="14" width="592" height="372" fill="none" stroke="#fff" stroke-width="14"/>'+txt('บิลปี',310,150,100,'#fff',wt=600)+txt(yr,310,320,180,'#fff'),620,400,(0,0,.2),0,e));tube([(-1.05,y+.04,-1.05),(-1.05,y+.04,-.25)],.03,mat('#c9ced6'),e,.005)
+    rr=random.Random(3);B=set(o.name for o in bpy.data.objects)
+    for i in range(7): palm((-2.9 if i%2 else 3.0)+rr.uniform(-.3,.3),i*2.6+1,1.0)
+    for i in range(5): house(-4.6 if i%2 else 4.7,i*3.4+2,['#cfe3c4','#f0d9a8','#f3c6b0','#d8d0ea','#cfe8ee'][i],['#8a4b3a','#c2553f','#4a7a8c'][i%3]);bush(2.1 if i%2 else -2.0,i*2.2+1,-1,.5)
+    strip(-4,16,.75)
+    for o in bpy.data.objects:
+        if o.name not in B and o.parent is None and o.type=='MESH': o.location.y-=v
+    bn=.03*abs(math.sin(t*19));bike((0,-1.6,-1.05+bn),math.pi/2+math.pi*0,'#c8352b');w=win((0,-1.72,.02+bn),0);w.hd.set('happy',look=(0,0));[w.arm(s_,(s_*.52,-.30,.34),(s_*.30,-.58,.12),'fist',(math.pi*.5,0,0)) for s_ in(-1,1)];w.legs(kn=((-.26,-.30,-.05),(.26,-.30,-.05)),ft=((-.28,-.05,-.80),(.28,-.05,-.80)))
+    m=ton((.0,-1.02,.16+bn),0);m.hd.set('cry',t=t,look=(.3,-.2));m.hd.e.location.x=.34;m.hd.e.rotation_euler=(0,.22+.05*math.sin(t*12),.1);[m.arm(s_,(s_*.55,-.25,.5),(s_*.40,-.62,.42),'fist',(math.pi*.5,0,0)) for s_ in(-1,1)]
+    cam((.55,-5.2,.75),(.0,-1.2,.42),36,None,.012*math.sin(t*23))
+def c5(t,d,tk):                     # ลุง ไม่ต้องประกาศก็ได้
+    bgsoi();sh=.012*math.sin(t*38);m=ton((sh,0,0),0);m.hd.e.rotation_euler=(-.05,sh*2,-.10);m.hd.set('shock',talk=.2+.8*tk,look=(.3,-.4));[m.arm(s_,(s_*.60,-.22,.55),(s_*(.42+.16*math.sin(t*22+s_)),-.62,.78),'open',(math.pi*.92,0,s_*.3)) for s_ in(-1,1)]
+    m.legs()
+    for f_,x,y,z,md in((win,-1.05,1.7,-.05,'happy'),(yai,1.0,1.5,-.10,'neutral'),(kid,.55,2.0,-.3,'happy')): o=f_((x,y,z),-.12*x);o.hd.set(md,look=(-.4*x,.0));o.legs();[o.arm(z_,(z_*.54,.0,.3),(z_*.45,-.1,.0),'open') for z_ in(-1,1)]
+    k=pop(t*3.2);cam((0,-3.9+.7*k,1.06),(0,0,.98),42,None)
+def z1(t,d,tk):                     # ยืมหมา หมาก็มีสมุดเซ็น
+    street();shop();pots(((-2.2,-.55),));a=pop((t-d*.52)*2.8);m=ton((-.46,-1.25,-.55),.70);m.chest.rotation_euler=(.12,0,0);m.hd.e.rotation_euler=(.06,.08,.12);m.hd.set('smile' if a<=0 else 'shock',talk=tk*.8,look=(.6,.35));m.arm(-1,(-.50,-.1,.26),(-.34,-.36,.10),'fist',(math.pi*.5,0,0));m.arm(1,(.44,-.32,.52),(.20,-.50,.80),'open',(math.pi,0,-.4));m.legs(kn=((-.20,-.42,.12),(.20,-.42,.12)),ft=((-.18,-.10,-.45),(.18,-.10,-.45)))
+    Dog((.62,-1.30,-1.05),-.45,t if a<=0 else 0,k=1.18)
+    if a>0: book((.52,-1.95,-.66+.10*(1-min(1,a))),'สมุดเซ็น','ไอ้ด่าง',(-.10,0,.10),.90*max(.05,a),None,'#3f7f4f')
+    p=pa((.30,.78,.02),0);p.hd.set('happy',look=(0,.4));[p.arm(s_,(s_*.55,-.1,.3),(s_*.42,-.4,.1),'fist',(math.pi*.5,0,0)) for s_ in(-1,1)]
+    k=ez(t/d);cam((.08,-5.2+.7*k,.45),(.08,-.9,.02+.06*k),40,None)
 def slats(x,ys,zs,bars,th=.06):
     """กำแพงมีช่องแสงอยู่นอกกล้อง ให้แสงลอดเป็นลาย"""
     m=mat('#222');y0,y1=ys;z0,z1=zs;L=[((x,-6+ (y0+6)/2,1),(.05,y0+6,8)),((x,(y1+8)/2,1),(.05,8-y1,8)),((x,(y0+y1)/2,(z1+6)/2),(.05,y1-y0,6-z1)),((x,(y0+y1)/2,(z0-3)/2),(.05,y1-y0,z0+3))]

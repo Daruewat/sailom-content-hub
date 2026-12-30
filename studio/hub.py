@@ -498,7 +498,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py')) if os.path.exists(f)];me=fresh()
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py'),J('studio','gpu3d.py')) if os.path.exists(f)];me=fresh()
     for n in range(8):                       # ตอนเปิดตัวเองใหม่ พอร์ตเดิมอาจยังปล่อยไม่ทัน
         try: srv=S(('127.0.0.1',PORT),H);break
         except OSError: time.sleep(2)
@@ -525,6 +525,9 @@ def main():
     except Exception as e: say('ตัวสำรองยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     try: import away as a_;a_.start(sys.modules[__name__]);away=a_
     except Exception as e: say('ตัวดูแลตอนไม่อยู่ยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
+    g3=None
+    try: import gpu3d as g3;g3.start(sys.modules[__name__])
+    except Exception as e: say('ตัววาด 3 มิติยังใช้ไม่ได้ ทำคลิปได้ตามปกติ',type(e).__name__,e)
     say('เปิดค้างไว้ได้เลย ย่อหน้าต่างนี้ได้ แต่อย่าปิด');asked=False;first=True;wait=0
     while True:
         away.tick()
@@ -537,7 +540,7 @@ def main():
                         patch(i,{'clip':{**it['clip'],'tries':n,**({'state':'queued','msg':'ทำต่อจากที่ค้าง'} if n<6 else {'state':'error','error':'ทำค้างซ้ำหลายรอบ พักไว้ก่อน บอก Claude ได้เลย'})}})
                 beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่');e=ready_draw();say('ตัวช่วยวาดภาพพร้อม' if not e else 'ตัวช่วยวาดภาพยังไม่พร้อม '+e)
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ก่อนเริ่มงานถัดไป
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();away.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();away.stop();g3 and g3.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
