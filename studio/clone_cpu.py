@@ -33,9 +33,20 @@ def thnum(t):
 def RD(s): return s.get('read') or (thnum(s['narration']) if re.search(r'\d',s['narration']) else s['narration'])   # คำที่ให้เสียงอ่าน ซับยังเป็นตัวเลข
 def norm(t): return re.sub(r'[^\u0e01-\u0e4e]','',t)
 def ST(s): return re.sub(r'[^A-Za-z ,-]','',str(s.get('style') or ''))[:80].strip()   # น้ำเสียงที่อยากได้ เป็นภาษาอังกฤษ เช่น cheerful, playful
+CAST='สวัสดีครับทุกคน วันนี้อากาศดีจังเลยนะ เดี๋ยวแวะไปซื้อของที่ร้านหน้าปากซอยก่อน แล้วค่อยกลับมากินข้าวด้วยกัน'
+def CS(s):
+    """นักพากย์ประจำตัวละคร: cast=ชื่อ desc=ลักษณะเสียง (อังกฤษ) สร้างเสียงคนใหม่ครั้งเดียวแล้วใช้คนเดิมทุกตอน ไม่ต้องดัดเสียงใคร  fine=จำนวนขั้น ละเอียดขึ้น ไม่ยืดเสียงซ้ำ"""
+    c=str(s.get('cast') or '');c=c if re.fullmatch(r'[a-z]{2,20}',c) else '';d=re.sub(r'[^A-Za-z0-9 ,-]','',str(s.get('desc') or ''))[:160].strip();f=s.get('fine');f=max(10,min(40,f)) if type(f) is int else 0
+    return [c if d else '',d if c else '',f] if (c and d) or f else []
+def castref(m,c,d,f,cache):
+    p=os.path.join(cache,'cast_'+c+'_'+hashlib.md5(d.encode()).hexdigest()[:8]+'.wav')
+    if not os.path.exists(p):
+        import torch,soundfile as sf
+        torch.manual_seed(SEED);t=CAST if 'female' not in d else CAST.replace('ครับ','ค่ะ');w=m.generate(text=f'({d}){t}',cfg_value=2.0,inference_timesteps=f or STEPS);sf.write(p+'.part.wav',w,m.tts_model.sample_rate);os.replace(p+'.part.wav',p)
+    return p
 def ids(S,ref):
     r=hashlib.md5(open(ref,'rb').read()).hexdigest()
-    return [hashlib.md5(json.dumps([r,TEMPO,STEPS,RD(s),s.get('take',0)]+([ST(s)] if ST(s) else [])).encode()).hexdigest()[:16] for s in S]
+    return [hashlib.md5(json.dumps([r,TEMPO,STEPS,RD(s),s.get('take',0)]+([ST(s)] if ST(s) else [])+CS(s)).encode()).hexdigest()[:16] for s in S]
 def load(dt):
     import torch
     if os.environ.get('CLIP_THREADS'): torch.set_num_threads(int(os.environ['CLIP_THREADS']))
@@ -43,12 +54,13 @@ def load(dt):
     if dt: V.pick_runtime_dtype=lambda d,c:dt
     from voxcpm import VoxCPM
     return VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu')
-def gen(m,text,ref,rt,seed,out,style=''):
+def gen(m,text,ref,rt,seed,out,style='',fine=0,cast=False):
     import torch,soundfile as sf
     torch.manual_seed(seed);# มีน้ำเสียงกำกับ: ใช้ต้นแบบเฉพาะเนื้อเสียง ไม่พูดต่อจากต้นแบบ จะได้ไม่ติดจังหวะเดิมมาด้วย
-    q={'text':f'({style}){text}','reference_wav_path':ref} if style else {'text':text,'reference_wav_path':ref,'prompt_wav_path':ref,'prompt_text':rt}
-    w=m.generate(**q,cfg_value=2.0,inference_timesteps=STEPS)
+    q={'text':f'({style}){text}','reference_wav_path':ref} if style else {'text':text,'reference_wav_path':ref} if cast else {'text':text,'reference_wav_path':ref,'prompt_wav_path':ref,'prompt_text':rt}
+    w=m.generate(**q,cfg_value=2.0,inference_timesteps=fine or STEPS)
     sf.write(out+'.raw.wav',w,m.tts_model.sample_rate)
+    if fine: os.replace(out+'.raw.wav',out);return len(w)/m.tts_model.sample_rate
     subprocess.run(['ffmpeg','-v','error','-y','-i',out+'.raw.wav','-af',f'atempo={TEMPO}',out+'.part.wav'],check=True);os.remove(out+'.raw.wav');os.replace(out+'.part.wav',out);return len(w)/m.tts_model.sample_rate
 def pending(I,best,k): return [i for i,h in enumerate(I) if best.get(h,[0,0])[0]<GOOD and best.get(h,[0,-1])[1]<k]
 def who(proj,ref,txt):
@@ -76,7 +88,8 @@ def main(a):
         if not todo: return
         rt=open(a[3],encoding='utf-8').read();print('กำลังโหลดโมเดลเสียง...' if os.environ.get('CLIP_UI') else 'load',flush=True);m=load(os.environ.get('CLIP_DTYPE'));t0=time.time();tot=sum(len(S[i]['narration']) for i in todo);done=0
         for n,i in enumerate(todo,1):
-            gen(m,RD(S[i]),a[2],rt,SEED+S[i].get('take',0)*10+k,f'{c}/{I[i]}.r{k}.wav',ST(S[i]));done+=len(S[i]['narration']);left=(time.time()-t0)/done*(tot-done)/60
+            q=CS(S[i]);cr=castref(m,q[0],q[1],q[2],c) if q and q[0] else None
+            gen(m,RD(S[i]),cr or a[2],rt,SEED+S[i].get('take',0)*10+k,f'{c}/{I[i]}.r{k}.wav',ST(S[i]),q[2] if q else 0,bool(cr));done+=len(S[i]['narration']);left=(time.time()-t0)/done*(tot-done)/60
             print(f'พากย์แล้ว {n}/{len(todo)} ประโยค เหลืออีกราว {left:.0f} นาที' if os.environ.get('CLIP_UI') else f'spoken {n}/{len(todo)}',flush=True)
     elif a[0]=='check':
         S=jl(a[1])['scenes'];c,o,k=a[4],a[5],int(a[6]);I=ids(S,a[2]);best=jl(c+'/best.json',{});L=pending(I,best,k);h=asr() if L else None
