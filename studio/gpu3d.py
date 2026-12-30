@@ -34,7 +34,10 @@ def run(job):
     o=D('out',job['id']);os.makedirs(o,exist_ok=True);log=open(H.J('logs','gpu3d.txt'),'w',encoding='utf-8',errors='replace');env={**os.environ,'T3_LIB':D('lib'),'T3_FONTS':H.J('studio','fonts'),'PYTHONUTF8':'1'}
     P=subprocess.Popen([exe(),'-b','--factory-startup','--python-exit-code','7','--python',D('rend.py'),'--',D('job.json'),o],cwd=D(),stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=(0x08000000|0x4000) if NT else 0);t0=time.time()
     while P.poll() is None:
-        if STOP.wait(5): P.terminate();return
+        if STOP.wait(3) or H.BUSY.is_set():                       # คอมกำลังทำคลิป แรมไม่พอสองงาน หลบก่อนแล้วค่อยวาดต่อ
+            P.terminate();P.wait();L=glob.glob(os.path.join(o,'*','*.jpg'))
+            if L: os.remove(max(L,key=os.path.getmtime))          # ภาพสุดท้ายอาจเขียนไม่ครบ วาดใหม่
+            stat(state='wait',id=job['id'],frames=max(0,len(L)-1));return 'wait'
         t=heat();pf=D('pause')
         if t and t>=82: open(pf,'w').write('hot')
         elif os.path.exists(pf) and (not t or t<74): os.remove(pf)
@@ -49,14 +52,15 @@ def loop():
     os.makedirs(D(),exist_ok=True)
     while not STOP.wait(10):
         f=D('job.json')
-        if not os.path.exists(f): continue
+        if not os.path.exists(f) or H.BUSY.is_set(): continue
         try:
             job=json.load(open(f,encoding='utf-8'));mark=D('done.json');done=json.load(open(mark)) if os.path.exists(mark) else {}
             if done.get(job['id'],0)>=3 or done.get(job['id'])==-1: continue
             try:
                 if not exe(): H.say('กำลังลง Blender แยกโฟลเดอร์');fetch()
                 if STOP.is_set(): return
-                H.say('เริ่มวาดการ์ตูน 3 มิติด้วยการ์ดจอ',job['id']);run(job)
+                H.say('เริ่มวาดการ์ตูน 3 มิติด้วยการ์ดจอ',job['id'])
+                if run(job)=='wait': continue
                 if STOP.is_set(): return
                 done[job['id']]=-1
             except Exception as e: done[job['id']]=done.get(job['id'],0)+1;stat(state='error',id=job['id'],err=str(e)[:300]);H.say('วาด 3 มิติไม่สำเร็จ',type(e).__name__,str(e)[:160])

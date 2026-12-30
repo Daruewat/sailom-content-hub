@@ -29,7 +29,7 @@ class Unlinked(Exception): pass
 class _NoWatch:                                # ไม่มีไฟล์ watch.py ก็ทำคลิปได้ตามเดิม
     def __getattr__(s,k): return lambda *a,**q:None
 watch=_NoWatch();yt=_NoWatch();fb=_NoWatch();shopee=_NoWatch();stats=_NoWatch();keep=_NoWatch();away=_NoWatch();QUIT=threading.Event()
-LK=threading.RLock()
+LK=threading.RLock();BUSY=threading.Event()
 def locked(f):
     def g(*a,**k):
         with LK: return f(*a,**k)
@@ -373,6 +373,11 @@ def ready_draw():
     r=subprocess.run([sys.executable,'-c','import motion,fish'+(',real' if os.path.exists(J('studio','real.py')) else '')],cwd=J('studio'),capture_output=True,text=True,encoding='utf-8',errors='replace')
     if r.returncode==0: return None
     open(J('logs','last.txt'),'a',encoding='utf-8').write('\n== ready_draw\n'+r.stderr[-3000:]);return (r.stderr.strip().splitlines() or ['?'])[-1][:160]
+def turn(i,it):
+    """ทำคลิปทีละงาน ระหว่างนี้ตัววาด 3 มิติหยุดคืนแรมให้ เสร็จแล้ววาดต่อจากเดิม"""
+    BUSY.set()
+    try: work(i,it)
+    finally: BUSY.clear()
 def work(i,it):
     import importlib;M=importlib.import_module('make');P=it.get('proj');c=dict(it.get('clip') or {});t=time.time();title=it.get('title') or (P or {}).get('title') or i
     def put(**k): c.update(k);patch(i,{'clip':c})
@@ -544,7 +549,7 @@ def main():
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
-                else: work(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
+                else: turn(*min(q,key=lambda x:(x[1].get('clip') or {}).get('t',0)));beat('idle','พร้อมทำงาน',True);snapshot(True);continue
             if pend() and not busy_elsewhere(): recover()
             nudge()
             if st['state']!='idle' and not q: beat('idle','พร้อมทำงาน')
