@@ -397,8 +397,8 @@ var CH={
     steps:[['เลือกหัวข้อสอน','auto'],['เขียนสคริปต์สอน พร้อมรายการข้อเท็จจริงที่ต้องตรวจ','auto'],['ตรวจข้อเท็จจริงกับประสบการณ์จริงของคุณ','me'],['เสียงบรรยายภาษาไทย','auto'],['ภาพการ์ตูนอธิบายวิธีและแผนภาพ','auto'],['ตัดต่อ ใส่ซับ ตัด Shorts','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ Facebook, IG, TikTok, YouTube ตามเวลาที่ตั้ง','prep']],
     note:'เป็นช่องให้ความรู้ ข้อมูลต้องถูกต้อง AI มักเขียนผิดเรื่องชนิดเหยื่อ ขนาดสาย และพฤติกรรมปลา คุณต้องตรวจทุกเรื่องก่อนอนุมัติ ภาพเหยื่อและปลาให้ใช้แผนภาพเรียบง่าย ไม่ให้ AI วาดรายละเอียดที่ผิดจริง และใส่ลิงก์พรานปลาเมื่อเว็บพร้อม'},
   pj:{name:'ร้านป้าแจ๋ว',at:'@ranpajaew',bio:'ทั้งซอยเซ็นไว้ก่อน มีแต่หมาที่จ่ายสด',sub:'การ์ตูนตลก 3 มิติ เรื่องวุ่นๆ ของคนในซอย จบในตอน',color:'#8BD450',lang:'th',plats:ALLP,
-    steps:[['เขียนบทและมุก (Claude ในแชท)','prep'],['พากย์เสียงตัวละคร','auto'],['วาดการ์ตูน 3 มิติด้วยการ์ดจอ','auto'],['ตัดต่อ ใส่ซับ เพลง เสียงเอฟเฟกต์ (Claude ในแชท)','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube และ Facebook ตามเวลาที่ตั้ง','prep']],
-    note:'อยากได้ตอนใหม่ บอก Claude ในแชทได้เลย เล่ามุกหรือเรื่องที่เจอมาก็ได้ ตัวละครประจำ: ป้าแจ๋ว ต้น ลุง ยาย พี่วิน น้องแว่น ไอ้ด่าง'},
+    steps:[['คิดเรื่อง เขียนบทและมุก (Claude ทำเองตามเวลา)','auto'],['พากย์เสียงตัวละคร','auto'],['วาดการ์ตูน 3 มิติด้วยการ์ดจอ','auto'],['ตัดต่อ ใส่ซับ เพลง เสียงเอฟเฟกต์ (Claude ทำเองตามเวลา)','auto'],['ตรวจและกดอนุมัติ','me'],['โพสต์ YouTube และ Facebook ตามเวลาที่ตั้ง','prep']],
+    note:'ตอนใหม่มาเองเรื่อยๆ รอแค่คุณอนุมัติ มีมุกหรือเรื่องที่เจอมา เล่าให้ Claude ในแชทได้ ตัวละครประจำ: ป้าแจ๋ว ต้น ลุง ยาย พี่วิน น้องแว่น ไอ้ด่าง'},
   mc:{name:'JSL TV',at:'@JSLTV',url:'https://www.youtube.com/@JSLTV',bio:'สอนและรีวิวมอด แมพ มายคราฟ ทำตามได้ทันที',pf:'https://yt3.googleusercontent.com/QeAos2fmvRWjFJPOfKIbbZ45vxWJJu3nX7TKy4YcFgkJAbxIFFYM7qenEcv_AcyjwJP9UQ=s280-c-k-c0x00ffffff-no-rj',bn:'https://yt3.googleusercontent.com/ET4oc-Mj5jEgWg3N7PezZmRoPIDjYaNeEbTEd3VHlkxuWrFVKTww3_jUGlZ-O7LWwIzJ57J6JAI=w1707-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj',sub:'สอนมายคราฟแบบสั้น ทำตามได้ทันที (youtube.com/@jsltv)',color:'var(--ch5)',lang:'th',plats:ALLP,
     steps:[['เลือกหัวข้อและเช็กกับเวอร์ชันล่าสุด','auto'],['เขียนบทและลิสต์อัดหน้าจอ','auto'],['อัดหน้าจอเกมตามลิสต์ ไม่ต้องพูด','me'],['ใส่เสียงโคลน ตัดต่อ ใส่ซับ ทำปก ตัด Shorts','prep'],['ตรวจและกดอนุมัติ','me'],['โพสต์ตามเวลาที่ตั้ง','me']],
     note:'ต้องใช้ภาพเกมจริง คอมทำคลิปให้เองทั้งหมดไม่ได้ อัดหน้าจอเสร็จแล้วบอก Claude ในแชทให้ตัดต่อ ลองคำสั่งในเกมจริงก่อนทุกครั้ง และสอนด้วยตัวเกมแท้'}
@@ -1390,13 +1390,13 @@ function edPrompt(k,L,E,arc){
 var FLOG='fix-log',fixPlan=null,fixRun=0;
 function fixNotes(k){var l=((items[FLOG]||{}).list||[]).filter(function(x){return x.ch===k}).slice(-10);return l.length?'\nเจ้าของช่องเคยแจ้งให้แก้เรื่องพวกนี้ อย่าทำพลาดซ้ำ:\n'+l.map(function(x){return '- '+x.t}).join('\n')+'\n':''}
 function fixLog(k,t){var l=((items[FLOG]||{}).list||[]).filter(function(x){return x.t!==t});l.push({ch:k,t:t});save(FLOG,{kind:'cfg',list:l.slice(-60),t:Date.now()})}
-function fixable(it){var P=it&&it.proj;return !!(P&&P.scenes&&P.scenes.length&&!P.foot&&!P.join&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&it.stage!=='posted')}
+function fixable(it){var P=it&&it.proj;if(it&&it.ch==='pj')return (it.clip||{}).state==='done'&&it.stage!=='posted';return !!(P&&P.scenes&&P.scenes.length&&!P.foot&&!P.join&&CH[it.ch]&&CH[it.ch].story&&(it.clip||{}).state==='done'&&it.stage!=='posted')}
 function isUp(it){return !!((it.yt||{}).id||(it.fb||{}).id)}
 function fixShut(){fixPlan=null;fixRun++;$('fixPane').hidden=true;$('fixPlan').hidden=true;$('fixMsg').textContent='';$('fixTx').value='';$('fixGo').disabled=false}
 function fixUi(){var it=editing&&items[editing],on=fixable(it),f=on&&it.fix;$('fixRow').hidden=!on;if(!on)return;
-  var w=f&&f.state==='claude';$('fixNow').hidden=!w;if(w)$('fixNow').textContent='แจ้งแก้ไว้แล้ว: '+f.text+' ไปที่หน้าแรก กด "คัดลอกข้อความ" แล้ววางในแชท Claude';$('fixGo').hidden=!sample||isUp(it)}
-function openFix(){var it=items[editing];if(!fixable(it))return;var s=$('fixAt');s.textContent='';var add=function(v,t){var o=el('option',null,t);o.value=v;s.appendChild(o)};add('','ทั้งคลิป หรือไม่แน่ใจ');it.proj.scenes.forEach(function(x,i){add(String(i+1),'ฉาก '+(i+1)+': '+x.narration.slice(0,48))});add('cover','ภาพปก');
-  $('fixPane').hidden=false;$('fixMsg').textContent=isUp(it)?'คลิปนี้ส่งขึ้น YouTube หรือ Facebook แล้ว ต้องให้ Claude เปลี่ยนไฟล์ที่นั่นด้วย จะได้ไม่ลงซ้ำ':'';$('fixTx').focus()}
+  var w=f&&f.state==='claude';$('fixNow').hidden=!w;if(w)$('fixNow').textContent='แจ้งแก้ไว้แล้ว: '+f.text+' Claude จะเข้ามาแก้ในรอบถัดไป ถ้ารีบ ไปหน้าแรก กด "คัดลอกข้อความ" แล้ววางในแชท';$('fixGo').hidden=!sample||isUp(it)}
+function openFix(){var it=items[editing];if(!fixable(it))return;var s=$('fixAt');s.textContent='';var add=function(v,t){var o=el('option',null,t);o.value=v;s.appendChild(o)};add('','ทั้งคลิป หรือไม่แน่ใจ');((it.proj||{}).scenes||[]).forEach(function(x,i){add(String(i+1),'ฉาก '+(i+1)+': '+x.narration.slice(0,48))});add('cover','ภาพปก');
+  $('fixPane').hidden=false;if(it.ch==='pj')$('fixGo').hidden=true;$('fixMsg').textContent=isUp(it)?'คลิปนี้ส่งขึ้น YouTube หรือ Facebook แล้ว ต้องให้ Claude เปลี่ยนไฟล์ที่นั่นด้วย จะได้ไม่ลงซ้ำ':'';$('fixTx').focus()}
 $('fixOpen').onclick=function(){if($('fixPane').hidden)openFix();else fixShut()};
 function fixText(){var t=$('fixTx').value.trim();if(!t)$('fixMsg').textContent='พิมพ์บอกก่อนว่าเห็นอะไรแปลก';return t}
 function fixPrompt(it,at,t){var S=it.proj.scenes,v=specPrompt(it.ch,S),i=v.indexOf('\nภาพปก');v=i>0?v.slice(0,i):v;
@@ -1417,7 +1417,7 @@ function applyFix(it,R){var P=JSON.parse(JSON.stringify(it.proj)),S=P.scenes,out
 /* เว็บเรียก Claude เองไม่ได้ จึงเตรียมข้อความให้วางในแชท และค้างไว้บนหน้าแรกจนกว่าจะแก้ */
 function fixAll(){return Object.keys(items).filter(function(k){var i=items[k];return live(i)&&i.fix&&i.fix.state==='claude'}).map(function(k){var i=items[k];return '- "'+i.title+'"'+(i.fix.at==='cover'?' ภาพปก':i.fix.at?' ฉาก '+i.fix.at:'')+': '+i.fix.text})}
 function fixCopy(b){var t='ช่วยแก้ตามที่แจ้งไว้ในเว็บ\n'+fixAll().join('\n');try{navigator.clipboard.writeText(t).then(function(){toast('คัดลอกแล้ว ไปวางในแชท Claude ได้เลย',null,8000)},function(){toast('คัดลอกไม่ได้ พิมพ์ในแชทว่า "ดูที่แจ้งแก้"',null,8000)})}catch(e){toast('พิมพ์ในแชท Claude ว่า "ดูที่แจ้งแก้"',null,8000)}}
-function renderFix(){var L=fixAll();$('fixBar').hidden=!L.length;$('fixBarT').textContent=L.length?'มี '+L.length+' เรื่องรอ Claude แก้ วางข้อความในแชทเพื่อเริ่ม':''}
+function renderFix(){var L=fixAll();$('fixBar').hidden=!L.length;$('fixBarT').textContent=L.length?'มี '+L.length+' เรื่องรอ Claude แก้ Claude จะเข้ามาดูเองวันละ 3 รอบ ถ้ารีบค่อยวางข้อความในแชท':''}
 $('fixBarB').onclick=function(){fixCopy()};
 function fixSave(id,at,t,why){save(id,Object.assign({},items[id],{fix:{text:t,at:at,why:why||'',state:'claude',t:Date.now()}}));if(editing===id){fixShut();fixUi()}fixCopy()}
 $('fixAsk').onclick=function(){var t=fixText();if(t)fixSave(editing,$('fixAt').value,t)};
@@ -1476,7 +1476,7 @@ function autoEp(k,self){
 /* เติมคลิปเอง: ช่องที่เปิดไว้เหลือคลิปไม่ถึง 3 ให้ทำเพิ่ม วันละไม่เกิน 1 คลิปต่อช่อง ทำเมื่อเว็บเปิดอยู่ (คอมเปิดเว็บให้เองวันละครั้งถ้าถึงเวลา) */
 var AUTO='auto-cfg',KEEP=5,DAY=20*36e5,refBusy=false;
 /* มีคลิปพอไปอีกกี่วัน = วันที่ตั้งเวลาไว้ไกลสุด + คลิปที่ทำแล้วแต่ยังไม่ได้ตั้งเวลา (คลิปรวมเต็มเรื่องที่รออยู่ไม่นับ) ต้องตรงกับ cover ใน hub.py */
-function cover(k){var far=0,wait=0,d0=new Date();d0.setHours(0,0,0,0);Object.keys(items).forEach(function(i){var x=items[i],s=(x.clip||{}).state;if(x.kind||x.ch!==k||x.stage==='posted'||!s||s==='error')return;if(x.stage==='sched'&&x.at)far=Math.max(far,Math.round((new Date(x.at.slice(0,10)+'T00:00')-d0)/864e5));else if(!(x.proj&&x.proj.join))wait++});return far+wait}
+function cover(k){var far=0,wait=0,d0=new Date();d0.setHours(0,0,0,0);Object.keys(items).forEach(function(i){var x=items[i],s=(x.clip||{}).state;if(x.kind||x.arc||x.ch!==k||x.stage==='posted'||!s||s==='error')return;if(x.stage==='sched'&&x.at)far=Math.max(far,Math.round((new Date(x.at.slice(0,10)+'T00:00')-d0)/864e5));else if(!(x.proj&&x.proj.join))wait++});return far+wait}
 var ROBOT=/[?&]auto=1/.test(location.search);if(ROBOT)setTimeout(function bye(){if(mkBusy||busy||plBusy||shopBusy)setTimeout(bye,3e5);else location.replace('about:blank')},24e5);
 function setAuto(o){var n=Object.assign({kind:'cfg'},items[AUTO]||{},o);save(AUTO,n)}
 function refill(){var c=items[AUTO],pc=pcState();if(!c||!sample||mkBusy||busy||refBusy)return;

@@ -221,7 +221,7 @@ def cover(I,k,now=None):
     """มีคลิปพอไปอีกกี่วัน นับแบบเดียวกับ cover ในเว็บ"""
     day=lambda s:int(time.mktime(time.strptime(s,'%Y-%m-%d'))//1);d0=day(time.strftime('%Y-%m-%d',time.localtime(now)));far=wait=0
     for x in I:
-        if x.get('kind') or x.get('ch')!=k or x.get('stage')=='posted' or (x.get('clip') or {}).get('state') in(None,'error'): continue
+        if x.get('kind') or x.get('arc') or x.get('ch')!=k or x.get('stage')=='posted' or (x.get('clip') or {}).get('state') in(None,'error'): continue
         if x.get('stage')=='sched' and x.get('at'): far=max(far,round((day(x['at'][:10])-d0)/86400))
         elif not (x.get('proj') or {}).get('join'): wait+=1
     return far+wait

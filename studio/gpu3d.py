@@ -48,6 +48,12 @@ def run(job):
         k=s['k'];d=os.path.join(o,k);n0=min(int(os.path.basename(f)[:4]) for f in glob.glob(os.path.join(d,'*.jpg')))
         subprocess.run([F,'-v','error','-y','-framerate',str(job.get('fps',24)),'-start_number',str(n0),'-i',os.path.join(d,'%04d.jpg'),'-c:v','libx264','-preset','veryfast','-crf','14','-pix_fmt','yuv420p',os.path.join(o,k+'.mp4')],check=True,creationflags=0x08000000 if NT else 0)
     stat(state='done',id=job['id'],sec=round(time.time()-t0));H.say('วาดการ์ตูน 3 มิติเสร็จ',job['id'],f'{(time.time()-t0)/60:.0f} นาที')
+def tidy(now,done):
+    """คืนพื้นที่: ตอนเก่าที่รวมเป็นวิดีโอรายฉากแล้ว ลบเฉพาะภาพทีละเฟรม เก็บวิดีโอไว้"""
+    for i,v in done.items():
+        if i==now or v!=-1: continue
+        for m in glob.glob(D('out',glob.escape(i),'*.mp4')):
+            if os.path.getsize(m)>10000: shutil.rmtree(m[:-4],ignore_errors=True)
 def loop():
     os.makedirs(D(),exist_ok=True)
     while not STOP.wait(10):
@@ -59,6 +65,7 @@ def loop():
             try:
                 if not exe(): H.say('กำลังลง Blender แยกโฟลเดอร์');fetch()
                 if STOP.is_set(): return
+                tidy(job['id'],done)
                 H.say('เริ่มวาดการ์ตูน 3 มิติด้วยการ์ดจอ',job['id'])
                 if run(job)=='wait': continue
                 if STOP.is_set(): return
