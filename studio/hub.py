@@ -147,6 +147,7 @@ def inbox():
             if isinstance(e,urllib.error.HTTPError) and e.code in(401,429,500,503): raise
             d='error';say('คำสั่งจากแชทใช้ไม่ได้',os.path.basename(f),e);open(J('logs','inbox-error.txt'),'a',encoding='utf-8').write(f'{f}: {e}\n')
         os.makedirs(J('inbox',d),exist_ok=True);os.replace(f,J('inbox',d,os.path.basename(f)))
+    if n and 'keep' in sys.modules: sys.modules['keep'].WAKE.set()   # คลิปที่ส่งมาจากแชทให้ดูในเว็บได้เลย ไม่ต้องรอครึ่งชั่วโมง
     if n: say(f'อัปเดตเว็บตามที่สั่งในแชท {n} รายการ');snapshot(True)
 # ---------- วิดีโอสินค้าที่ถ่ายเอง: หนึ่งสินค้าหนึ่งโฟลเดอร์ใต้ "สินค้า" ----------
 VIDS=('.mp4','.mov','.m4v','.3gp','.webm','.mkv','.jpg','.jpeg','.png','.webp');_foot=0;_live=False
