@@ -119,6 +119,15 @@ def inbox():
                 if o['op']=='cover':                       # เปลี่ยนภาพปก ทำตอนว่างหลังคลิปเสร็จ
                     if not re.fullmatch(r'[\w-]{1,80}',o['id']) or not isinstance(o['cover'],dict): raise ValueError('cover')
                     q=pend();q[o['id']]=o['cover'];pend(q);continue
+                if o['op']=='join':                        # คลิปยาวส่งมาเป็นท่อน ต่อกลับเป็นไฟล์เดียวในโฟลเดอร์คลิป
+                    t=os.path.realpath(J('clips',*str(o['to']).split('/')));b=b''
+                    if not t.startswith(os.path.realpath(J('clips'))+os.sep) or not t.endswith('.mp4') or not re.fullmatch(r'[\w-]{1,60}',o['id']): raise ValueError('join')
+                    ps=[J('inbox','parts',f"{o['id']}.{k}") for k in range(int(o['n']))]
+                    for p in ps:
+                        if not os.path.exists(p): raise ValueError('ท่อนไม่ครบ '+p)
+                        b+=open(p,'rb').read()
+                    if hashlib.sha256(b).hexdigest()!=o['sha']: raise ValueError('ไฟล์ที่ต่อไม่ตรงต้นฉบับ')
+                    os.makedirs(os.path.dirname(t),exist_ok=True);open(t+'.tmp','wb').write(b);os.replace(t+'.tmp',t);[os.remove(p) for p in ps];say('ต่อไฟล์คลิปแล้ว',os.path.basename(t),len(b)>>20,'MB');continue
                 if o['op']=='art':                         # ภาพที่ Claude วาดเพิ่ม เข้าคลังแล้วตัดออกจากรายการที่รอวาด
                     if not re.fullmatch(r'art-[\w-]{1,60}',o['id']) or o['ch'] not in('tuppa','fish') or not isinstance(o['art'],dict) or not str(o['pic']).startswith('data:image/jpeg;base64,'): raise ValueError('art')
                     patch(o['id'],{'kind':'art','ch':o['ch'],'t':str(o['t'])[:120],'art':o['art'],'pic':o['pic'],'score':10,'created':int(time.time()*1000)},exists=None);n+=1

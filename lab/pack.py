@@ -10,12 +10,14 @@ for k in O:
     for a,b,l,_k in C.get(k,[]): L.append((t0+p0+a*(p1-p0),t0+min(n/24,p0+b*(p1-p0)),l))
     t0+=n/24
 P='/mnt/user-data/outputs/pcs/pack/';os.makedirs(P,exist_ok=True);nm=re.sub(r'[\\/:*?"<>|!]','',ti)
-import subprocess
-if os.path.getsize(mp4)>24e6: subprocess.run(['ffmpeg','-v','error','-y','-i',mp4,'-c:v','libx264','-preset','slow','-crf','23','-maxrate','3300k','-bufsize','6600k','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',P+i+'.mp4'],check=True)   # ส่งลงคอมได้ไม่เกิน 25 MB
-else: shutil.copy(mp4,P+i+'.mp4')
-0;shutil.copy(cv+' ปกแนวตั้ง.jpg',P+i+'v.jpg');shutil.copy(cv+' ปกแนวนอน.jpg',P+i+'h.jpg')
+import hashlib
+b=open(mp4,'rb').read();N=22<<20;PT=[]
+if len(b)<24e6: shutil.copy(mp4,P+i+'.mp4')
+else:   # ส่งได้ไม่เกิน 25 MB ต่อไฟล์ เลยตัดเป็นท่อนให้คอมต่อ
+    for x in range(0,len(b),N): open(P+f'{i}.{x//N}','wb').write(b[x:x+N]);PT.append(f'{i}.{x//N}')
+shutil.copy(cv+' ปกแนวตั้ง.jpg',P+i+'v.jpg');shutil.copy(cv+' ปกแนวนอน.jpg',P+i+'h.jpg')
 open(P+i+'.srt','w',encoding='utf-8').write('\n'.join(f'{x+1}\n{f(a)} --> {f(b)}\n{l}\n' for x,(a,b,l) in enumerate(L)));open(P+i+'.item','w').write(i)
 import time;pl=['YouTube Shorts','Facebook Reels']
-json.dump({'ops':[{'op':'add','id':i,'fields':{'ch':'pj','plat':pl[0],'plats':pl,'title':ti,'note':'\n'.join(x[2] for x in L),'cap':cap,'link':'','stage':'review','ready':True,'at':'','scenes':[],'style':'','clip':{'state':'done','pct':100,'msg':'','weak':[],'folder':'ร้านป้าแจ๋ว/'+nm,'t':int(time.time()*1000),'doneAt':int(time.time()*1000),'took':8400}}}]},open(P+i+'.json','w'),ensure_ascii=False)
+json.dump({'ops':([{'op':'join','id':i,'to':f'ร้านป้าแจ๋ว/{nm}/{nm} แนวตั้ง.mp4','n':len(PT),'sha':hashlib.sha256(b).hexdigest()}] if PT else [])+[{'op':'add','id':i,'fields':{'ch':'pj','plat':pl[0],'plats':pl,'title':ti,'note':'\n'.join(x[2] for x in L),'cap':cap,'link':'','stage':'review','ready':True,'at':'','scenes':[],'style':'','clip':{'state':'done','pct':100,'msg':'','weak':[],'folder':'ร้านป้าแจ๋ว/'+nm,'t':int(time.time()*1000),'doneAt':int(time.time()*1000),'took':8400}}}]},open(P+i+'.json','w'),ensure_ascii=False)
 B='C:\\Users\\darue\\Downloads\\SailomClip\\';d=B+'clips\\ร้านป้าแจ๋ว\\'+nm+'\\'
-print(json.dumps([dict(stagedPath=P+i+a,devicePath=d+b) for a,b in(('.mp4',nm+' แนวตั้ง.mp4'),('.srt',nm+'.srt'),('v.jpg',nm+' ปกแนวตั้ง.jpg'),('h.jpg',nm+' ปกแนวนอน.jpg'),('.item','.item'))]+[dict(stagedPath=P+i+'.json',devicePath=B+'inbox\\v2\\'+i+'.json')],ensure_ascii=False))
+print(json.dumps([dict(stagedPath=P+i+a,devicePath=d+b) for a,b in((() if PT else (('.mp4',nm+' แนวตั้ง.mp4'),))+(('.srt',nm+'.srt'),('v.jpg',nm+' ปกแนวตั้ง.jpg'),('h.jpg',nm+' ปกแนวนอน.jpg'),('.item','.item')))]+[dict(stagedPath=P+x,devicePath=B+'inbox\\parts\\'+x) for x in PT]+[dict(stagedPath=P+i+'.json',devicePath=B+'inbox\\v2\\'+i+'.json')],ensure_ascii=False))
