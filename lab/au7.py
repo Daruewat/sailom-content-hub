@@ -1,6 +1,6 @@
 """เสียงชุดนุ่ม: ไม่ดัดเสียง ไม่เร่ง ไม่ตัดลมหายใจ ตัดแค่หัวท้าย -> v6_*.npy dur6.json และไฟล์ฟัง"""
 import sys,os,json,subprocess;sys.path[:0]=['/tmp/g3','/tmp/py','/home/claude/sailom-content-hub/studio'];os.chdir('/tmp/py')
-import numpy as np,warp as w,clone_cpu as c,sfx,render
+import numpy as np,wv as w,clone_cpu as c,sfx,render
 R='/mnt/user-data/uploads/Downloads/SailomClip/cache/';SR=48000;F=24;C=json.load(open(f'/tmp/g3/{sys.argv[2]}.json'));v=json.load(open(C['voice']));T=sys.argv[2];B=json.load(open(R+'voice/best.json'));ID={}
 for q,r in(('a','ref_93769870ef'),('b','ref_249f474745')): ID.update(zip(v['k'+q],c.ids(v[q]['scenes'],R+r+'.wav')))
 ID.update(C.get('ids',{}))
