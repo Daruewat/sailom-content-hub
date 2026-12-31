@@ -1,6 +1,6 @@
 """ตัวเชื่อมคอมกับเว็บรวมงาน: รับงานจากเว็บ ทำคลิป รายงานสถานะกลับ และรับคำสั่งจากโฟลเดอร์ inbox
 เว็บและคอมคุยกันผ่านฐานข้อมูลเดียวกัน ใช้สิทธิ์บัญชีที่เจ้าของล็อกอินในเว็บ (กดเชื่อมครั้งเดียว) ไม่มีใครต่อเข้าคอมจากภายนอก"""
-import math,base64,glob,hashlib,html,http.server,io,json,os,re,secrets,shutil,socket,subprocess,sys,threading,time,traceback,urllib.error,urllib.parse,urllib.request,webbrowser
+import math,base64,glob,gzip,hashlib,html,http.server,io,json,os,re,secrets,shutil,socket,subprocess,sys,threading,time,traceback,urllib.error,urllib.parse,urllib.request,webbrowser
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 J=lambda *a:os.path.join(R,*a);VER='1.1';PORT=int(os.environ.get('HUB_PORT',8765));PC='pc-status';NT=os.name=='nt'
 WEB=os.environ.get('HUB_WEB','https://daruewat.github.io/sailom-content-hub/');KEY='AIzaSyDjzjFWel3WfTlw09wkjEhCPTzIdwCkSFY'  # คีย์ฝั่งเว็บ เปิดเผยได้ สิทธิ์อยู่ที่ rules
@@ -125,7 +125,7 @@ def inbox():
                     ps=[J('inbox','parts',f"{o['id']}.{k}") for k in range(int(o['n']))]
                     for p in ps:
                         if not os.path.exists(p): raise ValueError('ท่อนไม่ครบ '+p)
-                        b+=open(p,'rb').read()
+                        b+=gzip.decompress(open(p,'rb').read())
                     if hashlib.sha256(b).hexdigest()!=o['sha']: raise ValueError('ไฟล์ที่ต่อไม่ตรงต้นฉบับ')
                     os.makedirs(os.path.dirname(t),exist_ok=True);open(t+'.tmp','wb').write(b);os.replace(t+'.tmp',t);[os.remove(p) for p in ps];say('ต่อไฟล์คลิปแล้ว',os.path.basename(t),len(b)>>20,'MB');continue
                 if o['op']=='art':                         # ภาพที่ Claude วาดเพิ่ม เข้าคลังแล้วตัดออกจากรายการที่รอวาด

@@ -10,11 +10,11 @@ for k in O:
     for a,b,l,_k in C.get(k,[]): L.append((t0+p0+a*(p1-p0),t0+min(n/24,p0+b*(p1-p0)),l))
     t0+=n/24
 P='/mnt/user-data/outputs/pcs/pack/';os.makedirs(P,exist_ok=True);nm=re.sub(r'[\\/:*?"<>|!]','',ti)
-import hashlib
+import hashlib,gzip
 b=open(mp4,'rb').read();N=22<<20;PT=[]
 if len(b)<24e6: shutil.copy(mp4,P+i+'.mp4')
 else:   # ส่งได้ไม่เกิน 25 MB ต่อไฟล์ เลยตัดเป็นท่อนให้คอมต่อ
-    for x in range(0,len(b),N): open(P+f'{i}.{x//N}','wb').write(b[x:x+N]);PT.append(f'{i}.{x//N}')
+    for x in range(0,len(b),N): open(P+f'{i}.{x//N}','wb').write(gzip.compress(b[x:x+N],1));PT.append(f'{i}.{x//N}')
 shutil.copy(cv+' ปกแนวตั้ง.jpg',P+i+'v.jpg');shutil.copy(cv+' ปกแนวนอน.jpg',P+i+'h.jpg')
 open(P+i+'.srt','w',encoding='utf-8').write('\n'.join(f'{x+1}\n{f(a)} --> {f(b)}\n{l}\n' for x,(a,b,l) in enumerate(L)));open(P+i+'.item','w').write(i)
 import time;pl=['YouTube Shorts','Facebook Reels']
