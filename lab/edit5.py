@@ -14,6 +14,7 @@ for k in O:
     n,_,p0,p1=D[k];cs=[(p0+a*(p1-p0)-(.05 if not a else 0),p0+b*(p1-p0),*cap(l,q,YP.get(k,1500))) for a,b,l,q in C.get(k,[])];v=cv2.VideoCapture(f'{SRC}/{k}.mp4');last=None
     for i in range(n):
         ok,q=v.read();q=q if ok else last;last=q;g=mon.grade(cv2.resize(q,(W,H)) if q.shape[1]!=W else q);t=i/F
+        if k in CF.get('lift',{}): g=cv2.LUT(g,((np.arange(256)/255)**(1/CF['lift'][k])*255).astype(np.uint8))
         if k in CF.get('flash',[]) and i<4: g=cv2.convertScaleAbs(g,beta=60-15*i)
         for a,b,sp,y in cs:
             if a<=t<b: u=min(1,(t-a)/.12+.15);M.put(g,sp,M.T(540,y,0,0,0,1.18-.18*M.ease(u)),M.ease(u))
