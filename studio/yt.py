@@ -4,7 +4,7 @@ import base64,glob,hashlib,html,json,os,re,secrets,threading,time,urllib.error,u
 G=os.environ.get('YT_AUTH','https://accounts.google.com/o/oauth2/v2/auth');TK=os.environ.get('YT_TOKEN','https://oauth2.googleapis.com/token');API=os.environ.get('YT_API','https://www.googleapis.com')
 SCOPE='https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly'
 OWN={'tuppa':'UCNwt0Iz8T5Djkh2k2UHpf_w'}                      # ช่องที่รู้ตัวแล้ว ต้องตรง ID เท่านั้น
-CAN=('tuppa','fish','pj');PL='YouTube Shorts';LONG='YouTube คลิปยาว';AHEAD=48*3600;STEP=float(os.environ.get('YT_STEP',120))
+CAN=('tuppa','fish','pj','lr');PL='YouTube Shorts';LONG='YouTube คลิปยาว';AHEAD=48*3600;STEP=float(os.environ.get('YT_STEP',120))
 C={};A={};ST={};STOP=threading.Event();LK=threading.RLock();H=None
 class Lost(Exception): pass
 F_=lambda:H.J('cache','yt.bin')

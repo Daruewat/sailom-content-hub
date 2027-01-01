@@ -3,7 +3,7 @@
 เก็บแค่สิทธิ์ของเพจที่ชื่อตรงกับช่องเรา เข้ารหัสในคอมเครื่องนี้ ไม่เก็บ App secret กับสิทธิ์บัญชีส่วนตัว"""
 import glob,html,json,os,re,secrets,threading,time,urllib.error,urllib.parse,urllib.request
 API=os.environ.get('FB_API','https://graph.facebook.com/v26.0');UP=os.environ.get('FB_UP','https://graph-video.facebook.com/v26.0')
-CAN=('tuppa','fish','pj','hl');PL='Facebook Reels';AHEAD=48*3600;STEP=float(os.environ.get('FB_STEP',120));NEED={'pages_show_list','pages_read_engagement','pages_manage_posts'}
+CAN=('tuppa','fish','pj','lr','hl');PL='Facebook Reels';AHEAD=48*3600;STEP=float(os.environ.get('FB_STEP',120));NEED={'pages_show_list','pages_read_engagement','pages_manage_posts'}
 C={};STOP=threading.Event();LK=threading.RLock();H=None
 class Lost(Exception): pass
 F_=lambda:H.J('cache','fb.bin')
@@ -70,12 +70,12 @@ def upload(k,it,v,cov):
 def setfb(i,**k):
     with H.LK: it=H.doc(H.api('GET','/items/'+urllib.parse.quote(i,safe='')))[1];H.patch(i,{'fb':{**(it.get('fb') or {}),**k}});return it
 def send(i,it):
-    k=it['ch'];o=H.home(i);g=lambda s:(glob.glob(glob.escape(o)+s) or [None])[0] if o else None;v=g('/* แนวตั้ง.mp4')
+    k=it['ch'];o=H.home(i);g=lambda s:(glob.glob(glob.escape(o)+s) or [None])[0] if o else None;v=g('/* แนวตั้ง.mp4') or g('/* แนวนอน.mp4')
     if not v: setfb(i,state='error',msg='ไม่พบไฟล์คลิปในคอม',t=int(time.time()));return
     try:
         x=already(k,it)
         if x: setfb(i,id=x,state='own',msg='',at=it['at'],t=int(time.time()));H.say('มีในเพจอยู่แล้ว ไม่ส่งซ้ำ',it['title']);return
-        setfb(i,state='up',at=it['at'],t=int(time.time()));H.say('กำลังส่งขึ้น Facebook',it['title']);x=upload(k,it,v,g('/*ปกแนวตั้ง.jpg'))
+        setfb(i,state='up',at=it['at'],t=int(time.time()));H.say('กำลังส่งขึ้น Facebook',it['title']);x=upload(k,it,v,g('/*ปกแนวตั้ง.jpg' if ' แนวตั้ง' in v else '/*ปกแนวนอน.jpg'))
     except ValueError as e: H.say('ส่งขึ้น Facebook ไม่สำเร็จ',e);setfb(i,state='error',msg=str(e)[:160],t=int(time.time()));return
     setfb(i,id=x,state='sched',msg='',at=it['at'],t=int(time.time()));H.say('อยู่ใน Facebook แล้ว รอเผยแพร่',it['title']);H.watch.tell('ส่งขึ้น Facebook แล้ว รอเผยแพร่ตามเวลา: '+it['title'])
 def follow(i,it):
