@@ -282,7 +282,13 @@ def s_cabin(w,sc,dur):
         put(F_,seat,T(0,0,0,vb*.4));put(F_,gw,None,on);put(F_,gt,None,1-on);M=T(mx,my,0,vb*.7);m.draw(F_,t,talk if say=='hero' else 0,M);put(F_,belt,M)
         a=2.4*wob(t,3) if mv>.1 else (4*math.sin(t*TAU*1.6)*(1 if 'starter' in str(sc.get('sfx')) else 0)+.3*wob(t,3));put(F_,wh,T(mx,wy,0,vb*.4,a*.8));put(F_,ds);sc.get('gar') is False or swing(F_,gar,gxx,gyy,t,.5+mv);tint(F_,.30*(1-on),(42,24,3))
     return draw
+def inn(W,H,sc):
+    import place
+    return place.Inn(W,H,sc['in'])
 def s_mirror(w,sc,dur):
+    if sc.get('in'):
+        import place
+        return place.s_glass(w,sc,dur)
     W,H=D(w);L=L_(sc);cx,cy,mw,mh=(960,430,1330,650) if w else (540,800,1010,720);x,y=int(cx-mw/2),int(cy-mh/2);soft=L and L.get('face')=='ghostsoft';lit=sc.get('lights',True)
     fo=Forest(W,H,int(H*.62),7,0);bg=Sp(f'<rect y="{H*.62-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02050a" opacity=".62"/>',W,H);bgl=Sp(f'<ellipse cx="{cx}" cy="{cy}" rx="{mw*.75:.0f}" ry="{mh*.95:.0f}" fill="url(#{"teal" if soft else "red"})"/>',W,H) if L else None
     fr=Sp(f'<rect x="{cx-26}" y="-40" width="52" height="{y+70:.0f}" fill="#1b1e29" stroke="{OL}" stroke-width="8"/><rect x="{x-26}" y="{y-26}" width="{mw+52}" height="{mh+52}" rx="152" fill="#0b0c12"/><rect x="{x-20}" y="{y-20}" width="{mw+40}" height="{mh+40}" rx="146" fill="none" stroke="#5a6780" stroke-width="7"/>',W,H)
@@ -298,8 +304,8 @@ def s_mirror(w,sc,dur):
         put(b,gls,T(0,0,30*math.sin(t*.7)));r=F_[y:y+mh,x:x+mw];r[:]=(b*a+r*(1-a)).astype(np.uint8);sc.get('gar') is False or swing(F_,gar,gx,gy,t,1.2 if sc.get('focus') else .8)
     draw.focus=(gx,gy+110) if sc.get('focus')=='garland' else None;draw.shake=rise and bool(L);return draw
 def s_close(w,sc,dur):
-    W,H=D(w);L=L_(sc);x,y,s=(960,430,1.62) if w else (540,760,2.1);fo=Forest(W,H,int(H*.7),6,0,(W/2,W*.3));gm=GM.get(L.get('face'),'grin') if L else '';soft=gm!='grin'
-    ga=Sp(f'<rect y="{H*.7-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02060c" opacity=".3"/>',W,H);gl=Sp(G(x,y,520*s,'teal' if soft else 'red',.85) if L else G(x,y+200*s,480*s,'warm',.6),W,H)
+    W,H=D(w);L=L_(sc);x,y,s=(960,430,1.62) if w else (540,760,2.1);fo=inn(W,H,sc) if sc.get('in') else Forest(W,H,int(H*.7),6,0,(W/2,W*.3));gm=GM.get(L.get('face'),'grin') if L else '';soft=gm!='grin'
+    ga=Sp('' if sc.get('in') else f'<rect y="{H*.7-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02060c" opacity=".3"/>',W,H);gl=Sp(G(x,y,520*s,'teal' if soft else 'red',.85) if L else G(x,y+200*s,480*s,'warm',.6),W,H)
     p=Who('ghost',x,y,s,W,H,gm,seed=4,who=L.get('who',''),sway=1.1) if L else Who('man',x,y,s,W,H,HM.get(sc.get('hero'),'shock'),seed=2)
     def draw(F_,t,talk): fo.draw(F_,t);put(F_,ga);put(F_,gl,None,.78+.22*math.sin(t*TAU*.42));p.draw(F_,t,talk)
     draw.push=.10;return draw
@@ -335,7 +341,7 @@ def s_book(w,sc,dur):
     draw.focus=(cx-150,cy-40) if a else (cx,cy);return draw
 def s_call(w,sc,dur):
     W,H=D(w);mx,my,ms=(560,440,1.42) if w else (360,700,1.45);px,py=(1360,470) if w else (735,1010);q=C.call(w,sc);i=q.rindex('<g transform="translate(%s,%s) rotate(5)'%(px,py));ph=Sp(q[i:],W+200,H+900,-100,-100)
-    fo=Forest(W,H,int(H*.55),12,.12,None,False);dk=Sp(f'<rect y="{H*.55-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02070d" opacity=".55"/>',W,H);gl=Sp(G(px,py,760,'teal',.85),W,H);say=sc.get('say',{}).get('who');mood=HM.get(sc.get('hero'),'shock' if len(sc.get('narration',''))<60 else 'tired');m=Who('man',mx,my,ms,W,H+500,mood,look=1,seed=2)
+    fo=inn(W,H,sc) if sc.get('in') else Forest(W,H,int(H*.55),12,.12,None,False);dk=Sp(f'<rect width="{W}" height="{H}" fill="#02070d" opacity=".25"/>' if sc.get('in') else f'<rect y="{H*.55-14:.0f}" width="{W}" height="{H}" fill="url(#soil)"/><rect width="{W}" height="{H}" fill="#02070d" opacity=".55"/>',W,H);gl=Sp(G(px,py,760,'teal',.85),W,H);say=sc.get('say',{}).get('who');mood=HM.get(sc.get('hero'),'shock' if len(sc.get('narration',''))<60 else 'tired');m=Who('man',mx,my,ms,W,H+500,mood,look=1,seed=2)
     ring=Sp('<circle cx="160" cy="160" r="128" fill="none" stroke="#7fe6ee" stroke-width="8"/>',320,320);ax,ay=px+160*math.sin(math.radians(5)),py-160*math.cos(math.radians(5));wave=[(k-3) for k in range(7)];rr=math.radians(5)
     def draw(F_,t,talk):
         fo.draw(F_,t);put(F_,dk);put(F_,gl,None,.86+.14*math.sin(t*TAU*.5));m.draw(F_,t,talk if say=='hero' else 0);M=T(px,py+400,0,2*math.sin(t*TAU/3.3+2),.6*wob(t,4));put(F_,ph,M)

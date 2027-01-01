@@ -49,8 +49,8 @@ def shoot(a):
 def body(svg): return svg[svg.index('>')+1:-len('</svg>')]
 def film(P,T,audio,out,name,tmp,cap_v=28,crf=22,voice=None):
     """T = ต่อฉาก (เฟรมเริ่ม, จำนวนเฟรม, [(ข้อความ, เริ่ม, จบ) วินาทีในฉาก]) คืน path วิดีโอ v,h"""
-    import numpy as np,motion                       # โหลดก่อนแตกงาน ถ้าเครื่องยังไม่มี opencv จะติดตั้งครั้งเดียว
-    os.makedirs(tmp,exist_ok=True);a=pcm(voice or audio);J=[];N=len(P['scenes']);segs={0:[],1:[]}
+    import numpy as np,motion,place                       # โหลดก่อนแตกงาน ถ้าเครื่องยังไม่มี opencv จะติดตั้งครั้งเดียว
+    os.makedirs(tmp,exist_ok=True);P={**P,'scenes':place.where(P['scenes'])};a=pcm(voice or audio);J=[];N=len(P['scenes']);segs={0:[],1:[]}
     for i,(sc,(f0,nf,g)) in enumerate(zip(P['scenes'],T)):
         wav=os.path.join(tmp,f'a{i}.npy');np.save(wav,a[int(f0/FPS*16000):int((f0+nf)/FPS*16000)])
         for w in(0,1): seg=os.path.join(tmp,f'{"vh"[w]}{i}.mp4');segs[w].append(seg);J.append((i,sc,bool(w),nf,g,wav,seg,sc.get('title') or '',42 if w else cap_v,crf))
