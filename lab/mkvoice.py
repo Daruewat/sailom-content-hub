@@ -7,7 +7,7 @@ B={k:x for k,x in v['a']['scenes'][1].items() if k not in('narration','style','c
 for k,w,t,s in L: assert w in('ton','pa') or w in D,('ไม่รู้จักเสียง',w)
 O='/mnt/user-data/outputs/pcs/';R='/mnt/user-data/uploads/Downloads/SailomClip/cache/';I={};out=[]
 def job(q,l,fem):
-    o=copy.deepcopy(TP['f' if fem else 'm']);o['id']=f'im-{E}-{q}';F=o['fields'];p=F['proj'];p['title']=F['title']=f'เสียงป้าแจ๋ว {E} ชุด {q} (ลบได้)'
+    o=copy.deepcopy(TP['f' if fem else 'm']);o['id']=f'im-{E}-{q}';F=o['fields'];p=F['proj'];p['title']=F['title']=f'เสียง{getattr(m,"CH","ป้าแจ๋ว")} {E} ชุด {q} (ลบได้)'
     p['scenes']=[{**B,'narration':t,'style':s,'fine':24,**({'cast':w,'desc':D[w]} if w in D else {}),**({'take':m.TAKE[k]} if k in getattr(m,'TAKE',{}) else {})} for k,w,t,s in l]
     F['note']='\n'.join(x[2] for x in l);F['arc']=True;F['clip']={**F['clip'],'state':'queued','t':2000+len(out)}
     json.dump({'ops':[o]},open(O+o['id']+'.json','w'),ensure_ascii=False);I.update(zip([x[0] for x in l],c.ids(p['scenes'],R+('ref_249f474745.wav' if fem else 'ref_93769870ef.wav'))));out.append(o['id'])

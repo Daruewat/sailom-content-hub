@@ -511,17 +511,35 @@ class H(http.server.BaseHTTPRequestHandler):
         NONCE=secrets.token_urlsafe(24);save_token(q['token'][0]);_t['id']=None
         try: token();s.go(WEB)
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
+def pulse():
+    """เขียนสถานะสดให้หน้าต่างสถานะบนคอมอ่าน"""
+    p=J('cache','now.json')
+    while not QUIT.is_set():
+        try:
+            w=sys.modules.get('watch');h=dict(getattr(w,'LAST',None) or {});e=(getattr(w,'DAY',None) or {}).get(time.strftime('%Y-%m-%d'),0)/1000
+            open(p+'.tmp','w',encoding='utf-8').write(json.dumps({'at':time.time(),**{k:st.get(k) for k in('state','msg','pct','detail')},**{k:h.get(k) for k in('ct','gt','df')},'kwh':round(e,2)},ensure_ascii=False));os.replace(p+'.tmp',p)
+        except OSError: pass
+        QUIT.wait(3)
+def panel(small=False):
+    """หน้าต่างสถานะ ภาษาไทยถูกต้อง อ่านง่ายกว่าจอดำ ถ้าเปิดได้ให้ย่อจอดำลง"""
+    if not NT or os.environ.get('HUB_NO_BROWSER'): return
+    try:
+        x=os.path.join(os.path.dirname(sys.executable),'pythonw.exe');x=x if os.path.exists(x) else sys.executable
+        p=subprocess.Popen([x,J('studio','panel.py')],cwd=R,stdout=subprocess.DEVNULL,stderr=open(J('logs','panel-err.txt'),'w'));time.sleep(4)
+        if small and p.poll() in(None,0): import ctypes;h=ctypes.windll.kernel32.GetConsoleWindow();h and ctypes.windll.user32.ShowWindow(h,6)
+    except Exception as e: say('หน้าต่างสถานะยังเปิดไม่ได้ ใช้จอดำไปก่อน',type(e).__name__)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
     fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py'),J('studio','gpu3d.py')) if os.path.exists(f)];me=fresh()
     for n in range(8):                       # ตอนเปิดตัวเองใหม่ พอร์ตเดิมอาจยังปล่อยไม่ทัน
         try: srv=S(('127.0.0.1',PORT),H);break
         except OSError: time.sleep(2)
-    else: say('โปรแกรมเปิดอยู่แล้วในอีกหน้าต่าง');raise SystemExit(3)
+    else: say('โปรแกรมเปิดอยู่แล้ว เปิดหน้าต่างสถานะให้');panel();raise SystemExit(3)
     o=J('cache','link.bin')                    # ย้ายชื่อกุญแจ: โปรแกรมรุ่นเก่าที่ค้างอยู่เบื้องหลังจะหากุญแจไม่เจอแล้วหยุดอ่านฐานข้อมูลเอง
     if os.path.exists(o): os.path.exists(TOK) and os.remove(o) or os.path.exists(o) and os.replace(o,TOK)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
+    threading.Thread(target=pulse,daemon=True).start();threading.Thread(target=panel,args=(True,),daemon=True).start()
     global watch,yt,fb,shopee,stats,keep,away
     try:
         sys.path.insert(0,J('studio'));import watch as w_;w_.start(sys.modules[__name__]);watch=w_
