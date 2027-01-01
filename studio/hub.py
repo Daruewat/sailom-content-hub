@@ -525,7 +525,7 @@ def panel(small=False):
     if not NT or os.environ.get('HUB_NO_BROWSER'): return
     try:
         x=os.path.join(os.path.dirname(sys.executable),'pythonw.exe');x=x if os.path.exists(x) else sys.executable
-        p=subprocess.Popen([x,J('studio','panel.py')],cwd=R,stdout=subprocess.DEVNULL,stderr=open(J('logs','panel-err.txt'),'w'));time.sleep(4)
+        p=subprocess.Popen([x,J('studio','panel.py')],cwd=R,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=open(J('logs','panel-err.txt'),'w'));time.sleep(4)
         if small and p.poll() in(None,0): import ctypes;h=ctypes.windll.kernel32.GetConsoleWindow();h and ctypes.windll.user32.ShowWindow(h,6)
     except Exception as e: say('หน้าต่างสถานะยังเปิดไม่ได้ ใช้จอดำไปก่อน',type(e).__name__)
 def main():

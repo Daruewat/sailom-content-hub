@@ -15,7 +15,7 @@ def iso(s,now=None):
     try: t=calendar.timegm(time.strptime(s,'%Y-%m-%dT%H:%M:%SZ'))
     except ValueError: return s
     return day(t,now)+time.strftime(' %H:%M',time.localtime(t))
-HIDE=('ตัวช่วยวาดภาพพร้อม','เปิดค้างไว้','มีรุ่นใหม่','เชื่อมกับเว็บแล้ว','ดูแนวที่คนนิยม','แจ้งว่าขาดภาพ','วาดภาพ ','พากย์แล้ว','ตัววาด 3 มิติพร้อม')
+HIDE=('สำรองงานเองทุก','แจ้งเตือน Telegram','ลง YouTube อัตโนมัติ','ลง Facebook อัตโนมัติ','เก็บสถิติช่อง','ตัวช่วยวาดภาพพร้อม','เปิดค้างไว้','มีรุ่นใหม่','เชื่อมกับเว็บแล้ว','ดูแนวที่คนนิยม','แจ้งว่าขาดภาพ','วาดภาพ ','พากย์แล้ว','ตัววาด 3 มิติพร้อม')
 def nice(s,now=None):
     """ข้อความในสมุดบันทึก -> (สี, หัวข้อ, รายละเอียด) หรือ None ถ้าไม่ต้องโชว์"""
     if s.startswith(HIDE): return None
@@ -109,12 +109,13 @@ def main():
     def draw():
         if os.path.getmtime(__file__)!=me:                     # Claude ส่งหน้าตาใหม่มา
             lock.close();subprocess.Popen([sys.executable,__file__],cwd=R);W.destroy();return
-        now=time.time();clk.config(text=time.strftime('%H:%M'));n=load('cache','now.json',d={});ok=now-n.get('at',0)<90;wk=ok and n.get('state')=='work';g=load('gpu3d','status.json',d={})
-        try: gl=g.get('state')!='done' and now-os.path.getmtime(J('gpu3d','status.json'))<900
+        now=time.time();open(J('cache','panel.txt'),'w').write(str(int(now)));clk.config(text=time.strftime('%H:%M'));n=load('cache','now.json',d={});ok=now-n.get('at',0)<90;wk=ok and n.get('state')=='work';g=load('gpu3d','status.json',d={})
+        try: gl=g.get('state') in('render','wait') and now-os.path.getmtime(J('gpu3d','status.json'))<900
         except OSError: gl=False
         c,s=(BAD,'โปรแกรมหยุดอยู่') if not ok else (GO,'กำลังทำคลิป') if wk else (GO,'กำลังเรนเดอร์ 3 มิติ') if gl else (OK,'ว่าง รองานใหม่');dot.itemconfig(od,fill=c);state.config(text=s)
         ttl.config(text=n.get('msg') or '' if wk else 'ไม่มีงานค้าง' if ok and not gl else 'การ์ตูน 3 มิติ' if ok else 'ดับเบิลคลิก 3-start.bat เพื่อเปิดใหม่');p=n.get('pct') if wk else None;d=n.get('detail') or '' if wk else ''
-        if gl and not wk and g.get('total'): p=100*g.get('done',0)/g['total'];d=f"วาดแล้ว {g.get('done',0):,} จาก {g['total']:,} ภาพ"
+        N=sum(len(x.get('only') or []) or x.get('n',0) for x in (load('gpu3d','job.json',d={}).get('scenes') or []) if isinstance(x,dict)) if gl else 0
+        if gl and not wk and N: p=min(100,100*g.get('frames',0)/N);d=f"วาดแล้ว {g.get('frames',0):,} จาก {N:,} ภาพ"
         det.config(text=(d+(f'   {p:.0f}%' if p else '')) or ('ระบบจะเริ่มเองเมื่อมีงานเข้ามา' if ok and not wk and not gl else ''))
         if p is None: bar.pack_forget()
         else:
