@@ -9,8 +9,10 @@ DB=os.environ.get('HUB_DB','https://firestore.googleapis.com')+'/v1/projects/sai
 TOK=J('cache','link2.bin');NONCE=secrets.token_urlsafe(24);POLL=float(os.environ.get('HUB_POLL',20))
 FIELDS={'ch','plat','title','note','link','stage','ready','at','scenes','proj','clip','style','created','thumb','thumbV','plats','cap','prev','last','list','yt','fb','fix','arc'}
 CHN={'tuppa':'เจ๋งเจอผี','hl':'ห้องเล็กเป๊ะ','en':'Nobody Told Norm','fish':'ปลากินยัง','pj':'ร้านป้าแจ๋ว','lr':'กฎข้อสุดท้าย','mc':'JSL TV'}   # หนึ่งช่องหนึ่งโฟลเดอร์ใต้ clips
+try: import screen as con                               # หน้าจอ CMD แบบอ่านง่าย
+except Exception: con=None
 def say(*a):
-    t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);print(t,flush=True)
+    t=' '.join([time.strftime('%H:%M:%S'),*map(str,a)]);con.event(t[:8],t[9:]) if con and con.ON else print(t,flush=True)
     try:                                       # เก็บไว้ให้ Claude อ่านตอนมีปัญหา ไม่มีรหัสหรือสิทธิ์ในนี้
         p=J('logs','hub.txt')
         if os.path.exists(p) and os.path.getsize(p)>200000: os.replace(p,p+'.old')
@@ -399,7 +401,7 @@ def work(i,it):
     say('เริ่มทำ',title);last=[0];st.update(pct=1,detail='',id=i);watch.tell('เริ่มทำคลิป: '+title)
     def hook(*a,**k):
         away.tick()
-        s=' '.join(map(str,a)).strip();print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)
+        s=' '.join(map(str,a)).strip();con and con.ON or print(s,flush=True);m=re.search(r'พากย์แล้ว (\d+)/(\d+)',s);d=re.search(r'วาดภาพ (\d+)/(\d+)',s)
         p=5+75*int(m[1])/int(m[2]) if m else 82+17*int(d[1])/int(d[2]) if d else None
         if p is None and not s.startswith(('กำลัง','คาดว่า','มีบาง')): return
         if p is not None: c['pct']=round(max(p,c.get('pct',0)))
@@ -511,6 +513,13 @@ class H(http.server.BaseHTTPRequestHandler):
         NONCE=secrets.token_urlsafe(24);save_token(q['token'][0]);_t['id']=None
         try: token();s.go(WEB)
         except Exception as e: say('เชื่อมไม่สำเร็จ',type(e).__name__);s.page('<p>เชื่อมไม่สำเร็จ <a href="/pair">ลองใหม่</a></p>',400)
+def frames3d():
+    """(วาดแล้ว, ทั้งหมด) ตอนการ์ดจอกำลังวาด ไม่ได้วาด = None"""
+    try:
+        g=json.load(open(J('gpu3d','status.json'),encoding='utf-8'))
+        if g.get('state') not in('render','wait') or time.time()-os.path.getmtime(J('gpu3d','status.json'))>900: return None
+        return g.get('frames',0),sum(len(x.get('only') or []) or x.get('n',0) for x in json.load(open(J('gpu3d','job.json'),encoding='utf-8'))['scenes'])
+    except (OSError,ValueError,KeyError,TypeError,AttributeError): return None
 def pulse():
     """เขียนสถานะสดให้หน้าต่างสถานะบนคอมอ่าน"""
     p=J('cache','now.json')
@@ -519,6 +528,7 @@ def pulse():
             w=sys.modules.get('watch');h=dict(getattr(w,'LAST',None) or {});e=(getattr(w,'DAY',None) or {}).get(time.strftime('%Y-%m-%d'),0)/1000
             open(p+'.tmp','w',encoding='utf-8').write(json.dumps({'at':time.time(),**{k:st.get(k) for k in('state','msg','pct','detail')},**{k:h.get(k) for k in('ct','gt','df')},'kwh':round(e,2)},ensure_ascii=False));os.replace(p+'.tmp',p)
         except OSError: pass
+        if con and con.ON: con.draw({**st,**{k:h.get(k) for k in('ct','gt','df')},'kwh':e},frames3d())
         QUIT.wait(3)
 def panel(small=False):
     """หน้าต่างสถานะ ภาษาไทยถูกต้อง อ่านง่ายกว่าจอดำ ถ้าเปิดได้ให้ย่อจอดำลง"""
@@ -530,7 +540,7 @@ def panel(small=False):
     except Exception as e: say('หน้าต่างสถานะยังเปิดไม่ได้ ใช้จอดำไปก่อน',type(e).__name__)
 def main():
     for d in('inbox',os.path.join('inbox','v2'),'cache','logs','สินค้า',*(os.path.join('clips',c) for c in CHN.values())): os.makedirs(J(d),exist_ok=True)
-    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py'),J('studio','gpu3d.py')) if os.path.exists(f)];me=fresh()
+    fresh=lambda:[os.path.getmtime(f) for f in(__file__,J('studio','watch.py'),J('studio','yt.py'),J('studio','fb.py'),J('studio','shopee.py'),J('studio','stats.py'),J('studio','keep.py'),J('studio','away.py'),J('studio','gpu3d.py'),J('studio','screen.py')) if os.path.exists(f)];me=fresh()
     for n in range(8):                       # ตอนเปิดตัวเองใหม่ พอร์ตเดิมอาจยังปล่อยไม่ทัน
         try: srv=S(('127.0.0.1',PORT),H);break
         except OSError: time.sleep(2)
@@ -539,6 +549,7 @@ def main():
     if os.path.exists(o): os.path.exists(TOK) and os.remove(o) or os.path.exists(o) and os.replace(o,TOK)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     os.environ.update(PYTHONUTF8='1',CLIP_UI='1');threading.Thread(target=side,daemon=True).start()
+    con and con.start(R)
     threading.Thread(target=pulse,daemon=True).start();threading.Thread(target=panel,args=(True,),daemon=True).start()
     global watch,yt,fb,shopee,stats,keep,away
     try:
@@ -573,7 +584,7 @@ def main():
                         patch(i,{'clip':{**it['clip'],'tries':n,**({'state':'queued','msg':'ทำต่อจากที่ค้าง'} if n<6 else {'state':'error','error':'ทำค้างซ้ำหลายรอบ พักไว้ก่อน บอก Claude ได้เลย'})}})
                 beat('idle','พร้อมทำงาน',True);migrate();inbox();snapshot(True);first=False;say('เชื่อมกับเว็บแล้ว รองานอยู่');e=ready_draw();say('ตัวช่วยวาดภาพพร้อม' if not e else 'ตัวช่วยวาดภาพยังไม่พร้อม '+e)
             if fresh()!=me:                # Claude ส่งรุ่นใหม่มา เปิดตัวเองใหม่ก่อนเริ่มงานถัดไป
-                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();away.stop();g3 and g3.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
+                say('มีรุ่นใหม่ กำลังเปิดใหม่');QUIT.set();con and con.stop();watch.stop();yt.stop();fb.stop();stats.stop();keep.stop();away.stop();g3 and g3.stop();time.sleep(3);srv.shutdown();srv.server_close();raise SystemExit(subprocess.call([sys.executable,os.path.abspath(__file__)]))
             q=query('queued')
             if q:
                 if busy_elsewhere(): beat('work','กำลังทำคลิปที่สั่งเองอยู่ งานจากเว็บรอคิว')
