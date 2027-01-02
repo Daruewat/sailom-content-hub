@@ -310,7 +310,7 @@ def s_under(w,sc,dur):
             for x,y,s,d,q in sorted(sch,key=lambda e:e[2]): xx=((x+d*t*.055*(1.4-s)*2+.35)%1.7-.35)*W;fs.draw(F,xx,wy+(fl-wy)*y+14*math.sin(t*1.2+q),3*math.sin(t+q),0,t*TAU*1.2+q,.7,d<0,1.,s*(1.25 if w else 1.2))
             fs.draw(F,W*.30+W*.40*ease(t/dur),wy+(fl-wy)*.5+12*math.sin(t*1.4),-3,0,t*TAU*1.4,.9)
         elif act=='hide':
-            fs.draw(F,W*(.30 if w else .38 if near is None else .43)+(6 if near is None else 26)*math.sin(t*.8),low+(16 if near is None else -150)+5*math.sin(t*1.3),-3,0,t*TAU*.8,.35);log and put(F,log);near is not None and put(F,near)
+            fs.draw(F,W*(.30 if w else .38 if near is None else .43)+(6 if near is None else 26)*math.sin(t*.8),low+(16 if near is None else -150 if w else -430)+5*math.sin(t*1.3),-3,0,t*TAU*.8,.35);log and put(F,log);near is not None and put(F,near)
             for i,(x,s,fr) in enumerate(ws):
                 if fr: put(F,s,T(200,700,x-200,fl-640,0,1,1,-.07*math.sin(t*1.1+i*1.3)))
         elif act=='gulp':
