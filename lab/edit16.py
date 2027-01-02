@@ -22,7 +22,7 @@ def music(n,mood):
 enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(F),'-i','-','-an','-c:v','libx264','-preset','medium','-crf',CF.get('crf','20'),'-maxrate','6M','-bufsize','12M','-pix_fmt','yuv420p',f'{T}_v.mp4'],stdin=subprocess.PIPE)
 au=[];fx=[];t0=0;I=[];SG=[];MU=[];TI=CF.get('title',{})
 for k in O:
-    n,_,p0,p1=D[k];cs=[(p0+a*(p1-p0)-.05,min(n/F,p0+b*(p1-p0)+.1),cap(l)) for a,b,l in CF['cap'].get(k,[])];v=cv2.VideoCapture(f'{SRC}/{k}.mp4');g=None;ti=big(*TI[k]) if k in TI else None;fo=CF.get('fade',{}).get(k)
+    n,_,p0,p1=D[k];cs=[(p0+a*(p1-p0)-.05,min(n/F,p0+b*(p1-p0)+.1),cap(l)) for a,b,l in CF['cap'].get(k,[])];cs=[(x,min(y,cs[j+1][0]) if j+1<len(cs) else y,z) for j,(x,y,z) in enumerate(cs)];v=cv2.VideoCapture(f'{SRC}/{k}.mp4');g=None;ti=big(*TI[k]) if k in TI else None;fo=CF.get('fade',{}).get(k)
     for i in range(n):
         if i%2==0 or g is None:
             ok,q=v.read()
