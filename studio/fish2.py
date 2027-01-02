@@ -12,9 +12,9 @@ from motion import Sp,put,T,mul,ease,TAU,D
 import fish as F1
 from cover import tw
 K=F1.K;ST=f'stroke="{K}" stroke-linejoin="round" stroke-linecap="round"'
-PLACES=('lake','river','canal','res','dam','rain','dawn','pond','hya','lotus');AIR=('chon','chado','krai','duk');FLOAT=('bread','earthworm','baitfish','shrimp');SURF=('frog','popper','jump','takhong')
-SKY={'lake':('#2fa8e0','#d3f3ee'),'pond':('#48b4e8','#e6f7e4'),'rain':('#5d7280','#a9bcc0'),'dawn':('#4a5fa8','#ffc27a'),'dam':('#2c8fdc','#cfeefa'),'river':('#4aa7dd','#f3efd0'),'canal':('#45b0dc','#dff5dc'),'hya':('#45b0dc','#dff5dc'),'lotus':('#3aa8e4','#e2f6ec'),'res':('#3a9ae0','#d8f0f4')}
-WAT={'lake':('#3fb3a4','#1b7f80','#0a3d4c'),'pond':('#7dbb7a','#3f8a5c','#1a4a3c'),'rain':('#b09a68','#7f6b42','#433a26'),'dawn':('#d59a78','#3f6f80','#16324e'),'dam':('#4fb8dc','#1c74ac','#0b3560'),'river':('#b3b878','#6f8a52','#2c4634'),'canal':('#86bf80','#3c8a68','#154640'),'hya':('#5f9a68','#2a6650','#0e322e'),'lotus':('#6fb58c','#2c7463','#0f3a3a'),'res':('#5cbccb','#207f98','#0c3f58')}
+PLACES=('lake','river','canal','res','dam','rain','dawn','pond','hya','lotus','bridge');AIR=('chon','chado','krai','duk');FLOAT=('bread','earthworm','baitfish','shrimp');SURF=('frog','popper','jump','takhong')
+SKY={'bridge':('#3f9fdd','#e6f3ea'),'lake':('#2fa8e0','#d3f3ee'),'pond':('#48b4e8','#e6f7e4'),'rain':('#5d7280','#a9bcc0'),'dawn':('#4a5fa8','#ffc27a'),'dam':('#2c8fdc','#cfeefa'),'river':('#4aa7dd','#f3efd0'),'canal':('#45b0dc','#dff5dc'),'hya':('#45b0dc','#dff5dc'),'lotus':('#3aa8e4','#e2f6ec'),'res':('#3a9ae0','#d8f0f4')}
+WAT={'bridge':('#8fc0a0','#3b8276','#153f48'),'lake':('#3fb3a4','#1b7f80','#0a3d4c'),'pond':('#7dbb7a','#3f8a5c','#1a4a3c'),'rain':('#b09a68','#7f6b42','#433a26'),'dawn':('#d59a78','#3f6f80','#16324e'),'dam':('#4fb8dc','#1c74ac','#0b3560'),'river':('#b3b878','#6f8a52','#2c4634'),'canal':('#86bf80','#3c8a68','#154640'),'hya':('#5f9a68','#2a6650','#0e322e'),'lotus':('#6fb58c','#2c7463','#0f3a3a'),'res':('#5cbccb','#207f98','#0c3f58')}
 def grads(p):
     a,b=SKY[p];c=WAT[p];return f'<defs><linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient><linearGradient id="pwat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c[0]}"/><stop offset=".45" stop-color="{c[1]}"/><stop offset="1" stop-color="{c[2]}"/></linearGradient></defs>'
 S_=lambda p,q,W,H,ox=0,oy=0:F1.S_(grads(p)+q,W,H,ox,oy)
@@ -170,6 +170,22 @@ def lotusbed(W,y,s,seed,step=104,gap=None,jit=12,stem=0,pads=1):
         elif pads and r.random()<.35: A+=lotus(x,y+20*s,s*.62,r,'pad')
         x+=step*s*r.uniform(.8,1.15)
     return A+B
+def pier(x,w,y0,y1,seed=1,wl=None,dim=0):
+    """เสาตอม่อคอนกรีต (x=กลาง) wl=ระดับน้ำ ใต้เส้นนี้มีตะไคร่กับเพรียงเกาะ dim=อยู่ไกล"""
+    r=random.Random(seed);l=x-w/2;sw=max(5,w*.035);h=y1-y0;a,b,c=('#a9b3ae','#c3ccc6','#7f8c88') if not dim else ('#6f958f','#7fa69d','#557c78')
+    o=f'<rect x="{l:.0f}" y="{y0:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{a}"/><rect x="{l+w*.10:.0f}" y="{y0:.0f}" width="{w*.20:.0f}" height="{h:.0f}" fill="{b}"/><rect x="{l+w*.72:.0f}" y="{y0:.0f}" width="{w*.28:.0f}" height="{h:.0f}" fill="{c}"/>'
+    for i in range(1,int(h/(w*.95))+1): o+=f'<path d="M{l:.0f} {y0+i*w*.95:.0f} h{w:.0f}" stroke="{c}" stroke-width="{sw*.7:.0f}"/>'
+    if wl is not None and wl<y1:
+        o+=f'<rect x="{l:.0f}" y="{max(y0,wl-w*.16):.0f}" width="{w:.0f}" height="{w*.16:.0f}" fill="#5f6b52" opacity=".55"/><rect x="{l:.0f}" y="{wl:.0f}" width="{w:.0f}" height="{y1-wl:.0f}" fill="#2f6d5c" opacity="{.30 if not dim else .45}"/>'
+        for i in range(int((y1-wl)/(w*.16))):
+            X=l+r.choice((r.uniform(.14,.28),r.uniform(.70,.86),r.uniform(.14,.86)))*w;Y=wl+(i+.4)*w*.16;q=w*r.uniform(.05,.12);o+=f'<ellipse cx="{X:.0f}" cy="{Y:.0f}" rx="{q:.0f}" ry="{q*.6:.0f}" fill="{r.choice(("#4f8f4a","#3f7a48","#6aa653"))}" opacity="{.9 if not dim else .4}"/>'
+            if not dim and i%2==0: X=l+r.uniform(.08,.9)*w;L=w*r.uniform(.16,.34);o+=f'<path d="M{X:.0f} {Y:.0f} q{w*.05:.0f} {L*.5:.0f} {-w*.02:.0f} {L:.0f}" fill="none" stroke="#3f7f3f" stroke-width="{w*.035:.0f}" stroke-linecap="round"/>'
+        if not dim:
+            for _ in range(16): X=l+r.uniform(.05,.95)*w;Y=wl+r.uniform(.02,.5)*w;o+=f'<circle cx="{X:.0f}" cy="{Y:.0f}" r="{w*.022:.0f}" fill="#e6e0c8" stroke="{K}" stroke-width="2"/>'
+    return o+f'<path d="M{l:.0f} {y0:.0f} V{y1:.0f} M{l+w:.0f} {y0:.0f} V{y1:.0f}" stroke="{K}" stroke-width="{sw if not dim else sw*.6:.0f}" opacity="{1 if not dim else .5}"/>'
+def deck(W,y,h,dim=0):
+    """ตัวสะพาน: ราวกันตก พื้นถนน คานใต้สะพาน (y=ขอบล่าง)"""
+    n=int(W/110)+2;return ''.join(f'<path d="M{i*110-20} {y-h:.0f} v{-h*.62:.0f}" stroke="{K}" stroke-width="15"/><path d="M{i*110-20} {y-h:.0f} v{-h*.62:.0f}" stroke="#dfe5e0" stroke-width="7"/>' for i in range(n))+''.join(f'<path d="M-20 {y-h*q:.0f} H{W+20}" stroke="{K}" stroke-width="15"/><path d="M-20 {y-h*q:.0f} H{W+20}" stroke="#eef2ee" stroke-width="7"/>' for q in(1.62,1.30))+f'<rect x="-20" y="{y-h:.0f}" width="{W+40}" height="{h:.0f}" fill="#b9c3bd" stroke="{K}" stroke-width="8"/><rect x="-20" y="{y-h*.42:.0f}" width="{W+40}" height="{h*.42:.0f}" fill="#8b9893"/><path d="M-20 {y-h*.42:.0f} H{W+20}" stroke="#6c7975" stroke-width="6"/>'
 def shore(p,W,hy):
     """ท้องฟ้ากับฝั่งตรงข้าม เส้นน้ำอยู่ที่ hy"""
     r=random.Random(11)
@@ -192,6 +208,14 @@ def shore(p,W,hy):
             x=W*q
             for i in range(9): a=(i-4)*.13;h=r.uniform(190,270);o+=f'<path d="M{x+i*9-36:.0f} {hy-20} Q{x+(i-4)*22:.0f} {hy-h*.6:.0f} {x+math.sin(a)*h*1.05:.0f} {hy-h*math.cos(a):.0f}" fill="none" stroke="#4d8a3f" stroke-width="9"/>'+''.join(f'<ellipse cx="{x+math.sin(a)*h*u*1.05+z:.0f}" cy="{hy-h*math.cos(a)*u:.0f}" rx="30" ry="9" transform="rotate({z} {x+math.sin(a)*h*u:.0f} {hy-h*math.cos(a)*u:.0f})" fill="#6cb04c"/>' for u,z in((.7,-24),(.85,20),(1.,-14)))
         return o+f'<path d="M-20 {hy} Q{W*.2:.0f} {hy-46} {W*.48:.0f} {hy-20} T{W+20} {hy-26} V{hy+4} H-20Z" fill="#e6cf96"/><path d="M-20 {hy-2} H{W+20}" stroke="#c7a968" stroke-width="7"/>'
+    if p=='bridge':                                                            # แม่น้ำใต้สะพานคอนกรีต
+        o=''
+        for c,h,st in(('#8fc4a0',130,100),('#5a9c6a',84,84)):
+            x=-60
+            while x<W+100: o+=f'<ellipse cx="{x:.0f}" cy="{hy-18}" rx="{r.uniform(80,130):.0f}" ry="{h*r.uniform(.7,1.05):.0f}" fill="{c}"/>';x+=st*r.uniform(.7,1.1)
+        o+=f'<path d="M-20 {hy-16} H{W+20} V{hy+4} H-20Z" fill="#c9b98a"/>';y=hy-(150 if W>1200 else 230);u=96 if W>1200 else 104
+        for q in((.10,.37,.64,.91) if W>1200 else (.13,.50,.87)): x=W*q;o+=pier(x,u,y,hy+6,int(q*100),hy-8)+f'<path d="M{x-u*.95:.0f} {y} H{x+u*.95:.0f} L{x+u*.5:.0f} {y+62} H{x-u*.5:.0f}Z" fill="#aab5af" stroke="{K}" stroke-width="7" stroke-linejoin="round"/>'
+        return o+deck(W,y,70 if W>1200 else 84)
     if p=='hya':                                                               # คลองที่ผักตบชวาคลุม
         o=''
         for c,h,st in(('#6fb57a',210,96),('#3f8a58',140,84)):
@@ -228,9 +252,13 @@ def shore(p,W,hy):
     o=f'<path d="M-20 {hy} L{W*.12:.0f} {hy-170} L{W*.26:.0f} {hy-80} L{W*.44:.0f} {hy-250} L{W*.62:.0f} {hy-90} L{W*.80:.0f} {hy-210} L{W+20} {hy-60} V{hy}Z" fill="#7fa9c4"/><path d="M-20 {hy} V{hy-70} L{W*.2:.0f} {hy-130} L{W*.38:.0f} {hy-50} L{W*.56:.0f} {hy-150} L{W*.78:.0f} {hy-60} L{W+20} {hy-140} V{hy}Z" fill="#4f8a78"/>'
     return o+f'<g transform="translate({W*.24:.0f},{hy-6})"><path d="M-150 0 H150 V-22 H-150Z" fill="#c98f55" stroke="{K}" stroke-width="6"/><path d="M-96 -22 V-96 H96 V-22" fill="#e8c890" stroke="{K}" stroke-width="6"/><path d="M-124 -92 L0 -146 L124 -92Z" fill="#c2543c" stroke="{K}" stroke-width="6" stroke-linejoin="round"/><path d="M-130 4 h260" stroke="#2f6fa8" stroke-width="16"/></g>'
 def sky(p,W,H,hy): return S_(p,f'<rect width="{W}" height="{H}" fill="url(#psky)"/>'+('' if p in('rain','dawn') else F1.clouds(W,hy))+(''.join(f'<ellipse cx="{W*a:.0f}" cy="{hy*b:.0f}" rx="{W*.34:.0f}" ry="{hy*.12:.0f}" fill="#46575f" opacity=".55"/>' for a,b in((.1,.12),(.55,.05),(.95,.2),(.35,.28))) if p=='rain' else ''),W,H)
+def pier_near(W,H,hy):
+    o=f'<path d="M-20 {hy} H{W+20} V{hy+58} Q{W/2:.0f} {hy+84} -20 {hy+54}Z" fill="#143c42" opacity=".34"/>'
+    for q in((.10,.37,.64,.91) if W>1200 else (.13,.50,.87)): x=W*q;o+=f'<path d="M{x-46:.0f} {hy+4} h92 l-8 150 h-76Z" fill="#143c42" opacity=".30"/><ellipse cx="{x:.0f}" cy="{hy+8}" rx="66" ry="11" fill="none" stroke="#eafff6" stroke-width="6" opacity=".8"/>'
+    return o
 def bg(p,W,H,hy):
     r=random.Random(7);c={'rain':'#e9dfc0','dawn':'#ffe2b8'}.get(p,'#d8fff6')
-    a=sky(p,W,H,hy);b=S_(p,shore(p,W,hy)+f'<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#pwat)"/>'+(f'<path d="M{W*.58:.0f} {hy} L{W*.74:.0f} {hy} L{W*.86:.0f} {H} L{W*.46:.0f} {H}Z" fill="#ffd9a0" opacity=".28"/>' if p=='dawn' else '')+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="{c}" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46))+(hyamat(W,hy+54,.72,8)+hyamat(W,hy+128,.95,9,96)+hyamat(W,hy+226,1.2,10,100,0,(W*.52,W*.80)) if p=='hya' else lotusbed(W,hy+62,.56,8,104,(W*.50,W*.70))+lotusbed(W,hy+156,.80,9,108,(W*.50,W*.84))+lotusbed(W,hy+300,1.08,10,112,(W*.40,W*.96)) if p=='lotus' else ''),W,H)
+    a=sky(p,W,H,hy);b=S_(p,shore(p,W,hy)+f'<rect y="{hy}" width="{W}" height="{H-hy}" fill="url(#pwat)"/>'+(f'<path d="M{W*.58:.0f} {hy} L{W*.74:.0f} {hy} L{W*.86:.0f} {H} L{W*.46:.0f} {H}Z" fill="#ffd9a0" opacity=".28"/>' if p=='dawn' else '')+''.join(f'<path d="M{r.randint(0,W)} {r.randint(int(hy)+20,H)} h{r.randint(50,170)}" stroke="{c}" stroke-width="6" stroke-linecap="round" opacity=".3"/>' for _ in range(46))+(pier_near(W,H,hy) if p=='bridge' else '')+(hyamat(W,hy+54,.72,8)+hyamat(W,hy+128,.95,9,96)+hyamat(W,hy+226,1.2,10,100,0,(W*.52,W*.80)) if p=='hya' else lotusbed(W,hy+62,.56,8,104,(W*.50,W*.70))+lotusbed(W,hy+156,.80,9,108,(W*.50,W*.84))+lotusbed(W,hy+300,1.08,10,112,(W*.40,W*.96)) if p=='lotus' else ''),W,H)
     return a,b
 class Rain:
     def __init__(s,W,H,seed=1,n=130): r=random.Random(seed);s.W,s.H=W,H;s.p=[(r.random(),r.random(),r.uniform(.8,1.3)) for _ in range(n)]
@@ -255,8 +283,13 @@ def s_under(w,sc,dur):
     mud={'rain':('#5a4c30','#40361f'),'pond':('#4f6140','#38482e'),'dam':('#6d7f86','#4a5a62'),'river':('#8a7a50','#5c5236'),'res':('#5f7268','#41524c')}.get(p,('#3c5a45','#2b4637'))
     bed=f'<path d="M-20 {fl+30} Q{W*.25:.0f} {fl-26} {W*.5:.0f} {fl+20} T{W+20} {fl} L{W+20} {H} L-20 {H}Z" fill="{mud[0]}"/><path d="M-20 {fl+70} Q{W*.3:.0f} {fl+30} {W*.6:.0f} {fl+76} T{W+20} {fl+50} L{W+20} {H} L-20 {H}Z" fill="{mud[1]}"/>'+''.join(f'<ellipse cx="{r.randint(0,W)}" cy="{fl+r.randint(50,90)}" rx="{r.randint(16,46)}" ry="{r.randint(10,22)}" fill="{mud[0]}" stroke="{K}" stroke-width="5"/>' for _ in range(7))
     log=f'<g transform="translate({W*(.30 if w else .36):.0f},{fl+6})"><path d="M-330 34 L250 -26 Q292 -26 288 14 Q286 44 254 44 L-320 92 Q-350 66 -330 34Z" fill="#7b5533" {ST} stroke-width="9"/><ellipse cx="266" cy="10" rx="24" ry="36" fill="#c79a66" {ST} stroke-width="7"/><path d="M-60 6 q-20 -60 -70 -84" {ST} stroke-width="38" fill="none"/><path d="M-60 10 q-20 -60 -70 -84" stroke="#7b5533" stroke-width="22" stroke-linecap="round" fill="none"/><path d="M-240 46 L150 8 M-180 66 L200 26" stroke="#4d3219" stroke-width="6" fill="none"/></g>' if act=='hide' else ''
+    near=None
+    if p=='bridge':                                                            # ตอม่อใต้น้ำ: เสาไกลจาง เสาใกล้ชัด ซุ่ม=ปลาโผล่หัวจากหลังเสา
+        pw=300 if w else 290;px=W*((.17 if w else .15) if act=='hide' else (.90 if w else .93));fx=W*((.72 if w else .80) if act=='hide' else (.20 if w else .22))
+        foot=lambda x,g:f'<path d="M{x-g*.72:.0f} {fl+70} L{x-g*.62:.0f} {fl-34} H{x+g*.62:.0f} L{x+g*.72:.0f} {fl+70}Z" fill="#8b9893" stroke="{K}" stroke-width="10" stroke-linejoin="round"/>'+''.join(f'<ellipse cx="{x+g*q:.0f}" cy="{fl+66+6*(i%2)}" rx="{44+9*(i%3)}" ry="{30+5*(i%2)}" fill="#6f7d78" stroke="{K}" stroke-width="7"/>' for i,q in enumerate((-.74,-.45,-.1,.25,.55,.82)))
+        bed=pier(fx,pw*.52,wy-26,fl+40,3,wy,1)+bed;near=S_(p,pier(px,pw,-20,fl+10,5,wy)+foot(px,pw),W,H);log=''
     bed=S_(p,bed,W,H);log=S_(p,log,W,H) if log else None;wc=('#6f7a3c','#5a6630','#838a4c') if p=='rain' else ('#2f7d5a','#3c9464','#22664c')
-    ws=[(x,S_(p,F1.reeds(200,700,h,r,7,wc),400,720),front) for x,h,front in((W*.05,430,0),(W*.95,400,0),(W*(.44 if w else .74),300,0))+(((W*(.16 if w else .12),520,1),(W*(.36 if w else .46),470,1)) if act=='hide' else ())]
+    ws=[(x,S_(p,F1.reeds(200,700,h,r,7,wc),400,720),front) for x,h,front in((W*.05,430,0),(W*.95,400,0),(W*(.44 if w else .74),300,0))+(((W*(.16 if w else .12),520 if near is None else 300,1),(W*(.36 if w else .46),470,1)) [:1 if near is not None else 2] if act=='hide' else ())]
     bub=S_(p,'<circle cx="16" cy="16" r="11" fill="#eafff8" opacity=".5" stroke="#fff" stroke-width="3"/>',32,32);ring=S_(p,'<ellipse cx="200" cy="30" rx="180" ry="20" fill="none" stroke="#fff" stroke-width="6"/>',400,60)
     has=act in('look','nibble','bite','chase');fb,nose,bs=BAIT[bk];bs*=1.18;flo=bk in FLOAT;rn=Rain(W,H,3) if p=='rain' else None
     bt=S_(p,f'<g transform="translate(180,180) scale({bs})">{fb()}</g>',360,360) if has else None;bo=S_(p,f'<g transform="translate(60,140) scale(1.15)">{bobber()}</g>',120,240) if flo and has else None
@@ -270,14 +303,14 @@ def s_under(w,sc,dur):
         put(F,deep);ray and put(F,ray,T(0,0,30*math.sin(t*.5)),.75+.25*math.sin(t*.9))
         for i,(x,s,fr) in enumerate(ws):
             if not fr: put(F,s,T(200,700,x-200,fl-680,0,1,1,-.09*math.sin(t*1.2+i*1.7)))
-        put(F,bed);mat is not None and put(F,mat,T(W/2,wy,14*math.sin(t*.5),4*math.sin(t*1.1)))
+        put(F,bed);near is not None and act!='hide' and put(F,near);mat is not None and put(F,mat,T(W/2,wy,14*math.sin(t*.5),4*math.sin(t*1.1)))
         for i in range(9): u=(t*.16+i*.137)%1;put(F,bub,T(16,16,(W*(.08+.11*i))%W+14*math.sin(u*9+i),fl-u*(fl-wy-20),0,.5+.07*i),.8*min(1,(1-u)*6))
         bx,by,brot,dip,tight=X0,Y0+(3 if sf else 7)*math.sin(t*1.6),(4 if bk not in('baitfish','shrimp') else 9)*math.sin(t*(1.3 if bk not in('baitfish','shrimp') else 7)),0.,0
         if act=='roam':
             for x,y,s,d,q in sorted(sch,key=lambda e:e[2]): xx=((x+d*t*.055*(1.4-s)*2+.35)%1.7-.35)*W;fs.draw(F,xx,wy+(fl-wy)*y+14*math.sin(t*1.2+q),3*math.sin(t+q),0,t*TAU*1.2+q,.7,d<0,1.,s*(1.25 if w else 1.2))
             fs.draw(F,W*.30+W*.40*ease(t/dur),wy+(fl-wy)*.5+12*math.sin(t*1.4),-3,0,t*TAU*1.4,.9)
         elif act=='hide':
-            fs.draw(F,W*(.30 if w else .38)+6*math.sin(t*.8),low+16+5*math.sin(t*1.3),-3,0,t*TAU*.8,.35);log and put(F,log)
+            fs.draw(F,W*(.30 if w else .38 if near is None else .43)+(6 if near is None else 26)*math.sin(t*.8),low+(16 if near is None else -150)+5*math.sin(t*1.3),-3,0,t*TAU*.8,.35);log and put(F,log);near is not None and put(F,near)
             for i,(x,s,fr) in enumerate(ws):
                 if fr: put(F,s,T(200,700,x-200,fl-640,0,1,1,-.07*math.sin(t*1.1+i*1.3)))
         elif act=='gulp':
